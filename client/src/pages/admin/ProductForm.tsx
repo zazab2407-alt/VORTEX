@@ -9,6 +9,7 @@ import { ApiClientError } from '../../services/http';
 import { ALL_SIZES, FILTER_COLORS } from '../../data/catalog';
 import { useShopConfig } from '../../hooks/useShopConfig';
 import { variantKey } from '../../utils/format';
+import { applyBulkStock, parseStock, stockError, stockFieldKey, validateStock, type BulkOperation } from '../../utils/stock';
 import type { ColorOption, Gender } from '../../types';
 import Field from '../../components/Field';
 import ErrorState from '../../components/ErrorState';
@@ -48,6 +49,7 @@ export default function ProductForm() {
   const [customSize, setCustomSize] = useState('');
   const [customColor, setCustomColor] = useState({ name: '', hex: '#ff5a1f' });
   const fileInput = useRef<HTMLInputElement>(null);
+  const [bulk, setBulk] = useState<{ operation: BulkOperation; amount: string; error: string; note: string }>({ operation: 'increase', amount: '', error: '', note: '' });
 
   useEffect(() => {
     const p = product.data;
@@ -76,6 +78,25 @@ export default function ProductForm() {
     setCustomColor({ name: '', hex: customColor.hex });
   };
 
+  // Bulk stock update changes the form state only. Nothing is sent to the server: saving still goes through save() and validate().
+  const applyBulk = () => {
+    const colorNames = form.colors.map((c) => c.name);
+    const result = applyBulkStock(bulk.operation, bulk.amount, form.sizes, colorNames, form.stock, variantKey);
+    if (!result.ok) {
+      setBulk((b) => ({ ...b, error: result.error, note: '' }));
+      // Increase/Decrease refused because of invalid (non-empty) cells: highlight just those, with the same per-cell error saving uses
+      if (result.field === 'cells') setErrors((prev) => ({ ...prev, ...result.cellErrors }));
+      return;
+    }
+    setForm((f) => ({ ...f, stock: result.stock }));
+    setErrors((prev) => { // every cell on the form now holds a valid number, so their stock errors are cleared
+      const next = { ...prev };
+      for (const s of form.sizes) for (const n of colorNames) delete next[stockFieldKey(variantKey(s, n))];
+      return next;
+    });
+    setBulk((b) => ({ ...b, error: '', note: `Applied to ${form.sizes.length * colorNames.length} stock cells. Click "${isNew ? 'Create product' : 'Save changes'}" to keep them.` }));
+  };
+
   const onFiles = async (files: FileList | null) => {
     if (!files) return;
     let count = form.images.length;
@@ -100,6 +121,7 @@ export default function ProductForm() {
     if (!form.sizes.length) e.sizes = 'Choose at least one size';
     if (!form.colors.length) e.colors = 'Choose at least one colour';
     if (!form.images.length) e.images = 'Add at least one image';
+    Object.assign(e, validateStock(form.sizes, form.colors.map((c) => c.name), form.stock, variantKey));
     return e;
   };
 
@@ -109,7 +131,8 @@ export default function ProductForm() {
     setErrors(errs);
     if (Object.keys(errs).length) { toast('Please fix the highlighted fields', 'error'); return; }
     setBusy(true);
-    const stockOf = (s: string, c: string) => Math.max(0, Math.floor(Number(form.stock[variantKey(s, c)] ?? 0)) || 0);
+    // validate() has already guaranteed that every stock value is a valid non-negative integer, so nothing is coerced here
+    const stockOf = (s: string, c: string) => parseStock(form.stock[variantKey(s, c)]);
     const base: Omit<ProductInput, 'salePrice' | 'variants'> = {
       name: form.name.trim(), description: form.description.trim(), price: Number(form.price), images: form.images, category: form.category,
       gender: form.gender, sizes: form.sizes, colors: form.colors, isFeatured: form.isFeatured, isActive: form.isActive,
@@ -226,6 +249,27 @@ export default function ProductForm() {
       </Section>
 
       <Section title="Stock" hint="Units available for every size and colour. Customers cannot order more than this.">
+        {form.sizes.length > 0 && form.colors.length > 0 && (
+          <div role="group" aria-labelledby="bulk-stock-title" className="mb-5 border border-neutral-200 bg-neutral-50 p-4">
+            <h3 id="bulk-stock-title" className="text-sm font-semibold uppercase tracking-wider">Bulk stock update</h3>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
+              <select aria-label="Bulk stock operation" className="input sm:!w-44" value={bulk.operation} onChange={(e) => setBulk({ ...bulk, operation: e.target.value as BulkOperation, error: '', note: '' })}>
+                <option value="increase">Increase by</option>
+                <option value="decrease">Decrease by</option>
+                <option value="set">Set all to</option>
+              </select>
+              {/* Text (not type="number"), like the stock cells, so what was really typed is validated: "010", "2.5", "-1", "abc". Enter applies; it never submits the form. */}
+              <input type="text" inputMode="numeric" autoComplete="off" placeholder="Amount" aria-label="Bulk stock amount" aria-invalid={!!bulk.error} aria-describedby={bulk.error ? 'bulk-stock-error' : undefined}
+                className={`input sm:!w-32 ${bulk.error ? '!border-red-500' : ''}`} value={bulk.amount}
+                onChange={(e) => setBulk({ ...bulk, amount: e.target.value, error: '', note: '' })}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyBulk(); } }} />
+              <button type="button" className="btn btn-outline !px-6 !py-2.5" onClick={applyBulk}>Apply</button>
+            </div>
+            <p className="mt-2 text-xs text-neutral-500">Applies to every size and colour. Nothing is saved until you save the product.</p>
+            {bulk.error && <p id="bulk-stock-error" role="alert" className="mt-2 text-sm text-red-600">{bulk.error}</p>}
+            {bulk.note && !bulk.error && <p role="status" className="mt-2 text-sm text-neutral-700">{bulk.note}</p>}
+          </div>
+        )}
         {!form.sizes.length || !form.colors.length ? <p className="text-sm text-neutral-500">Choose at least one size and one colour to set stock.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-max text-sm">
@@ -234,12 +278,26 @@ export default function ProductForm() {
                 {form.sizes.map((s) => (
                   <tr key={s} className="border-t border-neutral-200">
                     <th scope="row" className="py-2 pr-4 text-left font-semibold">{s}</th>
-                    {form.colors.map((c) => (
-                      <td key={c.name} className="p-1.5">
-                        <input type="number" min="0" step="1" inputMode="numeric" aria-label={`Stock for ${s} ${c.name}`} className="input !w-24 !px-3 !py-2" value={form.stock[variantKey(s, c.name)] ?? ''} placeholder="0"
-                          onChange={(e) => setForm((f) => ({ ...f, stock: { ...f.stock, [variantKey(s, c.name)]: e.target.value } }))} />
-                      </td>
-                    ))}
+                    {form.colors.map((c) => {
+                      const key = variantKey(s, c.name), errKey = stockFieldKey(key), err = errors[errKey], errId = `stock-err-${errKey.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+                      // Text (not type="number") so the characters that were really typed are validated, e.g. "020", "2.5", "-5", "abc".
+                      const onStock = (value: string) => {
+                        setForm((f) => ({ ...f, stock: { ...f.stock, [key]: value } }));
+                        setErrors((prev) => {
+                          const message = stockError(value);
+                          if (message) return { ...prev, [errKey]: message };
+                          if (!(errKey in prev)) return prev;
+                          const next = { ...prev }; delete next[errKey]; return next;
+                        });
+                      };
+                      return (
+                        <td key={c.name} className="p-1.5 align-top">
+                          <input type="text" inputMode="numeric" autoComplete="off" aria-label={`Stock for ${s} ${c.name}`} aria-invalid={!!err} aria-describedby={err ? errId : undefined}
+                            className={`input !w-24 !px-3 !py-2 ${err ? '!border-red-500' : ''}`} value={form.stock[key] ?? ''} placeholder="0" onChange={(e) => onStock(e.target.value)} />
+                          {err && <p id={errId} role="alert" className="mt-1 max-w-[11rem] whitespace-normal text-xs text-red-600">{err}</p>}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
