@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { CartItem, QuoteLine } from '../types';
 import { isValidId } from '../services/api';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { sanitizeCartItems, sanitizeCoupon } from '../utils/storageShape';
 
 interface CartCtx {
   items: CartItem[];
@@ -26,8 +27,8 @@ const Ctx = createContext<CartCtx | null>(null);
 const keyOf = (productId: string, size: string, color: string) => `${productId}|${size}|${color}`;
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useLocalStorage<CartItem[]>('vortex_cart', []);
-  const [couponCode, setCouponCode] = useLocalStorage<string | null>('vortex_coupon_code', null);
+  const [items, setItems] = useLocalStorage<CartItem[]>('vortex_cart', [], sanitizeCartItems);
+  const [couponCode, setCouponCode] = useLocalStorage<string | null>('vortex_coupon_code', null, sanitizeCoupon);
   const [isOpen, setOpen] = useState(false);
 
   // Drop anything saved before real product ids existed, and the old locally-calculated coupon
