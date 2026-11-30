@@ -27,6 +27,8 @@ const productSchema = new mongoose.Schema(
     name: { type: String, required: [true, 'Product name is required'], trim: true, maxlength: 120 },
     slug: { type: String, unique: true, lowercase: true, trim: true },
     description: { type: String, required: [true, 'Description is required'], trim: true, maxlength: 2000 },
+    /** Optional plain-text size chart / fit notes. Shown as text only, never as HTML. */
+    sizeGuide: { type: String, trim: true, maxlength: 2000, default: '' },
     price: { type: Number, required: [true, 'Price is required'], min: [0, 'Price cannot be negative'] },
     salePrice: {
       type: Number, min: [0, 'Sale price cannot be negative'],
@@ -105,6 +107,23 @@ productSchema.statics.reserveStock = async function reserveStock(productId, size
     options
   );
   return res.modifiedCount === 1;
+};
+
+/**
+ * Admin stock edit that can never overwrite a sale: every row must still hold the value the admin saw (`expectedStock`),
+ * checked and written in one atomic update. All rows change, or none. Returns false when something changed meanwhile.
+ */
+productSchema.statics.setStockIfUnchanged = async function setStockIfUnchanged(productId, changes) {
+  const set = Object.fromEntries(changes.map((c, i) => [`variants.$[v${i}].stock`, c.stock]));
+  const arrayFilters = changes.map((c, i) => ({ [`v${i}.size`]: c.size, [`v${i}.color`]: c.color }));
+  const unchanged = changes.map((c) => ({ variants: { $elemMatch: { size: c.size, color: c.color, stock: c.expectedStock } } }));
+  const res = await this.updateOne({ _id: productId, $and: unchanged }, { $set: set }, { arrayFilters });
+  return res.matchedCount === 1;
+};
+
+/** Adds a row only where that size and colour has none, so existing stock is never touched. */
+productSchema.statics.addVariantIfMissing = async function addVariantIfMissing(productId, { size, color }) {
+  await this.updateOne({ _id: productId, variants: { $not: { $elemMatch: { size, color } } } }, { $push: { variants: { size, color, stock: 0 } } });
 };
 
 /** Puts units back (order cancelled, or a later item in the same order failed). */

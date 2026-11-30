@@ -47,8 +47,14 @@ describe('Authentication', { skip }, () => {
       const u = await User.findOne({ email: 'sneaky@example.com' });
       assert.deepEqual([u.role, u.isActive, u.tokenVersion], ['customer', true, 0]);
     });
-    test('duplicate email is rejected, case-insensitively', async () => {
-      assert.equal((await register({ email: 'ZEYAD@example.COM' })).status, 409);
+    test('duplicate email is rejected, case-insensitively, without saying that the address is registered', async () => {
+      const count = await User.countDocuments();
+      const r = await register({ email: 'ZEYAD@example.COM' });
+      assert.equal(r.status, 400);
+      assert.doesNotMatch(r.body.message, /in use|already (exists|registered|taken)/i);
+      assert.ok(!r.body.errors?.length, 'no field is singled out');
+      assert.ok(!r.cookie, 'no session is given');
+      assert.equal(await User.countDocuments(), count);
     });
     test('validation: every bad input is a clear 400 and creates nothing', async () => {
       const before = await User.countDocuments();

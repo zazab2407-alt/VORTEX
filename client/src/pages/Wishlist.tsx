@@ -5,12 +5,14 @@ import { productService } from '../services/api';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useWishlist } from '../context/WishlistContext';
+import { useAuth } from '../context/AuthContext';
 import ProductGrid from '../components/ProductGrid';
 import ErrorState from '../components/ErrorState';
 
 export default function Wishlist() {
   useDocumentTitle('Wishlist');
   const { ids, retain } = useWishlist();
+  const { user } = useAuth();
   const { data, loading, error, reload } = useAsync((s) => productService.byIds(ids, s), [ids.join(',')]);
 
   // Forget saved products that no longer exist (deleted or hidden by the store)
@@ -23,7 +25,14 @@ export default function Wishlist() {
   return (
     <div className="container-x py-8 lg:py-12">
       <h1 className="mb-8 text-5xl font-extrabold sm:text-6xl">Wishlist</h1>
-      {ids.length === 0 ? (
+      {ids.length === 0 && !user ? (
+        <div className="flex flex-col items-center py-20 text-center">
+          <Heart size={64} className="text-neutral-300" />
+          <p className="mt-4 font-display text-3xl font-bold uppercase">Sign in to save products</p>
+          <p className="mt-1 text-neutral-500">Your wishlist belongs to your account. Sign in to start saving products.</p>
+          <Link to="/login" className="btn btn-primary mt-8">Sign in</Link>
+        </div>
+      ) : ids.length === 0 ? (
         <div className="flex flex-col items-center py-20 text-center">
           <Heart size={64} className="text-neutral-300" />
           <p className="mt-4 font-display text-3xl font-bold uppercase">Nothing saved yet</p>

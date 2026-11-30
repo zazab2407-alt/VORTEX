@@ -2,6 +2,7 @@ import { Order } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { serializeOrder, serializeOrderSummary } from '../utils/serializers.js';
+import { pageMeta, parsePaging } from '../utils/productQuery.js';
 import { cancelOrder, createOrder, notifyOrderCreated } from '../services/orderService.js';
 
 const NOT_FOUND = 'We could not find an order matching those details';
@@ -17,13 +18,22 @@ export const create = asyncHandler(async (req, res) => {
     idempotencyKey,
   };
   const { order, duplicate } = await createOrder(input, req.user);
-  const emailSent = duplicate ? false : await notifyOrderCreated(order); // true only if the mail server accepted the message
+  // true only if the mail server accepted the message. A repeated request never sends again: it reports what was recorded.
+  const emailSent = duplicate ? order.confirmationEmail === 'sent' : await notifyOrderCreated(order);
   res.status(duplicate ? 200 : 201).json({ success: true, data: { order: serializeOrder(order), emailSent, duplicate } });
 });
 
+export const ORDERS_PER_PAGE = 10;
+
+/** The caller's own orders, newest first, one page at a time. A page past the end answers with the last page. */
 export const mine = asyncHandler(async (req, res) => {
-  const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(50).lean();
-  res.json({ success: true, data: orders.map(serializeOrderSummary) });
+  const owned = { user: req.user._id }; // never anything from the request
+  const asked = parsePaging({ page: req.query.page, limit: req.query.limit ?? ORDERS_PER_PAGE });
+  const total = await Order.countDocuments(owned);
+  const page = Math.min(asked.page, Math.max(1, Math.ceil(total / asked.limit)));
+  const paging = { page, limit: asked.limit, skip: (page - 1) * asked.limit };
+  const orders = await Order.find(owned).sort({ createdAt: -1, _id: -1 }).skip(paging.skip).limit(paging.limit).lean();
+  res.json({ success: true, data: orders.map(serializeOrderSummary), meta: pageMeta(paging, total) });
 });
 
 const findOwn = async (req) => {

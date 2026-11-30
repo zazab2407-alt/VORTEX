@@ -12,6 +12,11 @@ export const productService = {
     return { items: data, meta: meta! };
   },
 
+  /** Lowest and highest current price in the shop; both null when it has no products. */
+  async priceRange(signal?: AbortSignal): Promise<{ min: number | null; max: number | null }> {
+    return (await apiGet<{ min: number | null; max: number | null }>('/products/price-range', { signal })).data;
+  },
+
   /** Resolves to null when the product does not exist (so pages can show a proper 404). */
   async bySlug(slug: string, signal?: AbortSignal): Promise<Product | null> {
     try {

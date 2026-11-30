@@ -68,6 +68,7 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ createdAt: -1 });
+orderSchema.index({ user: 1, createdAt: -1 }); // customer order history, one page at a time
 
 /** Integrity guard: totals must add up exactly, whoever built the order. */
 orderSchema.pre('validate', function checkTotals(next) {

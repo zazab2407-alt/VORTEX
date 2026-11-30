@@ -1,5 +1,5 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { ClipboardList, ExternalLink, FolderTree, LayoutDashboard, LogOut, Package, Ticket, Users } from 'lucide-react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { ClipboardList, FolderTree, LayoutDashboard, LogOut, Package, Ticket, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import Logo from '../../components/Logo';
@@ -25,7 +25,6 @@ export default function AdminLayout() {
         <div className="flex items-center justify-between gap-3 p-4 lg:p-6">
           <div className="flex items-center gap-3"><Logo light /><span className="bg-brand px-2 py-0.5 font-display text-sm font-bold uppercase tracking-widest">Admin</span></div>
           <div className="flex items-center gap-1 lg:hidden">
-            <Link to="/" aria-label="View store" className="flex h-10 w-10 items-center justify-center hover:text-brand"><ExternalLink size={20} /></Link>
             <button onClick={out} aria-label="Log out" className="flex h-10 w-10 items-center justify-center hover:text-brand"><LogOut size={20} /></button>
           </div>
         </div>
@@ -40,8 +39,7 @@ export default function AdminLayout() {
         <div className="mt-auto hidden border-t border-white/10 p-4 lg:block">
           <p className="truncate text-sm font-semibold">{user?.name}</p>
           <p className="truncate text-xs text-neutral-400">{user?.email}</p>
-          <Link to="/" className="mt-3 flex items-center gap-2 py-1 text-sm text-neutral-300 hover:text-brand"><ExternalLink size={15} /> View store</Link>
-          <button onClick={out} className="flex items-center gap-2 py-1 text-sm text-neutral-300 hover:text-brand"><LogOut size={15} /> Log out</button>
+          <button onClick={out} className="mt-3 flex items-center gap-2 py-1 text-sm text-neutral-300 hover:text-brand"><LogOut size={15} /> Log out</button>
         </div>
       </aside>
       <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-10"><Outlet /></main>

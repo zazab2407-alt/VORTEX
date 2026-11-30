@@ -4,15 +4,25 @@ import { authenticate } from '../middleware/auth.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { clearAuthCookie, setAuthCookie } from '../utils/tokens.js';
+import { config } from '../config/env.js';
+import { revokeToken } from '../utils/sessionRevocation.js';
 import { serializeUser } from '../utils/serializers.js';
 
 // Compared against when the email is unknown, so "no such user" and "wrong password" take the same time
 const DUMMY_HASH = bcrypt.hashSync('timing-equaliser-not-a-real-password', 12);
 const BAD_LOGIN = 'Invalid email or password';
+// Does not say that the address is taken. Success and failure still differ (hiding that needs email verification).
+export const REGISTRATION_REFUSED = 'We could not create an account with those details. If you already have an account, log in or reset your password.';
 
 export const register = asyncHandler(async (req, res) => {
   const { name, email, password } = req.body; // role is never read from the request: everyone registers as a customer
-  const user = await User.create({ name, email, password });
+  let user;
+  try {
+    user = await User.create({ name, email, password }); // the password is hashed before the insert, so both outcomes take similar time
+  } catch (err) {
+    if (err.code === 11000) throw ApiError.badRequest(REGISTRATION_REFUSED);
+    throw err;
+  }
   setAuthCookie(res, user);
   res.status(201).json({ success: true, data: { user: serializeUser(user) } });
 });
@@ -25,10 +35,12 @@ export const login = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { user: serializeUser(user) } });
 });
 
-export const logout = (_req, res) => {
-  clearAuthCookie(res);
+export const logout = asyncHandler(async (req, res) => {
+  const token = req.cookies?.[config.cookie.name];
+  clearAuthCookie(res); // the browser forgets the token whatever happens next
+  if (token) await revokeToken(token); // and the server stops accepting it. A store failure is reported (503), not hidden
   res.json({ success: true, message: 'Logged out' });
-};
+});
 
 /** "Is anyone logged in?" probe for the storefront: answers 200 either way, so anonymous shoppers never trigger a 401. */
 export const session = (req, res, next) =>

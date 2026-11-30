@@ -79,6 +79,22 @@ export async function sendOrderConfirmation(order, { timeoutMs = 5000 } = {}) {
   return deliver({ to: order.customer.email, ...buildConfirmationEmail(order) }, { timeoutMs, label: 'order confirmation' });
 }
 
+export function buildPasswordResetEmail({ name, link, minutes }) {
+  const text = [
+    `Hello ${oneLine(name, 80)},`, '', `Someone asked to reset the password of your ${config.store.name} account. To choose a new password, open this link:`, '', link, '',
+    `The link works once and expires in ${minutes} minutes. If you did not ask for it, ignore this email: your password stays the same.`,
+  ].join('\n');
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><p>Hello ${esc(oneLine(name, 80))},</p><p>Someone asked to reset the password of your ${esc(config.store.name)} account.</p><p><a href="${esc(link)}">Choose a new password</a></p><p>The link works once and expires in ${minutes} minutes. If you did not ask for it, ignore this email: your password stays the same.</p></div>`;
+  return { subject: oneLine(`Reset your ${config.store.name} password`, 120), text, html };
+}
+
+/** The link is a secret: it goes into the message and nowhere else (never logged). */
+export async function sendPasswordReset({ email, name }, link, { minutes, timeoutMs = 8000 }) {
+  if (!getTransport()) return { sent: false, reason: 'not_configured' };
+  if (!isPlainEmail(email)) return { sent: false, reason: 'failed' };
+  return deliver({ to: email, ...buildPasswordResetEmail({ name, link, minutes }) }, { timeoutMs, label: 'password reset' });
+}
+
 export function buildContactEmail({ name, email, topic, message }) {
   const n = oneLine(name, 80); const t = oneLine(topic, 40);
   const text = [`New message from the ${config.store.name} contact form`, '', `Name: ${n}`, `Email: ${email}`, `Topic: ${t}`, '', message].join('\n');

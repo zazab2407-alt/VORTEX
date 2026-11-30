@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { postLoginPath } from '../utils/routing';
 import { safeNext } from '../utils/safeNext';
 import Field from '../components/Field';
 
@@ -18,7 +19,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to={next ?? (user.role === 'admin' ? '/admin' : '/account')} replace />;
+  if (user) return <Navigate to={postLoginPath(user.role, next)} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -26,7 +27,7 @@ export default function Login() {
     try {
       const u = await login(email.trim(), password);
       toast(`Welcome back, ${u.name.split(' ')[0]}`);
-      navigate(next ?? (u.role === 'admin' ? '/admin' : '/account'), { replace: true });
+      navigate(postLoginPath(u.role, next), { replace: true });
     } catch (err) {
       setError((err as Error).message);
     } finally { setBusy(false); }
@@ -42,6 +43,7 @@ export default function Login() {
           <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <button className="btn btn-primary w-full" disabled={busy || !email || !password}>{busy ? 'Logging in...' : 'Log in'}</button>
+          <p className="text-right text-sm"><Link to="/forgot-password" className="font-semibold text-neutral-600 underline underline-offset-4 hover:text-brand">Forgot your password?</Link></p>
         </form>
         <p className="mt-6 text-center text-sm text-neutral-600">New to VORTEX? <Link to={`/register${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand underline underline-offset-4">Create an account</Link></p>
       </div>

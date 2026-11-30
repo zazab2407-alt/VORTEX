@@ -49,6 +49,9 @@ export const config = Object.freeze({
     sameSite: ['lax', 'strict', 'none'].includes((env.COOKIE_SAMESITE || '').toLowerCase()) ? env.COOKIE_SAMESITE.toLowerCase() : 'lax',
   },
   bcryptRounds: 12,
+  // Number of reverse proxies in front of the API (0 = none). Decides which X-Forwarded-For entry is the real client IP, which every
+  // per-IP rate limit depends on. Default: 1 in production (one host proxy), 0 otherwise. Never "true": that lets clients spoof their IP.
+  trustProxy: /^\d+$/.test(env.TRUST_PROXY ?? '') ? Number(env.TRUST_PROXY) : (isProd ? 1 : 0),
   clientUrls: (env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean),
   uploadsDir: env.UPLOADS_DIR ? path.resolve(env.UPLOADS_DIR) : path.join(root, 'uploads'), // point at a persistent disk in production
   cloudinary: {

@@ -37,6 +37,7 @@ export function productBody({ partial = false } = {}) {
   return [
     f(body('name')).bail().isString().trim().isLength({ min: 2, max: 120 }).withMessage('Name must be 2 to 120 characters'),
     f(body('description')).bail().isString().trim().isLength({ min: 10, max: 2000 }).withMessage('Description must be 10 to 2000 characters'),
+    body('sizeGuide').optional({ values: 'null' }).isString().trim().isLength({ max: 2000 }).withMessage('Size guide must be at most 2000 characters'),
     f(body('price')).bail().isFloat({ min: 0, max: 100000 }).withMessage('Price must be a number from 0 to 100000').toFloat(),
     body('salePrice').optional({ values: 'null' }).isFloat({ min: 0, max: 100000 }).withMessage('Sale price must be a number from 0 to 100000').toFloat(),
     f(body('images')).bail().isArray({ min: 1, max: 10 }).withMessage('Provide 1 to 10 images'),
@@ -58,8 +59,19 @@ export function productBody({ partial = false } = {}) {
   ];
 }
 
+/** One row ({ size, color, stock, expectedStock }) or several ({ changes: [...] }); both are handled as a list. */
+const asChangeList = (req, _res, next) => {
+  if (req.body?.changes === undefined) {
+    const { size, color, stock, expectedStock } = req.body ?? {};
+    req.body = { changes: [{ size, color, stock, expectedStock }] };
+  }
+  next();
+};
 export const stockBody = [
-  body('size').isString().trim().notEmpty().withMessage('size is required'),
-  body('color').isString().trim().notEmpty().withMessage('color is required'),
-  body('stock').isInt({ min: 0, max: 100000 }).withMessage('Stock must be a whole number of 0 or more').toInt(),
+  asChangeList,
+  body('changes').isArray({ min: 1, max: 240 }).withMessage('changes must be a list of stock changes'),
+  body('changes.*.size').isString().trim().notEmpty().withMessage('size is required'),
+  body('changes.*.color').isString().trim().notEmpty().withMessage('color is required'),
+  body('changes.*.stock').isInt({ min: 0, max: 100000 }).withMessage('Stock must be a whole number of 0 or more').toInt(),
+  body('changes.*.expectedStock').isInt({ min: 0 }).withMessage('expectedStock (the stock you saw before editing) is required').toInt(),
 ];

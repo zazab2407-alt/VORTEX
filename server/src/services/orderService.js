@@ -4,6 +4,7 @@ import ApiError from '../utils/ApiError.js';
 import { runInTransaction } from '../utils/transaction.js';
 import { buildQuote } from './pricing.js';
 import { sendOrderConfirmation } from './mailer.js';
+import { ADMIN_SHOPPING_MESSAGE, isAdminShopper } from '../utils/shopperRules.js';
 
 const unavailable = (line) => ({ field: 'items', message: `${line.name} (${line.size} / ${line.color}): ${line.message ?? 'not available'}`, productId: line.productId });
 
@@ -39,6 +40,7 @@ async function awaitClaimedOrder(key, email) {
  * with the original request for stock and always gets the original order back.
  */
 export async function createOrder(input, user) {
+  if (isAdminShopper(user)) throw ApiError.forbidden(ADMIN_SHOPPING_MESSAGE); // service-level guard: no route can bypass it
   const { idempotencyKey, customer } = input;
   let claimed = false;
   if (idempotencyKey) {
@@ -125,11 +127,20 @@ async function placeOrder(input, user) {
   }
 }
 
-/** Emails the confirmation and records the outcome honestly. Returns whether the mail server accepted it. */
+/**
+ * Emails the confirmation and records the outcome honestly. Returns whether the mail server accepted it.
+ * The order already exists when this runs, so nothing here may fail the request: a customer told that the order failed
+ * would order again.
+ */
 export async function notifyOrderCreated(order) {
-  const result = await sendOrderConfirmation(order);
-  const status = result.sent ? 'sent' : result.reason === 'not_configured' ? 'not_configured' : 'failed';
-  await Order.updateOne({ _id: order._id }, { confirmationEmail: status });
+  let result = { sent: false };
+  try {
+    result = await sendOrderConfirmation(order);
+    const status = result.sent ? 'sent' : result.reason === 'not_configured' ? 'not_configured' : 'failed';
+    await Order.updateOne({ _id: order._id }, { confirmationEmail: status });
+  } catch (err) {
+    console.error(`Order ${order.orderNumber}: the confirmation email step failed (${err.name})`);
+  }
   return result.sent;
 }
 

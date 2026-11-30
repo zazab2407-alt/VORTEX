@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ApiClientError } from '../services/http';
+import { postLoginPath } from '../utils/routing';
 import { safeNext } from '../utils/safeNext';
 import Field from '../components/Field';
 
@@ -19,7 +20,7 @@ export default function Register() {
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  if (user) return <Navigate to={next ?? '/account'} replace />;
+  if (user) return <Navigate to={postLoginPath(user.role, next)} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -35,11 +36,10 @@ export default function Register() {
     try {
       const u = await register(form.name.trim(), form.email.trim(), form.password);
       toast(`Welcome to VORTEX, ${u.name.split(' ')[0]}!`);
-      navigate(next ?? '/account', { replace: true });
+      navigate(postLoginPath(u.role, next), { replace: true });
     } catch (err) {
       const fe = err instanceof ApiClientError ? err.fieldErrors : undefined;
       if (fe?.length) setErrors(Object.fromEntries(fe.map((x) => [x.field, x.message])));
-      else if (err instanceof ApiClientError && err.status === 409) setErrors({ email: 'An account with this email already exists. Try logging in instead.' });
       else setFormError((err as Error).message);
     } finally { setBusy(false); }
   };

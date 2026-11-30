@@ -16,10 +16,10 @@ import ErrorState from '../../components/ErrorState';
 import Img from '../../components/Img';
 
 interface FormState {
-  name: string; description: string; price: string; salePrice: string; category: string; gender: Gender;
+  name: string; description: string; sizeGuide: string; price: string; salePrice: string; category: string; gender: Gender;
   sizes: string[]; colors: ColorOption[]; stock: Record<string, string>; images: string[]; isFeatured: boolean; isActive: boolean;
 }
-const EMPTY: FormState = { name: '', description: '', price: '', salePrice: '', category: '', gender: 'men', sizes: [], colors: [], stock: {}, images: [], isFeatured: false, isActive: true };
+const EMPTY: FormState = { name: '', description: '', sizeGuide: '', price: '', salePrice: '', category: '', gender: 'men', sizes: [], colors: [], stock: {}, images: [], isFeatured: false, isActive: true };
 const MAX_IMAGES = 10;
 
 const Section = ({ title, children, hint }: { title: string; children: React.ReactNode; hint?: string }) => (
@@ -55,7 +55,7 @@ export default function ProductForm() {
     const p = product.data;
     if (!p) return;
     setForm({
-      name: p.name, description: p.description, price: String(p.price), salePrice: p.salePrice != null ? String(p.salePrice) : '', category: p.categoryId ?? '', gender: p.gender,
+      name: p.name, description: p.description, sizeGuide: p.sizeGuide ?? '', price: String(p.price), salePrice: p.salePrice != null ? String(p.salePrice) : '', category: p.categoryId ?? '', gender: p.gender,
       sizes: p.sizes, colors: p.colors, stock: Object.fromEntries(Object.entries(p.stock).map(([k, v]) => [k, String(v)])), images: p.images, isFeatured: !!p.isFeatured, isActive: p.isActive !== false,
     });
     setOriginal(p.stock);
@@ -134,7 +134,7 @@ export default function ProductForm() {
     // validate() has already guaranteed that every stock value is a valid non-negative integer, so nothing is coerced here
     const stockOf = (s: string, c: string) => parseStock(form.stock[variantKey(s, c)]);
     const base: Omit<ProductInput, 'salePrice' | 'variants'> = {
-      name: form.name.trim(), description: form.description.trim(), price: Number(form.price), images: form.images, category: form.category,
+      name: form.name.trim(), description: form.description.trim(), sizeGuide: form.sizeGuide.trim(), price: Number(form.price), images: form.images, category: form.category,
       gender: form.gender, sizes: form.sizes, colors: form.colors, isFeatured: form.isFeatured, isActive: form.isActive,
     };
     try {
@@ -144,10 +144,18 @@ export default function ProductForm() {
         toast('Product created');
       } else {
         await adminService.updateProduct(id!, { ...base, salePrice: form.salePrice.trim() === '' ? null : Number(form.salePrice) });
-        // Stock is changed per variant, atomically, so edits never overwrite sales that happened meanwhile
-        for (const size of form.sizes) for (const c of form.colors) {
-          const want = stockOf(size, c.name);
-          if (want !== (original[variantKey(size, c.name)] ?? 0)) await adminService.setStock(id!, size, c.name, want);
+        // Only the cells that were edited are sent, each with the value shown when the form opened. The server changes
+        // them only if they still hold it, so an edit never overwrites sales that happened meanwhile.
+        const changes = form.sizes.flatMap((size) => form.colors.map((c) => ({ size, color: c.name, stock: stockOf(size, c.name), expectedStock: original[variantKey(size, c.name)] ?? 0 })))
+          .filter((x) => x.stock !== x.expectedStock);
+        if (changes.length) {
+          try { await adminService.setStock(id!, changes); }
+          catch (err) {
+            if (!(err instanceof ApiClientError) || err.status !== 409) throw err;
+            toast(`Details saved, stock not changed. ${err.message}`, 'error');
+            product.reload(); // show the real numbers before the admin tries again
+            return;
+          }
         }
         toast('Product saved');
       }
@@ -177,6 +185,7 @@ export default function ProductForm() {
         <div className="space-y-4">
           <Field label="Name" value={form.name} onChange={(e) => set('name', e.target.value)} error={errors.name} maxLength={120} />
           <Field multiline label="Description" value={form.description} onChange={(e) => set('description', e.target.value)} error={errors.description} rows={4} maxLength={2000} />
+          <Field multiline label="Size guide (optional)" value={form.sizeGuide} onChange={(e) => set('sizeGuide', e.target.value)} error={errors.sizeGuide} rows={4} maxLength={2000} hint="Plain text, one line per size, e.g. M: chest 96-100 cm. Shown to shoppers under the product." />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={`Price (${currencySymbol})`} type="number" min="0" step="0.01" inputMode="decimal" value={form.price} onChange={(e) => set('price', e.target.value)} error={errors.price} />
             <Field label={`Sale price (${currencySymbol}, optional)`} type="number" min="0" step="0.01" inputMode="decimal" value={form.salePrice} onChange={(e) => set('salePrice', e.target.value)} error={errors.salePrice} hint="Leave empty for no sale." />

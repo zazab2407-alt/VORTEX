@@ -7,6 +7,7 @@ export interface Product {
   slug: string;
   name: string;
   description: string;
+  sizeGuide?: string;
   price: number;
   salePrice?: number;
   images: string[];

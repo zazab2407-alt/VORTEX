@@ -1,4 +1,5 @@
 import { Product, Category } from '../models/index.js';
+import { hiddenCategoryIds } from './visibility.js';
 import { buildFilter, escapeRegex, pageMeta, parsePaging, SORTS, wordStartRegex } from '../utils/productQuery.js';
 
 const POPULATE = { path: 'category', select: 'name slug' };
@@ -12,6 +13,7 @@ export async function resolveCategory(value) {
 export async function listProducts(q, { includeInactive = false } = {}) {
   const paging = parsePaging(q);
   const extra = { includeInactive };
+  if (!includeInactive) extra.hiddenCategoryIds = await hiddenCategoryIds();
 
   if (q.category) {
     const cat = await resolveCategory(q.category);

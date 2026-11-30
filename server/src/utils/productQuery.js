@@ -25,10 +25,11 @@ export function pageMeta({ page, limit }, total) {
   return { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasNext: page * limit < total, hasPrev: page > 1 };
 }
 
-/** `extra` carries things that need a database lookup first: { categoryId, searchCategoryIds }. */
+/** `extra` carries things that need a database lookup first: { categoryId, searchCategoryIds, hiddenCategoryIds }. */
 export function buildFilter(q = {}, extra = {}) {
   const and = extra.includeInactive ? [] : [{ isActive: true }];
 
+  if (!extra.includeInactive && extra.hiddenCategoryIds?.length) and.push({ category: { $nin: extra.hiddenCategoryIds } });
   if (q.gender) and.push({ gender: q.gender === 'unisex' || q.exactGender ? q.gender : { $in: [q.gender, 'unisex'] } });
   if (extra.categoryId) and.push({ category: extra.categoryId });
   if (q.size) and.push({ sizes: q.size });

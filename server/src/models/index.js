@@ -5,3 +5,5 @@ export { default as Order } from './Order.js';
 export { default as Coupon } from './Coupon.js';
 export { default as Review } from './Review.js';
 export { default as CheckoutAttempt } from './CheckoutAttempt.js';
+export { default as RevokedToken } from './RevokedToken.js';
+export { default as Wishlist } from './Wishlist.js';

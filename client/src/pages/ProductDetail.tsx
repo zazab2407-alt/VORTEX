@@ -4,11 +4,15 @@ import { ChevronDown, Heart, RotateCcw, ShoppingBag, Truck } from 'lucide-react'
 import { productService } from '../services/api';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { setDescription, setNoIndex } from '../components/Seo';
+import { shortDescription } from '../utils/seo';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import { discountPercent, formatPrice, variantKey } from '../utils/format';
 import { useShopConfig } from '../hooks/useShopConfig';
+import { ADMIN_SHOPPING_NOTICE, canShop } from '../utils/shopperAccess';
 import { freeShippingLabel } from '../utils/storeText';
 import Img from '../components/Img';
 import Rating from '../components/Rating';
@@ -38,7 +42,8 @@ export default function ProductDetail() {
   const cart = useCart();
   const wishlist = useWishlist();
   const { toast } = useToast();
-
+  const { user } = useAuth();
+  const shopper = canShop(user?.role); // admins manage products here; they do not buy
   const [img, setImg] = useState(0);
   const [size, setSize] = useState<string | null>(null);
   const [color, setColor] = useState<string | null>(null);
@@ -50,6 +55,10 @@ export default function ProductDetail() {
     setSize(product && product.sizes.length === 1 ? product.sizes[0] : null);
   }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useDocumentTitle(product?.name);
+  useEffect(() => {
+    if (product) setDescription(shortDescription(product.description));
+    else if (error) setNoIndex(true); // a product that cannot be shown should not be indexed
+  }, [product, error]);
 
   const stock = useMemo(() => (product && size && color ? product.stock[variantKey(size, color)] ?? 0 : null), [product, size, color]);
   useEffect(() => { if (stock !== null && qty > Math.max(stock, 1)) setQty(Math.max(stock, 1)); }, [stock, qty]);
@@ -154,6 +163,7 @@ export default function ProductDetail() {
 
           <p className={`mt-4 text-sm font-semibold ${stockColor}`} aria-live="polite">{stockLabel}</p>
 
+          {shopper ? (
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <QuantitySelector value={qty} max={Math.max(stock ?? 10, 1)} onChange={setQty} />
             <button onClick={addToCart} disabled={stock === 0} className="btn btn-primary min-w-0 flex-1"><ShoppingBag size={20} /> {stock === 0 ? 'Out of stock' : 'Add to cart'}</button>
@@ -162,6 +172,12 @@ export default function ProductDetail() {
               <Heart size={22} className={liked ? 'fill-brand text-brand' : ''} />
             </button>
           </div>
+          ) : (
+            <div className="mt-5 border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700" role="note">
+              <p>{ADMIN_SHOPPING_NOTICE}</p>
+              <Link to={`/admin/products/${p.id}`} className="mt-2 inline-block font-semibold text-brand underline underline-offset-4">Manage this product</Link>
+            </div>
+          )}
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <div className="flex items-center gap-3 bg-neutral-100 p-4 text-sm"><Truck size={22} className="text-brand" /> {freeShippingLabel(shop)}</div>
@@ -169,6 +185,7 @@ export default function ProductDetail() {
           </div>
 
           <div className="mt-6 border-t border-neutral-200">
+            {p.sizeGuide && <Accordion title="Size guide"><p className="whitespace-pre-line">{p.sizeGuide}</p></Accordion>}
             <Accordion title="Shipping & Returns">{freeShippingLabel(shop)}, otherwise a flat {formatPrice(shop.shipping.flatRate)} rate. For returns and refunds, see our <Link to="/returns" className="underline hover:text-brand">Returns &amp; Refunds Policy</Link>.</Accordion>
           </div>
         </div>

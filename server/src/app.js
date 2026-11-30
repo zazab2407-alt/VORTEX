@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import express from 'express';
-import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config } from './config/env.js';
 import sanitize from './middleware/sanitize.js';
-import requireCustomHeader from './middleware/csrf.js';
+import { createCsrfGuard } from './middleware/csrf.js';
+import { createOriginPolicy } from './utils/originPolicy.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import routes from './routes/index.js';
@@ -14,15 +15,19 @@ fs.mkdirSync(config.uploadsDir, { recursive: true });
 
 const app = express();
 app.disable('x-powered-by');
-if (config.isProd) app.set('trust proxy', 1); // correct client IPs behind a host's proxy (rate limiting)
+if (config.trustProxy > 0) app.set('trust proxy', config.trustProxy); // correct client IPs behind a host's proxy (rate limiting). See TRUST_PROXY in .env.example
 
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } })); // allow the web app to show /uploads images
+app.use(securityHeaders({ isProd: config.isProd })); // CSP, HSTS (production only), nosniff, frame, referrer and permissions policies
+// One policy for CORS and CSRF: production = CLIENT_URL only; development also allows localhost on any port (Vite picks free ports).
+const originPolicy = createOriginPolicy({ clientUrls: config.clientUrls, isProd: config.isProd });
+
 app.use(cors({
   origin(origin, cb) {
-    if (!origin || config.clientUrls.includes(origin)) return cb(null, true); // no Origin = curl / server-to-server
+    if (!origin || originPolicy.isAllowed(origin)) return cb(null, true); // no Origin = curl / server-to-server
     cb(null, false);
   },
   credentials: true,
+  exposedHeaders: ['Retry-After'], // lets the web app (on another origin) tell a shopper how long to wait after an HTTP 429
 }));
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
@@ -30,7 +35,7 @@ app.use(cookieParser());
 app.use(sanitize);
 
 app.use('/uploads', express.static(config.uploadsDir, { maxAge: '7d', index: false }));
-app.use('/api', apiLimiter, requireCustomHeader, routes);
+app.use('/api', apiLimiter, createCsrfGuard({ allowedOrigins: config.clientUrls, allowLocalDev: originPolicy.allowsLocalDev, isOriginAllowed: originPolicy.isAllowed }), routes);
 
 app.use(notFound);
 app.use(errorHandler);

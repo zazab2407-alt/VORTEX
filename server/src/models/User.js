@@ -19,6 +19,9 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     /** Bumped on password change; tokens carry it, so every older session stops working immediately. */
     tokenVersion: { type: Number, default: 0 },
+    /** Password reset: only a hash of the emailed token is stored, and only until it is used or expires. */
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
   },
   { timestamps: true }
 );
@@ -26,16 +29,22 @@ const userSchema = new mongoose.Schema(
 userSchema.pre('save', async function hashPassword(next) {
   if (!this.isModified('password')) return next();
   this.password = await bcrypt.hash(this.password, config.bcryptRounds);
-  if (!this.isNew) this.tokenVersion += 1;
+  if (!this.isNew) {
+    this.tokenVersion += 1;
+    this.passwordResetTokenHash = undefined; // any outstanding reset link dies with the old password
+    this.passwordResetExpires = undefined;
+  }
   next();
 });
+
+userSchema.index({ passwordResetTokenHash: 1 }, { sparse: true });
 
 userSchema.methods.comparePassword = function comparePassword(candidate) {
   return bcrypt.compare(candidate, this.password);
 };
 
 userSchema.set('toJSON', {
-  transform: (_doc, ret) => { delete ret.password; delete ret.tokenVersion; delete ret.__v; return ret; },
+  transform: (_doc, ret) => { delete ret.password; delete ret.tokenVersion; delete ret.passwordResetTokenHash; delete ret.passwordResetExpires; delete ret.__v; return ret; },
 });
 
 export default mongoose.model('User', userSchema);

@@ -45,9 +45,23 @@ describe('Phase 7: settings, headers, currency, mail safety', { skip }, () => {
     });
   });
 
-  describe('there is no public password-reset endpoint', () => {
-    test('common reset routes do not exist', async () => {
-      for (const p of ['/auth/reset-password', '/auth/forgot-password', '/auth/reset', '/users/reset-password']) assert.equal((await call('POST', p, { body: { email: 'alice@x.test', password: 'new-password-123' } })).status, 404, p);
+  describe('password reset by email (decision 5: enumeration-safe, single-use, hashed tokens)', () => {
+    test('the forgot-password answer is identical for a real and an unknown address', async () => {
+      const real = await call('POST', '/auth/forgot-password', { body: { email: 'alice@x.test' } });
+      const unknown = await call('POST', '/auth/forgot-password', { body: { email: 'nobody-here@x.test' } });
+      assert.equal(real.status, unknown.status);
+      assert.deepEqual(real.body, unknown.body);
+    });
+    test('an invented reset token is refused with the generic message and changes no password', async () => {
+      const r = await call('POST', '/auth/reset-password', { body: { token: 'a'.repeat(40), password: 'new-password-123' } });
+      assert.equal(r.status, 400);
+      assert.equal(r.body.message, 'This reset link is not valid or has expired. Please ask for a new one.');
+      assert.equal((await call('POST', '/auth/login', { body: { email: 'alice@x.test', password: 'new-password-123' } })).status, 401);
+    });
+    test('a malformed token is refused before any lookup', async () => {
+      const r = await call('POST', '/auth/reset-password', { body: { token: 'short', password: 'new-password-123' } });
+      assert.equal(r.status, 400);
+      assert.equal(r.body.message, 'This reset link is not valid');
     });
   });
 

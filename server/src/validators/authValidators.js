@@ -24,6 +24,15 @@ export const profileBody = [
   body('city').optional({ values: 'falsy' }).isString().trim().isLength({ max: 80 }).withMessage('City is too long (max 80 characters)'),
 ];
 
+export const forgotPasswordBody = [
+  body('email').isString().withMessage('Email is required').bail().trim().isEmail().withMessage('Please enter a valid email address').isLength({ max: 254 }).withMessage('Email is too long'),
+];
+
+export const resetPasswordBody = [
+  body('token').isString().withMessage('This reset link is not valid').bail().isLength({ min: 20, max: 200 }).withMessage('This reset link is not valid'),
+  passwordRules('password'),
+];
+
 export const passwordBody = [
   body('currentPassword').isString().withMessage('Current password is required').bail().notEmpty().withMessage('Current password is required'),
   passwordRules('newPassword', 'New password'),

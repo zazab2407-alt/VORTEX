@@ -2,7 +2,7 @@ import type { AdminCoupon, AdminCustomer, AdminCustomerDetail, AdminOrderRow, Ad
 import { apiGet, apiSend } from './http';
 
 export interface ProductInput {
-  name: string; description: string; price: number; salePrice?: number | null; images: string[]; category: string; gender: Gender;
+  name: string; description: string; sizeGuide?: string | null; price: number; salePrice?: number | null; images: string[]; category: string; gender: Gender;
   sizes: string[]; colors: { name: string; hex: string }[]; variants?: { size: string; color: string; stock: number }[]; isFeatured: boolean; isActive: boolean;
 }
 export interface CategoryInput { name: string; description?: string; image?: string; isActive?: boolean }
@@ -23,7 +23,8 @@ export const adminService = {
   async createProduct(input: ProductInput) { return (await apiSend<Product>('POST', '/products', input)).data; },
   async updateProduct(id: string, patch: Partial<ProductInput>) { return (await apiSend<Product>('PATCH', `/products/${id}`, patch)).data; },
   async deleteProduct(id: string) { await apiSend('DELETE', `/products/${id}`); },
-  async setStock(id: string, size: string, color: string, stock: number) { return (await apiSend<Product>('PATCH', `/products/${id}/stock`, { size, color, stock })).data; },
+  /** All or nothing: answers 409 when any row no longer holds its `expectedStock`. */
+  async setStock(id: string, changes: { size: string; color: string; stock: number; expectedStock: number }[]) { return (await apiSend<Product>('PATCH', `/products/${id}/stock`, { changes })).data; },
   async uploadImage(file: File): Promise<{ url: string; width: number; height: number }> {
     const form = new FormData();
     form.append('image', file);

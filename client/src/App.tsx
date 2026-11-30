@@ -6,7 +6,8 @@ import { AuthProvider } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { CartProvider } from './context/CartContext';
 import Layout from './components/Layout';
-import { PageSpinner, RequireAdmin, RequireAuth } from './components/RouteGuards';
+import Seo from './components/Seo';
+import { PageSpinner, RequireAdmin, RequireAuth, StorefrontRoute } from './components/RouteGuards';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import ProductDetail from './pages/ProductDetail';
@@ -18,6 +19,8 @@ import OrderDetail from './pages/OrderDetail';
 import TrackOrder from './pages/TrackOrder';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Account from './pages/Account';
 import NotFound from './pages/NotFound';
 import Faq from './pages/Faq';
@@ -50,6 +53,7 @@ function ConfigGate({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <Seo />
       <ToastProvider>
         <AuthProvider>
           <WishlistProvider>
@@ -57,7 +61,7 @@ export default function App() {
               <ConfigGate>
               <Suspense fallback={<PageSpinner />}>
                 <Routes>
-                  <Route element={<Layout />}>
+                  <Route element={<StorefrontRoute><Layout /></StorefrontRoute>}>
                     <Route index element={<Home />} />
                     <Route path="shop" element={<Shop />} />
                     <Route path="product/:slug" element={<ProductDetail />} />
@@ -69,6 +73,8 @@ export default function App() {
                     <Route path="track-order" element={<TrackOrder />} />
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
+                    <Route path="forgot-password" element={<ForgotPassword />} />
+                    <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />
                     <Route path="faq" element={<Faq />} />
                     <Route path="contact" element={<Contact />} />

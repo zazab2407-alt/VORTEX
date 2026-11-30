@@ -13,6 +13,7 @@ export function serializeProduct(doc, { reviews } = {}) {
     slug: p.slug,
     name: p.name,
     description: p.description,
+    sizeGuide: p.sizeGuide ?? '',
     price: p.price,
     images: p.images,
     category: cat ? cat.name : undefined,

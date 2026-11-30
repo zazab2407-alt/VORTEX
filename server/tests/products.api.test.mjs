@@ -251,20 +251,26 @@ describe('Products & categories API', { skip }, () => {
       await api('PATCH', '/products/' + created.id, { isFeatured: false });
     });
     test('stock: set an existing variant, add a new combination, reject unknown ones', async () => {
-      let r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Red', stock: 12 });
+      let r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Red', stock: 12, expectedStock: 0 });
       assert.equal(r.status, 200); assert.equal(r.body.data.stock['M|Red'], 12); assert.equal(r.body.data.stock['S|Black'], 0);
-      r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Red', stock: 0 }); assert.equal(r.body.data.stock['M|Red'], 0);
-      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'XXL', color: 'Red', stock: 1 })).status, 400);
-      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Pink', stock: 1 })).status, 400);
-      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Red', stock: -3 })).status, 400);
-      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Red', stock: 2.5 })).status, 400);
-      assert.equal((await api('PATCH', '/products/64b7f0f0f0f0f0f0f0f0f0f0/stock', { size: 'S', color: 'Red', stock: 1 })).status, 404);
+      r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Red', stock: 0, expectedStock: 12 }); assert.equal(r.body.data.stock['M|Red'], 0);
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'XXL', color: 'Red', stock: 1, expectedStock: 0 })).status, 400);
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Pink', stock: 1, expectedStock: 0 })).status, 400);
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Red', stock: -3, expectedStock: 0 })).status, 400);
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Red', stock: 2.5, expectedStock: 0 })).status, 400);
+      assert.equal((await api('PATCH', '/products/64b7f0f0f0f0f0f0f0f0f0f0/stock', { size: 'S', color: 'Red', stock: 1, expectedStock: 0 })).status, 404);
     });
     test('stock edits do not disturb a concurrent order reservation', async () => {
-      await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Black', stock: 10 });
+      await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Black', stock: 10, expectedStock: 0 });
       await Product.reserveStock(created.id, 'S', 'Black', 4);
-      await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 5 }); // different variant
+      await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 5, expectedStock: 0 }); // different variant
       const p = (await get('/products/' + created.id)).body.data; assert.equal(p.stock['S|Black'], 6); assert.equal(p.stock['M|Black'], 5);
+    });
+    test('stale stock edits are refused: nothing changes, and the current value is reported', async () => {
+      const current = (await get('/products/' + created.id)).body.data.stock['M|Black'];
+      const r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 9, expectedStock: current + 100 });
+      assert.equal(r.status, 409);
+      assert.equal((await get('/products/' + created.id)).body.data.stock['M|Black'], current);
     });
     test('changing sizes/colours keeps stock for combinations that remain', async () => {
       const r = await api('PATCH', '/products/' + created.id, { sizes: ['S', 'L'] });

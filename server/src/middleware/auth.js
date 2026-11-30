@@ -3,6 +3,7 @@ import { User } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { clearAuthCookie, verifyToken } from '../utils/tokens.js';
+import { isRevoked } from '../utils/sessionRevocation.js';
 
 /**
  * Identifies the caller from the login cookie. The user is re-loaded from the database on EVERY request, so a
@@ -17,6 +18,7 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
   const user = await User.findById(payload.sub);
   if (!user || !user.isActive) throw ApiError.unauthorized('Your session is no longer valid. Please log in again.');
   if ((payload.tv ?? 0) !== user.tokenVersion) throw ApiError.unauthorized('Your session has ended. Please log in again.');
+  if (await isRevoked(token)) throw ApiError.unauthorized('Your session has ended. Please log in again.'); // logged out on this device
   req.user = user;
   next();
 });
@@ -31,6 +33,7 @@ export const optionalAuth = asyncHandler(async (req, res, next) => {
   if (!token) return next();
   let payload;
   try { payload = verifyToken(token); } catch { return next(); } // expired or tampered cookie: continue as a guest
+  if (await isRevoked(token)) return next(); // logged out: continue as a guest (a store failure still refuses, see isRevoked)
   const user = await User.findById(payload.sub);
   if (!user || (payload.tv ?? 0) !== user.tokenVersion) return next(); // unknown user or ended session: continue as a guest
   if (!user.isActive) {

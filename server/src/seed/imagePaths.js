@@ -1,5 +1,6 @@
 // One place that decides where the locally hosted catalogue photos live. Used by the seed catalogue, the download script
-// (scripts/fetch-images.mjs), the database updater (applyImages.js) and the tests, so they can never disagree.
+// (scripts/fetch-images.mjs), the database updater (scripts/sync-catalog-images.mjs) and the tests, so they can never
+// disagree.
 // Files live in client/public/images/ and are served by the storefront itself at /images/...
 export const PROFILES = {
   product: { w: 1000, h: 1250, smW: 500, smH: 625 },   // 4:5 portrait, the shape of every product card

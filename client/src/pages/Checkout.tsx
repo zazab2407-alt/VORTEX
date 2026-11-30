@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Banknote, CreditCard, Lock } from 'lucide-react';
+import { AlertTriangle, Banknote, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -177,15 +177,10 @@ export default function Checkout() {
 
           <section aria-labelledby="payment">
             <h2 id="payment" className="mb-4 text-3xl font-extrabold">Payment</h2>
-            <div className="space-y-3">
-              <label className="flex cursor-pointer items-start gap-3 border-2 border-neutral-950 p-4">
-                <input type="radio" name="payment" value="cod" checked readOnly className="mt-1 accent-[#FF5A1F]" />
-                <span><span className="flex items-center gap-2 font-semibold"><Banknote size={18} /> Cash on Delivery</span><span className="block text-sm text-neutral-600">Pay in cash when your order arrives.</span></span>
-              </label>
-              <label className="flex items-start gap-3 border border-neutral-200 p-4 opacity-60">
-                <input type="radio" name="payment" value="online" disabled className="mt-1" />
-                <span><span className="flex items-center gap-2 font-semibold"><CreditCard size={18} /> Online payment</span><span className="block text-sm text-neutral-600">Not available yet.</span></span>
-              </label>
+            {/* Only one way to pay, so it is stated rather than offered as a choice */}
+            <div className="flex items-start gap-3 border-2 border-neutral-950 p-4">
+              <Banknote size={18} className="mt-1 shrink-0" aria-hidden="true" />
+              <p><span className="block font-semibold">Cash on Delivery</span><span className="block text-sm text-neutral-600">Pay in cash when your order arrives. This is the only payment method.</span></p>
             </div>
           </section>
         </div>

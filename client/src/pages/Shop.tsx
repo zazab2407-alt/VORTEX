@@ -6,7 +6,8 @@ import { useAsync } from '../hooks/useAsync';
 import { useShopConfig } from '../hooks/useShopConfig';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { Gender, ProductFilters, SortOption } from '../types';
-import FilterPanel, { PRICE_MAX, PRICE_MIN } from '../components/FilterPanel';
+import FilterPanel from '../components/FilterPanel';
+import { priceScale } from '../utils/priceScale';
 import ProductGrid from '../components/ProductGrid';
 import Pagination from '../components/Pagination';
 import ErrorState from '../components/ErrorState';
@@ -22,6 +23,9 @@ const COLLECTION_TITLES = { new: 'New Arrivals', best: 'Best Sellers', sale: 'Sa
 
 export default function Shop() {
   const [params, setParams] = useSearchParams();
+  // Always the newest URL params. The debounced search reads this later, so it must not reuse stale params (BUG-15).
+  const latestParams = useRef(params);
+  latestParams.current = params;
   const [drawer, setDrawer] = useState(false);
   const gridTop = useRef<HTMLDivElement>(null);
   const { currencySymbol } = useShopConfig();
@@ -48,7 +52,7 @@ export default function Shop() {
 
   /** Changing any filter, sort or search goes back to page 1; only explicit page changes keep the page. */
   const patch = (p: Partial<ProductFilters>) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(latestParams.current);
     if (!('page' in p)) next.delete('page');
     Object.entries(p).forEach(([k, v]) => (v === undefined || v === '' || (k === 'page' && v === 1) ? next.delete(k) : next.set(k, String(v))));
     setParams(next, { replace: true });
@@ -84,16 +88,18 @@ export default function Shop() {
   useDocumentTitle(title);
 
   const total = meta?.total ?? 0;
+  const { data: range } = useAsync((signal) => productService.priceRange(signal), []);
+  const price = priceScale(range?.max, [filters.minPrice, filters.maxPrice]);
   const chips: { label: string; clear: Partial<ProductFilters> }[] = [
     filters.gender && { label: filters.gender, clear: { gender: undefined } },
     filters.category && { label: filters.category, clear: { category: undefined } },
     filters.size && { label: `Size ${filters.size}`, clear: { size: undefined } },
     filters.color && { label: filters.color, clear: { color: undefined } },
-    (filters.minPrice !== undefined || filters.maxPrice !== undefined) && { label: `${currencySymbol}${filters.minPrice ?? PRICE_MIN} - ${currencySymbol}${filters.maxPrice ?? PRICE_MAX}`, clear: { minPrice: undefined, maxPrice: undefined } },
+    (filters.minPrice !== undefined || filters.maxPrice !== undefined) && { label: `${currencySymbol}${filters.minPrice ?? price.min} - ${currencySymbol}${filters.maxPrice ?? price.max}`, clear: { minPrice: undefined, maxPrice: undefined } },
     filters.collection && { label: COLLECTION_TITLES[filters.collection], clear: { collection: undefined } },
   ].filter(Boolean) as { label: string; clear: Partial<ProductFilters> }[];
 
-  const panel = <FilterPanel filters={filters} onChange={patch} onClear={clear} />;
+  const panel = <FilterPanel filters={filters} price={price} onChange={patch} onClear={clear} />;
 
   return (
     <div className="container-x py-8 lg:py-12">

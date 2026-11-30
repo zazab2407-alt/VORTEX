@@ -1,4 +1,5 @@
 import type { PageMeta } from '../types';
+import { failureMessage, parseRetryAfter } from '../utils/apiFailure';
 
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api').replace(/\/$/, '');
 // The login cookie is sent automatically; cross-origin deployments (VITE_API_URL on another domain) must opt in
@@ -6,7 +7,7 @@ const CREDENTIALS: RequestCredentials = BASE.startsWith('http') ? 'include' : 's
 
 /** Every failure (offline, timeout, server error, validation) becomes one of these, with a message safe to show. */
 export class ApiClientError extends Error {
-  constructor(message: string, public status: number, public fieldErrors?: { field: string; message: string }[]) {
+  constructor(message: string, public status: number, public fieldErrors?: { field: string; message: string }[], public retryAfterSeconds?: number | null) {
     super(message);
     this.name = 'ApiClientError';
   }
@@ -42,8 +43,9 @@ async function request<T>(method: Method, path: string, { params, body, signal, 
 
     if (!res.ok || !json || json.success === false) {
       if (res.status === 401 && !path.startsWith('/auth/')) onUnauthorized?.();
-      const generic = res.status >= 500 || !json ? 'Our server is not responding right now. Please try again in a moment.' : 'Something went wrong.';
-      throw new ApiClientError(json?.message ?? generic, res.status, json?.errors);
+      const retryAfter = parseRetryAfter(res.headers.get('retry-after'));
+      const message = failureMessage({ status: res.status, ok: res.ok, hasJson: json !== null, serverMessage: json?.message, retryAfterSeconds: retryAfter });
+      throw new ApiClientError(message, res.status, json?.errors, retryAfter);
     }
     return { data: json.data as T, meta: json.meta };
   } catch (err) {

@@ -6,8 +6,10 @@ type AreaProps = Common & TextareaHTMLAttributes<HTMLTextAreaElement> & { multil
 
 /** Label + input + inline error, wired up for screen readers. */
 export default function Field(props: InputProps | AreaProps) {
-  const id = useId();
-  const { label, error, hint, multiline, className = '', ...rest } = props;
+  const generated = useId();
+  const { label, error, hint, multiline, className = '', id: givenId, ...rest } = props;
+  // A caller's id wins (checkout uses it to focus fields); the label and descriptions must follow the same id.
+  const id = givenId || generated;
   const described = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
   const cls = `input ${error ? '!border-red-500' : ''} ${className}`;
   return (

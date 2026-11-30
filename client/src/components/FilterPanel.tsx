@@ -2,11 +2,9 @@ import type { Gender, ProductFilters } from '../types';
 import { ALL_SIZES, FILTER_COLORS } from '../data/catalog';
 import { useCategories } from '../hooks/useCategories';
 import { useShopConfig } from '../hooks/useShopConfig';
+import type { PriceScale } from '../utils/priceScale';
 
-export const PRICE_MIN = 0;
-export const PRICE_MAX = 150;
-
-interface Props { filters: ProductFilters; onChange: (patch: Partial<ProductFilters>) => void; onClear: () => void }
+interface Props { filters: ProductFilters; price: PriceScale; onChange: (patch: Partial<ProductFilters>) => void; onClear: () => void }
 
 const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="border-b border-neutral-200 py-5" aria-label={title}>
@@ -15,12 +13,12 @@ const Group = ({ title, children }: { title: string; children: React.ReactNode }
   </section>
 );
 
-export default function FilterPanel({ filters, onChange, onClear }: Props) {
+export default function FilterPanel({ filters, price, onChange, onClear }: Props) {
   const { categories, loading: catLoading } = useCategories();
   const { currencySymbol } = useShopConfig();
   const categoryNames = categories?.map((c) => c.name) ?? [];
-  const min = filters.minPrice ?? PRICE_MIN;
-  const max = filters.maxPrice ?? PRICE_MAX;
+  const min = filters.minPrice ?? price.min;
+  const max = filters.maxPrice ?? price.max;
   const chip = (active: boolean) =>
     `border px-3 py-1.5 text-sm font-medium transition-colors ${active ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-300 hover:border-neutral-950'}`;
 
@@ -77,14 +75,14 @@ export default function FilterPanel({ filters, onChange, onClear }: Props) {
       </Group>
 
       <Group title="Price">
-        <div className="mb-3 flex items-center justify-between text-sm font-semibold"><span>{currencySymbol}{min}</span><span>{currencySymbol}{max}{max === PRICE_MAX ? '+' : ''}</span></div>
+        <div className="mb-3 flex items-center justify-between text-sm font-semibold"><span>{currencySymbol}{min}</span><span>{currencySymbol}{max}{max === price.max ? '+' : ''}</span></div>
         <label className="text-xs text-neutral-500">Min
-          <input type="range" min={PRICE_MIN} max={PRICE_MAX} step={5} value={min} className="w-full"
-            onChange={(e) => { const v = Math.min(+e.target.value, max - 5); onChange({ minPrice: v <= PRICE_MIN ? undefined : v }); }} />
+          <input type="range" min={price.min} max={price.max} step={price.step} value={min} className="w-full"
+            onChange={(e) => { const v = Math.min(+e.target.value, max - price.step); onChange({ minPrice: v <= price.min ? undefined : v }); }} />
         </label>
         <label className="text-xs text-neutral-500">Max
-          <input type="range" min={PRICE_MIN} max={PRICE_MAX} step={5} value={max} className="w-full"
-            onChange={(e) => { const v = Math.max(+e.target.value, min + 5); onChange({ maxPrice: v >= PRICE_MAX ? undefined : v }); }} />
+          <input type="range" min={price.min} max={price.max} step={price.step} value={max} className="w-full"
+            onChange={(e) => { const v = Math.max(+e.target.value, min + price.step); onChange({ maxPrice: v >= price.max ? undefined : v }); }} />
         </label>
       </Group>
     </div>

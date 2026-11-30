@@ -7,6 +7,7 @@ import cartRoutes from './cartRoutes.js';
 import orderRoutes from './orderRoutes.js';
 import adminRoutes from './adminRoutes.js';
 import contactRoutes from './contactRoutes.js';
+import wishlistRoutes from './wishlistRoutes.js';
 
 const router = Router();
 
@@ -17,7 +18,7 @@ router.get('/health', (_req, res) => {
 });
 
 // Responses that carry personal or session data must never be stored by browsers or shared caches
-router.use(['/auth', '/orders', '/admin', '/contact'], (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+router.use(['/auth', '/orders', '/admin', '/contact', '/wishlist'], (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 router.use('/categories', categoryRoutes);
 router.use('/products', productRoutes);
@@ -26,6 +27,7 @@ router.use('/cart', cartRoutes);
 router.use('/orders', orderRoutes);
 router.use('/admin', adminRoutes);
 router.use('/contact', contactRoutes);
+router.use('/wishlist', wishlistRoutes);
 
 
 export default router;

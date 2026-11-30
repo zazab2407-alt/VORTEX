@@ -195,18 +195,21 @@ describe('source wiring (hook and contexts)', () => {
     assert.match(cart, /useLocalStorage<CartItem\[\]>\('vortex_cart', \[\], sanitizeCartItems\)/);
     assert.match(cart, /useLocalStorage<string \| null>\('vortex_coupon_code', null, sanitizeCoupon\)/);
   });
-  test('WishlistContext sanitizes vortex_wishlist', () => {
-    assert.match(wishlist, /import \{ sanitizeIds \} from '\.\.\/utils\/storageShape'/);
-    assert.match(wishlist, /useLocalStorage<string\[\]>\('vortex_wishlist', \[\], sanitizeIds\)/);
+  test('WishlistContext no longer keeps the wishlist in localStorage (accounts: server only; guests: none)', () => {
+    assert.doesNotMatch(wishlist, /useLocalStorage|vortex_wishlist|sanitizeIds/);
+    assert.match(wishlist, /new WishlistStore\(wishlistService\)/);
   });
   test('the existing product-id filtering is still in place', () => {
     assert.match(cart, /items\.some\(\(i\) => !isValidId\(i\.productId\)\)\) setItems\(\(l\) => l\.filter\(\(i\) => isValidId\(i\.productId\)\)\)/);
-    assert.match(wishlist, /ids\.some\(\(i\) => !isValidId\(i\)\)\) setIds\(\(l\) => l\.filter\(isValidId\)\)/);
+    // Wishlist ids now come from the server and are validated by the store itself before they reach the screen
+    const store = read('../src/utils/wishlistStore.ts');
+    assert.match(store, /OBJECT_ID = \/\^\[a-f0-9\]\{24\}\$\/i/);
+    assert.match(store, /ids = cleanIds\(await this\.api\.list\(\)\)/);
   });
   test('no other file calls useLocalStorage without a decision about its sanitizer', () => {
     const files = ['../src/context/CartContext.tsx', '../src/context/WishlistContext.tsx'];
     const calls = files.flatMap((f) => [...read(f).matchAll(/useLocalStorage<[^>]*>\(([^)]*)\)/g)].map((m) => m[1]));
-    assert.equal(calls.length, 3);
-    for (const args of calls) assert.match(args, /sanitize(CartItems|Coupon|Ids)$/);
+    assert.equal(calls.length, 2, 'only the cart (items and coupon) still uses browser storage; the wishlist does not');
+    for (const args of calls) assert.match(args, /sanitize(CartItems|Coupon)$/);
   });
 });
