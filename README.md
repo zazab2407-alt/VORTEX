@@ -188,14 +188,24 @@ Client checks:
 cd client
 npx tsc -b
 npm run build
-npm test                         # client suite: 47 tests in tests/safeNext.test.mjs (Node's built-in test runner)
-npm run check:images             # needs internet; checks every Unsplash photo ID (see below)
+npm test                         # client suite (Node's built-in test runner, no browser)
+npm run check:images             # works offline; checks that every local image exists (see below)
 ```
 
-The client suite is the only automated client test. Its single file, `client/tests/safeNext.test.mjs`, contains 47 tests. The project handoff (`handoff/VORTEX_NEW_CHAT_HANDOFF.md`, section 10) records 47 passing and 0 failing in its last recorded run. That is a historical result, not a current one: run `npm test` to see the present status. Client components such as the cart and checkout have no automated tests.
+Some fixes need a real database to be tested. `server/tests/fixes.integration.test.mjs` covers hidden categories, order history
+pages, stock edit conflicts, password reset and logout. It runs only against an **empty** database named `vortex_playground`
+(it refuses anything else and drops the entire database at the end, including its collections and indexes):
 
-`npm run check:images` sends a request for each unique Unsplash photo ID found in `client/src/data/images.ts` and
-`server/src/seed/catalog.js`. It reports `OK` or `BROKEN` for each ID and which file uses it. It exits with a non-zero code if any ID is broken or Unsplash cannot be reached.
+```powershell
+cd server
+$env:PLAYGROUND_TEST_URI = 'mongodb://127.0.0.1:27017/vortex_playground'
+node --test tests/fixes.integration.test.mjs
+Remove-Item Env:PLAYGROUND_TEST_URI
+```
+
+`npm run check:images` collects the `/images/...` paths written in `client/src`, `client/index.html` and `server/src`, plus the
+ones built by code (gallery, category and demo product photos), and checks that each file exists in `client/public` with the
+same upper and lower case. External URLs and admin uploads are not checked. It exits with a non-zero code if a file is missing.
 
 Test results must be read from the actual output on your machine. `VORTEX_PROGRESS.md` records what has and has not been run.
 
@@ -210,9 +220,11 @@ or browser-tested (see `VORTEX_PROGRESS.md` section 29).
 - Phase 7 has not been fully verified. Frontend TypeScript and production build results after the Phase 7 edits are not recorded.
 - The admin Coupons and Customers screens have not been compiled or browser-tested.
 - Policy pages (FAQ, Contact, Privacy, Returns) contain **placeholders** that the business must replace. They are not legal advice.
-- Product images are Unsplash demo images, not product photographs. Several products currently share photos. An image sourcing plan is awaiting owner approval and no images have been changed; see `VORTEX_PROGRESS.md` section 32.
+- Product images are demo photos, not photographs of real products. Sources and licences are in `handoff/IMAGE_LICENSES.md`. Many are CC BY and need a visible credit, which the website does not show yet: add credits or replace the photos before launch.
 - Demo catalogue prices, descriptions and sale prices are placeholders.
-- Password reset by email is not implemented.
+- Password reset by email needs SMTP settings; without them the page says it is unavailable. The link in the email uses the first address in `CLIENT_URL`.
+- A sitemap is generated at build time only when `VITE_SITE_URL` is set, and it lists the fixed pages, not individual products.
+- Registration no longer says that an email is taken, but success and failure still differ; hiding that completely needs email verification.
 - Product reviews are not submitted by customers; no reviews are seeded.
 - Only Cash on Delivery is supported.
 - Dependency advisories were reviewed read-only and have not been resolved. Do not run `npm audit fix --force`; upgrades must be planned.

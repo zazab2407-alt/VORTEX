@@ -167,13 +167,25 @@ describe('Wishlist is private to each account', { skip }, () => {
       assert.deepEqual(ids(await get(t.aliceCookie)), [p1]);
     });
 
-    test('products that were deleted or hidden disappear from the list and are forgotten', async () => {
+    test('products that become hidden are left out of the response but stay saved, and return in their old place when available again', async () => {
+      await reset();
+      await put(t.aliceCookie, p1); await put(t.aliceCookie, p3); await put(t.aliceCookie, p2);
+      await models.Product.updateOne({ _id: p3 }, { isActive: false });
+      assert.deepEqual(ids(await get(t.aliceCookie)), [p1, p2], 'the unavailable product is not shown');
+      assert.deepEqual(ids(await get(t.aliceCookie)), [p1, p2], 'reading twice changes nothing');
+      assert.deepEqual((await models.Wishlist.findOne({ user: t.users.alice._id })).products.map(String), [p1, p3, p2], 'still in the stored list');
+      await models.Product.updateOne({ _id: p3 }, { isActive: true });
+      assert.deepEqual(ids(await get(t.aliceCookie)), [p1, p3, p2], 'back in its original place');
+      assert.deepEqual(ids(await get(t.bobCookie)), [], 'and it was only ever Alice\'s');
+    });
+
+    test('only the owner removing a product takes it out of the stored list', async () => {
       await reset();
       await put(t.aliceCookie, p1); await put(t.aliceCookie, p3);
       await models.Product.updateOne({ _id: p3 }, { isActive: false });
-      assert.deepEqual(ids(await get(t.aliceCookie)), [p1]);
-      assert.deepEqual((await models.Wishlist.findOne({ user: t.users.alice._id })).products.map(String), [p1], 'removed from the stored list too');
+      assert.deepEqual(ids(await del(t.aliceCookie, p3)), [p1], 'an explicit removal works even while the product is unavailable');
       await models.Product.updateOne({ _id: p3 }, { isActive: true });
+      assert.deepEqual(ids(await get(t.aliceCookie)), [p1]);
     });
 
     test('a list is capped (500) and a full list refuses more, while removal still works', async () => {

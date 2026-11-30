@@ -15,7 +15,7 @@ export default function Wishlist() {
   const { user } = useAuth();
   const { data, loading, error, reload } = useAsync((s) => productService.byIds(ids, s), [ids.join(',')]);
 
-  // Forget saved products that no longer exist (deleted or hidden by the store)
+  // Hide saved products that are not available right now (this does not delete them from the account)
   useEffect(() => {
     if (!data) return;
     const found = new Set(data.map((p) => p.id));

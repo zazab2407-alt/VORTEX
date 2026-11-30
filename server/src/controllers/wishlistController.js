@@ -13,7 +13,6 @@ import { hiddenCategoryIds, publicProductFilter } from '../services/visibility.j
 const ownerOf = (req) => req.user._id;
 const reply = (res, ids) => res.json({ success: true, data: { ids } });
 const idsOf = async (userId) => ((await Wishlist.findOne({ user: userId }).select('products').lean())?.products ?? []).map(String);
-const toObjectIds = (ids) => ids.map((id) => new mongoose.Types.ObjectId(id));
 
 /** `$addToSet` never duplicates. Two simultaneous first saves can race on the unique index; the loser just repeats the update. */
 async function addToSet(userId, productId) {
@@ -26,8 +25,10 @@ async function addToSet(userId, productId) {
 }
 
 /**
- * The caller's saved product ids, oldest first. Products that were deleted or hidden are left out and forgotten. Products in
- * a hidden category are only left out: hiding a category may be temporary, so the saved entry is kept.
+ * The caller's saved product ids, oldest first. Products that are not available right now (deactivated, hidden, in a hidden
+ * category, or missing) are only LEFT OUT of this response. Nothing is removed from the stored list here: hiding a product
+ * or a category is often temporary, so the saved entry is kept and the product reappears, in its old place, once it is
+ * available again. Only the owner removing a product (DELETE) takes it out of the stored list.
  */
 export const list = asyncHandler(async (req, res) => {
   const userId = ownerOf(req);
@@ -35,8 +36,6 @@ export const list = asyncHandler(async (req, res) => {
   if (saved.length === 0) return reply(res, []);
   const active = await Product.find({ _id: { $in: saved }, isActive: true }).select('_id category').lean();
   const live = new Set(active.map((p) => String(p._id)));
-  const stale = saved.filter((id) => !live.has(id));
-  if (stale.length) await Wishlist.updateOne({ user: userId }, { $pull: { products: { $in: toObjectIds(stale) } } });
   const hidden = new Set((await hiddenCategoryIds()).map(String));
   const concealed = new Set(active.filter((p) => hidden.has(String(p.category))).map((p) => String(p._id)));
   reply(res, saved.filter((id) => live.has(id) && !concealed.has(id)));

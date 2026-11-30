@@ -132,14 +132,15 @@ export class WishlistStore {
     return settled;
   }
 
-  /** Forgets saved products that no longer exist (the wishlist page found them missing). */
+  /**
+   * Hides saved products the wishlist page could not find, on screen only. Nothing is deleted from the account: a product can be
+   * missing for a while (its category is hidden), and what is saved or forgotten is the server's decision. The list is read
+   * again from the server at the next sign-in or page load.
+   */
   retain(keep: string[]): void {
     if (this.snapshot.status !== 'ready') return;
-    const owner = this.current;
     const keepSet = new Set(keep);
-    const removed = this.snapshot.ids.filter((id) => !keepSet.has(id));
-    if (removed.length === 0) return;
-    this.publish(this.snapshot.ids.filter((id) => keepSet.has(id)), 'ready');
-    if (owner.kind === 'user') for (const id of removed) void this.api.remove(id).catch(() => { /* the server forgets missing products on its own */ });
+    const shown = this.snapshot.ids.filter((id) => keepSet.has(id));
+    if (shown.length !== this.snapshot.ids.length) this.publish(shown, 'ready');
   }
 }

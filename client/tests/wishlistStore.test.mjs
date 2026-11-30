@@ -24,6 +24,7 @@ function makeServer() {
     held: [],
     failNext: 0,
     calls: [],
+    unavailable: new Set(), // saved, but not shown for now (like a product in a hidden category)
     listOf: (account) => [...(lists.get(account) ?? [])],
     api: null,
     release: (i = 0) => server.held.splice(i, 1)[0](),
@@ -39,7 +40,7 @@ function makeServer() {
     return lists.get(server.session);
   };
   server.api = {
-    list: () => { server.calls.push(['list', server.session]); return respond(() => [...mine()]); },
+    list: () => { server.calls.push(['list', server.session]); return respond(() => mine().filter((p) => !server.unavailable.has(p))); },
     add: (productId) => { server.calls.push(['add', server.session, productId]); return respond(() => { const l = mine(); if (!l.includes(productId)) l.push(productId); }); },
     remove: (productId) => { server.calls.push(['remove', server.session, productId]); return respond(() => { const l = mine(); const i = l.indexOf(productId); if (i >= 0) l.splice(i, 1); }); },
   };
@@ -335,8 +336,24 @@ describe('long lists and cleaning up', () => {
     await signIn(server, store, A); await store.toggle(X).settled; await store.toggle(Y).settled; await store.toggle(Z).settled;
     store.retain([X, Z]); await tick();
     assert.deepEqual(ids(store), [X, Z]);
-    assert.deepEqual(server.listOf(A.id), [X, Z]);
+    assert.deepEqual(server.listOf(A.id), [X, Y, Z], 'the unavailable product is still saved');
+    assert.deepEqual(server.calls.filter(([m]) => m === 'remove'), [], 'no delete request is sent');
     assert.deepEqual(server.listOf(B.id), [X, Y], 'B\'s list is not touched');
+  });
+
+  test('a product that becomes available again reappears the next time the list is loaded', async () => {
+    const server = makeServer(); const store = new WishlistStore(server.api);
+    await signIn(server, store, A); await store.toggle(X).settled; await store.toggle(Y).settled; await store.toggle(Z).settled;
+    server.unavailable.add(Y);
+    store.retain([X, Z]); await tick();
+    assert.deepEqual(ids(store), [X, Z]);
+    await signOut(server, store); await signIn(server, store, A);
+    assert.deepEqual(ids(store), [X, Z], 'still hidden while unavailable');
+    server.unavailable.delete(Y);
+    await signOut(server, store); await signIn(server, store, A);
+    assert.deepEqual(ids(store), [X, Y, Z], 'back in its original place');
+    await signOut(server, store); await signIn(server, store, B);
+    assert.deepEqual(ids(store), [], 'and only for its owner');
   });
 
   test('toggling something that is not a product id does nothing', async () => {

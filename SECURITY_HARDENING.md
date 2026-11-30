@@ -185,7 +185,9 @@ is not yet proven. Do a full dry run on a copy before relying on it.
 - **Vite dev-server advisories (client, dev only).** `npm audit` reports one open finding: `vite <=6.4.3` (several moderate issues and a Windows `launch-editor` issue rated high). The project stays on Vite 5.4.21, the last 5.x release, which has no patched version; the only npm fix is Vite 8, a breaking upgrade that was deliberately not taken. These affect the **development server only**, not the built site. Mitigation: use `npm run dev` only on your own machine, bound to localhost (the default), and do not browse untrusted sites while it runs. The separate esbuild advisory was fixed by pinning `esbuild ^0.25.0` (`overrides` in `client/package.json`).
 - Rate-limit counters are per instance and in memory (section 3).
 - Anyone who knows a customer's email can trigger up to 30 failed logins and temporarily block that email for 15 minutes (no permanent lockout).
-- There is no password-reset or two-factor flow yet.
+- Password reset is by email link (random single-use token, stored hashed, 30 minutes, signs out all sessions). There is no two-factor flow yet.
+- Registration gives a neutral message for a taken email, but success versus failure still shows whether an address is registered (needs email verification to close).
+- If logout cannot record the token revocation the server answers 503, but the website does not show that error to the user.
 - Guest order lookup relies on the order number plus email, protected by a failure limiter.
 - `server/package-lock.json` and `client/package-lock.json` are authoritative. The root `package-lock.json` is an empty stub and can be deleted by the owner.
 - Run `npm audit` with dev dependencies included: if `NODE_ENV=production` is set in your shell, npm silently skips dev dependencies and reports nothing for them. Use `$env:NODE_ENV=$null` first, or `npm audit --include=dev`.
