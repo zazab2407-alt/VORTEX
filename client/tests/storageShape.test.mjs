@@ -190,10 +190,11 @@ describe('source wiring (hook and contexts)', () => {
     assert.match(hook, /useEffect\(\(\) => \{\s*try \{ localStorage\.setItem\(key, JSON\.stringify\(value\)\); \} catch \{ \/\* storage unavailable \*\/ \}\s*\}, \[key, value\]\);/);
     assert.match(hook, /return \[value, setValue\] as const;/);
   });
-  test('CartContext sanitizes vortex_cart and vortex_coupon_code', () => {
+  test('CartContext sanitizes the account-scoped cart and coupon', () => {
     assert.match(cart, /import \{ sanitizeCartItems, sanitizeCoupon \} from '\.\.\/utils\/storageShape'/);
-    assert.match(cart, /useLocalStorage<CartItem\[\]>\('vortex_cart', \[\], sanitizeCartItems\)/);
-    assert.match(cart, /useLocalStorage<string \| null>\('vortex_coupon_code', null, sanitizeCoupon\)/);
+    assert.match(cart, /const cartKey = cartKeyFor\(scope\);/);
+    assert.match(cart, /useLocalStorage<CartItem\[\]>\(cartKey, \[\], sanitizeCartItems\)/);
+    assert.match(cart, /useLocalStorage<string \| null>\(couponKey, null, sanitizeCoupon\)/);
   });
   test('WishlistContext no longer keeps the wishlist in localStorage (accounts: server only; guests: none)', () => {
     assert.doesNotMatch(wishlist, /useLocalStorage|vortex_wishlist|sanitizeIds/);

@@ -4,8 +4,9 @@ import { config } from '../config/env.js';
 const make = (windowMs, limit, message, extra = {}) =>
   rateLimit({ windowMs, limit, standardHeaders: true, legacyHeaders: false, skip: () => config.env === 'test', message: { success: false, message }, ...extra });
 
-/** Applied to every /api request. */
-export const apiLimiter = make(15 * 60 * 1000, 300, 'Too many requests. Please try again in a few minutes.');
+/** Applied to every /api request. The limit comes from API_RATE_LIMIT (default 600 per 15 minutes per IP). */
+export const createApiLimiter = ({ limit = config.apiRateLimit } = {}) => make(15 * 60 * 1000, limit, 'Too many requests. Please try again in a few minutes.');
+export const apiLimiter = createApiLimiter();
 /** Login, register and password change: 10 FAILED attempts per 15 minutes per IP (successful ones are not counted). */
 export const authLimiter = make(15 * 60 * 1000, 10, 'Too many attempts. Please try again in 15 minutes.', { skipSuccessfulRequests: true });
 /**

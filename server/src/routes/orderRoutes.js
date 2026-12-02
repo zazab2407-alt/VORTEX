@@ -8,7 +8,9 @@ import { createOrderBody, lookupBody, orderNumberParam } from '../validators/ord
 
 const router = Router();
 
-router.post('/', optionalAuth, blockAdminShopping, writeLimiter, createOrderBody, validate, ctrl.create); // guests and customers only
+// writeLimiter FIRST: the per-IP budget is spent before any database work (optionalAuth loads the user), so a flood of order
+// attempts cannot be used to hammer the database through the auth step.
+router.post('/', writeLimiter, optionalAuth, blockAdminShopping, createOrderBody, validate, ctrl.create); // guests and customers only
 router.get('/mine', authenticate, ctrl.mine);
 router.post('/lookup', trackLimiter, lookupBody, validate, ctrl.lookup); // guest tracking
 router.post('/lookup/cancel', trackLimiter, lookupBody, validate, ctrl.cancelLookup);

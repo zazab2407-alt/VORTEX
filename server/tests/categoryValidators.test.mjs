@@ -23,15 +23,16 @@ async function assertRejected(values) {
 }
 
 describe('categoryBody: image', () => {
-  test('accepts local /images/ paths', () => assertAccepted(['/images/category.webp', '/images/categories/hoodies-and-jackets.webp', '  /images/category.webp  ']));
+  test('accepts the approved local /images/ paths', () => assertAccepted(['/images/categories/tops.webp', '/images/categories/hoodies-and-jackets.webp', '/images/site/hero.webp', '/images/products/placeholder.webp', '  /images/categories/tops.webp  ']));
 
-  test('accepts /uploads/ paths', () => assertAccepted(['/uploads/category.webp', '/uploads/products/0123456789abcdef0123456789abcdef.webp']));
+  test('accepts files this server stored (/uploads/<32 hex>.webp)', () => assertAccepted(['/uploads/0123456789abcdef0123456789abcdef.webp', '/uploads/products/0123456789abcdef0123456789abcdef.webp']));
 
-  test('accepts external http(s) URLs as before', () => assertAccepted([
-    'https://images.unsplash.com/photo-1?auto=format&fit=crop&w=800', 'http://example.com/a.jpg', 'HTTPS://EXAMPLE.COM/A.JPG',
-  ]));
+  test('accepts external https URLs', () => assertAccepted(['https://images.unsplash.com/photo-1?auto=format&fit=crop&w=800', 'HTTPS://EXAMPLE.COM/A.JPG']));
 
-  test('rejects other local paths', () => assertRejected([
+  test('rejects plain http, javascript: and other schemes', () => assertRejected(['http://example.com/a.jpg', 'HTTP://EXAMPLE.COM/A.JPG', 'javascript:alert(1)', 'data:image/png;base64,AAAA', 'ftp://example.com/a.jpg', 'file:///etc/passwd']));
+
+  test('rejects local paths that are not approved or not server-made', () => assertRejected([
+    '/images/category.webp', '/uploads/category.webp', '/uploads/products/photo.webp', '/images/categories/unknown/deep.webp', '/images/categories/tops.png',
     '/etc/passwd', '/static/category.webp', '/image/category.webp', '/imagesx/category.webp', 'images/category.webp', 'uploads/category.webp',
     './images/category.webp', '//evil.example/images/a.webp', 'C:\\images\\category.webp',
   ]));
@@ -53,7 +54,7 @@ describe('categoryBody: image', () => {
   });
 
   test('the name is still required on create and optional on update', async () => {
-    assert.deepEqual((await errorsFor({ image: '/images/category.webp' })).map((e) => e.path), ['name']);
-    assert.deepEqual(await errorsFor({ image: '/images/category.webp' }, { partial: true }), []);
+    assert.deepEqual((await errorsFor({ image: '/images/categories/tops.webp' })).map((e) => e.path), ['name']);
+    assert.deepEqual(await errorsFor({ image: '/images/categories/tops.webp' }, { partial: true }), []);
   });
 });

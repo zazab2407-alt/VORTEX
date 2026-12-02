@@ -29,6 +29,20 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
 
 interface Props { order: Order; onCancel?: () => void; cancelling?: boolean; compact?: boolean }
 
+/** Customer-facing payment wording. Never implies cash is due after delivery or after a refund. */
+export function paymentSummary(o: Order): string {
+  switch (o.paymentState) {
+    case 'collected': return `Paid ${formatPrice(o.amountCollected)} in cash.`;
+    case 'partially_refunded': return `Paid ${formatPrice(o.amountCollected)} in cash. Refunded ${formatPrice(o.amountRefunded)}, leaving ${formatPrice(o.refundableAmount)} paid.`;
+    case 'refunded': return `Paid ${formatPrice(o.amountCollected)} in cash and refunded in full.`;
+    case 'legacy_unverified': return 'Our team is verifying your cash payment for this order.';
+    default:
+      if (o.status === 'cancelled') return 'No payment due.';
+      if (o.status === 'delivered') return `${formatPrice(o.total)} is due in cash. Our team records it once it has been collected.`;
+      return `Pay ${formatPrice(o.total)} in cash when your order arrives.`;
+  }
+}
+
 /** Everything about one order: status, items, totals, shipping and payment. Shared by confirmation, account and tracking pages. */
 export default function OrderView({ order: o, onCancel, cancelling, compact }: Props) {
   return (
@@ -75,7 +89,14 @@ export default function OrderView({ order: o, onCancel, cancelling, compact }: P
         <section aria-label="Payment">
           <h2 className="mb-2 text-3xl font-extrabold">Payment</h2>
           <p className="font-semibold">{o.paymentMethod === 'cod' ? 'Cash on Delivery' : o.paymentMethod}</p>
-          <p className="text-sm text-neutral-600">{o.paymentStatus === 'paid' ? 'Paid' : o.status === 'cancelled' ? 'No payment due' : `Pay ${formatPrice(o.total)} in cash when your order arrives.`}</p>
+          <p className="text-sm text-neutral-600">{paymentSummary(o)}</p>
+          {o.paymentHistory?.length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm text-neutral-600">
+              {o.paymentHistory.map((e) => (
+                <li key={e.id}>{e.kind === 'collection' ? 'Cash received' : 'Refunded'}: {formatPrice(e.amount)} on {when(e.at)}</li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
 

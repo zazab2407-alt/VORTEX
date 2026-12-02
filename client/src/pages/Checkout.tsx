@@ -7,8 +7,9 @@ import { useToast } from '../context/ToastContext';
 import { useCartQuote } from '../hooks/useCartQuote';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ApiClientError } from '../services/http';
-import { ACCOUNT_DEACTIVATED_MESSAGE } from '../services/auth';
+import { ACCOUNT_DEACTIVATED_MESSAGE, authService } from '../services/auth';
 import { lastOrder, orderService } from '../services/shop';
+import { clearScope, scopeFor } from '../utils/cartScope';
 import { formatPrice } from '../utils/format';
 import Field from '../components/Field';
 import Img from '../components/Img';
@@ -35,7 +36,7 @@ const newKey = () => `co_${Array.from(crypto.getRandomValues(new Uint8Array(16))
 
 export default function Checkout() {
   useDocumentTitle('Checkout');
-  const { items, couponCode, clear } = useCart();
+  const { items, couponCode, clear, scope } = useCart();
   const { user, refreshSession } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -47,6 +48,10 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false);
   const inFlight = useRef(false);   // blocks a second click before React re-renders
   const done = useRef(false);       // set once the order exists, so emptying the cart does not bounce us to /cart
+  // False once this page has been replaced because the signed-in account changed (the cart is re-mounted per account).
+  // An order that finishes after that still belongs to the account that placed it and must never steer the new account's screen.
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const key = useRef(newKey());
   const prefilled = useRef(false);
   // Element id to focus once React has rendered the feedback it refers to (server field error or 409 alert)
@@ -109,17 +114,33 @@ export default function Checkout() {
 
     inFlight.current = true; setSubmitting(true);
     try {
+      // The account can change in another tab or window while this page stays open. The cart on screen belongs to `scope`; if the
+      // server now sees someone else, sending it would put this cart into that other account's order. Check first, send only on a match.
+      const session = await authService.me().catch(() => undefined); // undefined = could not ask (the order request will then fail on its own)
+      if (session !== undefined && scopeFor(session?.id) !== scope) {
+        await refreshSession();
+        toast('Your account changed in another tab. Please review your cart and try again.', 'error');
+        inFlight.current = false; setSubmitting(false);
+        return;
+      }
       const res = await orderService.create({
         items: items.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })), couponCode,
         customer: { fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim() },
         shippingAddress: { address: form.address.trim(), city: form.city.trim(), ...(form.notes.trim() && { notes: form.notes.trim() }) },
         paymentMethod: 'cod', idempotencyKey: key.current,
       });
+      if (!alive.current) {
+        // The account changed while the order was being placed. The order is real and belongs to the account that sent it: empty THAT
+        // account's saved cart (this page's own state is gone), and show nothing of it to whoever is signed in now.
+        try { clearScope(window.localStorage, scope); } catch { /* storage blocked */ }
+        return;
+      }
       done.current = true;
       lastOrder.save(res.order, res.emailSent);
       clear();
-      navigate(`/order-confirmation/${res.order.orderNumber}`, { replace: true, state: { order: res.order, emailSent: res.emailSent } });
+      navigate(`/order-confirmation/${res.order.orderNumber}`, { replace: true, state: { order: res.order, emailSent: res.emailSent, userId: user?.id ?? null } });
     } catch (err) {
+      if (!alive.current) return; // this page belongs to an account that is no longer signed in: nothing here may speak to the new one
       const fe = err instanceof ApiClientError ? err.fieldErrors : undefined;
       if (err instanceof ApiClientError && err.status === 403 && err.message === ACCOUNT_DEACTIVATED_MESSAGE) {
         // The server has cleared the stale login cookie. Refresh so the page shows the guest state, which matches it. Form values are kept.

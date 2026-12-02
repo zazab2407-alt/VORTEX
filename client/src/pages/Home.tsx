@@ -145,7 +145,9 @@ function InstagramGallery() {
 
 /** One fetch, four sections, no product shown twice on the page. */
 function useHomeSections() {
-  const { data, loading, error, reload } = useAsync((s) => productService.list({ limit: 50 }, s), []);
+  // sort: 'best' makes the server rank by units sold. The public product JSON no longer carries `sold` (sales volume is private),
+  // so the storefront cannot sort by it itself.
+  const { data, loading, error, reload } = useAsync((s) => productService.list({ limit: 50, sort: 'best' }, s), []);
   const sections = useMemo(() => {
     if (!data) return null;
     const used = new Set<string>();
@@ -155,7 +157,7 @@ function useHomeSections() {
       return out;
     };
     const products = data.items;
-    const bySold = [...products].sort((a, b) => b.sold - a.sold);
+    const bySold = products; // already best-selling first (server order, see sort: 'best' above)
     const byNew = [...products].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
     const best = take(bySold.filter((p) => p.isBestSeller), 4);
     const fresh = take(byNew.filter((p) => p.isNew), 4);

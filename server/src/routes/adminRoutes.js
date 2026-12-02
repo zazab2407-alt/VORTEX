@@ -6,7 +6,7 @@ import * as ctrl from '../controllers/adminController.js';
 import * as coupons from '../controllers/couponController.js';
 import * as customers from '../controllers/customerController.js';
 import { idParam, productListQuery } from '../validators/productValidators.js';
-import { adminOrderQuery, statusBody } from '../validators/orderValidators.js';
+import { adminOrderQuery, collectBody, refundBody, statusBody } from '../validators/orderValidators.js';
 import { couponBody, couponListQuery } from '../validators/couponValidators.js';
 import { customerListQuery, customerStatusBody } from '../validators/customerValidators.js';
 
@@ -22,6 +22,8 @@ router.post('/uploads', parseUpload, ctrl.uploadImage);
 router.get('/orders', adminOrderQuery, validate, ctrl.listOrders);
 router.get('/orders/:id', idParam, validate, ctrl.getOrder);
 router.patch('/orders/:id/status', idParam, statusBody, validate, ctrl.updateOrderStatus);
+router.post('/orders/:id/collect', idParam, collectBody, validate, ctrl.collectPayment); // cash collected (COD, delivered orders)
+router.post('/orders/:id/refunds', idParam, refundBody, validate, ctrl.refundPayment); // refund of collected cash
 
 router.get('/coupons', couponListQuery, validate, coupons.listCoupons);
 router.post('/coupons', couponBody(), validate, coupons.createCoupon);

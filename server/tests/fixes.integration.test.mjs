@@ -1,19 +1,18 @@
 /**
- * End-to-end checks against a real MongoDB. Runs only when PLAYGROUND_TEST_URI is set:
+ * End-to-end checks against a real MongoDB. Uses the same MONGO_TEST_URI as every other database suite:
  *
- *   PLAYGROUND_TEST_URI=mongodb://127.0.0.1:27017/vortex_playground node --test tests/fixes.integration.test.mjs
+ *   MONGO_TEST_URI=mongodb://127.0.0.1:27017/vortex_test node --test tests/fixes.integration.test.mjs
  *
- * Safety: the database name must be exactly "vortex_playground" and the database must be EMPTY, otherwise nothing is
- * written. What the test creates is removed at the end. Use a throwaway server if your playground has data you keep.
+ * Safety: this suite owns ONE throwaway database, "vortex_test_fixes". It refuses to run (and drops nothing) unless the
+ * connected database name is a vortex_test_* name, so it can never touch "vortex" or "vortex_playground".
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCall, login } from './helpers.mjs';
-import { databaseNameFromUri, isSeedDatabase } from '../src/seed/databaseGuard.js';
+import { makeCall, login, testUri } from './helpers.mjs';
+import { isTestDatabase } from '../src/seed/databaseGuard.js';
 
-const uri = process.env.PLAYGROUND_TEST_URI;
-const skip = !uri && 'set PLAYGROUND_TEST_URI (an empty vortex_playground database) to run these';
-if (uri && !isSeedDatabase(uri)) throw new Error(`PLAYGROUND_TEST_URI must name "vortex_playground" (found "${databaseNameFromUri(uri)}"). Nothing was changed.`);
+const uri = testUri('fixes');
+const skip = !uri && 'set MONGO_TEST_URI to run database tests';
 
 Object.assign(process.env, {
   MONGO_URI: uri || 'mongodb://127.0.0.1:1/unused', JWT_SECRET: 'test-secret-test-secret-test-secret-123', NODE_ENV: 'test',
@@ -46,11 +45,9 @@ describe('Fixes against a real database', { skip }, () => {
 
   before(async () => {
     await mongoose.connect(uri);
-    assert.equal(mongoose.connection.name, 'vortex_playground');
-    for (const c of await mongoose.connection.db.listCollections().toArray()) {
-      assert.equal(await mongoose.connection.db.collection(c.name).estimatedDocumentCount(), 0, `vortex_playground is not empty (${c.name}); refusing to touch it`);
-    }
-    owned = true;
+    // Positively verify the connected database is the disposable one BEFORE anything is dropped.
+    assert.ok(isTestDatabase(mongoose.connection.name) && mongoose.connection.name === 'vortex_test_fixes', `refusing to touch database "${mongoose.connection.name}"`);
+    await mongoose.connection.dropDatabase(); // start from empty so the checks below never depend on leftovers    owned = true;
     await Promise.all(Object.values(models).filter((m) => m?.init).map((m) => m.init()));
     await seedCatalog();
     setTransportForTests(fakeMail);

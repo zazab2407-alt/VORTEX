@@ -25,7 +25,7 @@ const run = promisify(execFile);
 
 describe('Admin operations', { skip }, () => {
   let server, base, call, admin, customer;
-  const mkOrder = (user, total, status = 'pending', n = 1) => Order.create({ user: user?._id, status, customer: { fullName: 'N', email: 'n@x.test', phone: '1' }, shippingAddress: { address: 'a', city: 'c' },
+  const mkOrder = (user, total, status = 'pending', n = 1, extra = {}) => Order.create({ ...extra, user: user?._id, status, customer: { fullName: 'N', email: 'n@x.test', phone: '1' }, shippingAddress: { address: 'a', city: 'c' },
     items: [{ product: new mongoose.Types.ObjectId(), name: 'Thing', size: 'M', color: 'Black', unitPrice: total / n, quantity: n, lineTotal: total }], subtotal: total, total });
 
   before(async () => {
@@ -47,10 +47,32 @@ describe('Admin operations', { skip }, () => {
   });
 
   describe('dashboard stats', () => {
-    test('totals: orders, revenue (cancelled excluded), products, customers (demo reviewers and admins excluded)', async () => {
+    test('totals: orders, products, customers (demo reviewers and admins excluded); unpaid COD is NOT revenue', async () => {
       const r = await call('GET', '/admin/stats', { cookie: admin });
       assert.equal(r.status, 200);
-      assert.deepEqual(r.body.data.totals, { orders: 3, revenue: 150.5, products: 40, customers: 2, pendingOrders: 1 });
+      // Two live COD orders (100 + 50.5) nobody has paid yet, and one cancelled order (999) that counts nowhere.
+      assert.deepEqual(r.body.data.totals, {
+        orders: 3, revenue: 0, pendingCod: { orders: 2, amount: 150.5 }, legacyUnverified: { orders: 0, amount: 0 }, products: 40, customers: 2, pendingOrders: 1,
+      });
+    });
+    test('revenue is net recorded cash; delivered COD without a payment stays pending; old auto-"paid" orders are reported apart', async () => {
+      const adminUser = await User.findOne({ email: 'admin@x.test' });
+      const entry = (kind, amount, key) => ({ kind, amount, by: adminUser._id, idempotencyKey: key });
+      const made = [
+        // 80 collected, 30 refunded: 50 of real revenue
+        await mkOrder(null, 80, 'delivered', 1, { paymentStatus: 'paid', amountCollected: 80, amountRefunded: 30, paymentLedger: [entry('collection', 80, 'k-collect'), entry('refund', 30, 'k-refund')] }),
+        // delivered, but nobody recorded the cash: still pending
+        await mkOrder(null, 40, 'delivered'),
+        // the old rule marked it paid on delivery; no collection exists
+        await mkOrder(null, 25, 'delivered', 1, { paymentStatus: 'paid' }),
+      ];
+      try {
+        const t = (await call('GET', '/admin/stats', { cookie: admin })).body.data.totals;
+        assert.equal(t.revenue, 50, 'only recorded cash, net of the refund');
+        assert.deepEqual(t.pendingCod, { orders: 3, amount: 190.5 }, 'the two earlier unpaid orders plus the delivered-but-unrecorded one');
+        assert.deepEqual(t.legacyUnverified, { orders: 1, amount: 25 });      } finally {
+        await Order.deleteMany({ _id: { $in: made.map((o) => o._id) } });
+      }
     });
     test('recent orders newest first; best sellers by units sold', async () => {
       const d = (await call('GET', '/admin/stats', { cookie: admin })).body.data;

@@ -4,7 +4,7 @@ import { ToastProvider } from './context/ToastContext';
 import { useShopSettings } from './hooks/useShopConfig';
 import { AuthProvider } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
-import { CartProvider } from './context/CartContext';
+import { CartScopedProvider } from './context/CartContext';
 import Layout from './components/Layout';
 import Seo from './components/Seo';
 import { PageSpinner, RequireAdmin, RequireAuth, StorefrontRoute } from './components/RouteGuards';
@@ -57,7 +57,7 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <WishlistProvider>
-            <CartProvider>
+            <CartScopedProvider>
               <ConfigGate>
               <Suspense fallback={<PageSpinner />}>
                 <Routes>
@@ -97,7 +97,7 @@ export default function App() {
                 </Routes>
               </Suspense>
               </ConfigGate>
-            </CartProvider>
+            </CartScopedProvider>
           </WishlistProvider>
         </AuthProvider>
       </ToastProvider>

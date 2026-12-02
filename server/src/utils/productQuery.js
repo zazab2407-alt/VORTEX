@@ -12,8 +12,8 @@ export const SORTS = {
 
 export const COLLECTIONS = ['new', 'best', 'sale'];
 export const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Matches the term at the start of any word ("hood" finds "Hoodie", but "tee" does not find "steel"). */
-export const wordStartRegex = (term) => new RegExp(`(^|[^a-z0-9])${escapeRegex(term)}`, 'i');
+/** Matches the term at the start of any word ("hood" finds "Hoodie", "tee" does not find "steel"). Unicode-aware: Arabic, Cyrillic, accented letters and digits of any script count as word characters. */
+export const wordStartRegex = (term) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegex(term)}`, 'iu');
 
 export function parsePaging(q = {}) {
   const page = Math.max(1, parseInt(q.page, 10) || 1);

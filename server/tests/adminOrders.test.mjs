@@ -92,7 +92,7 @@ describe('Admin order management', { skip }, () => {
       assert.deepEqual(d.statusHistory.map((h) => h.status), ['pending', 'confirmed', 'processing', 'shipped', 'delivered']);
       assert.deepEqual(d.statusHistory.slice(1).map((h) => h.by), Array(4).fill('Admin Amy')); assert.equal(d.statusHistory[1].note, 'Called customer'); assert.equal(d.statusHistory[3].note, 'Courier: Aramex');
       assert.ok(d.statusHistory.every((h) => !Number.isNaN(Date.parse(h.at))));
-      assert.equal(d.paymentStatus, 'paid', 'cash on delivery counts as paid once delivered'); assert.deepEqual(d.nextStatuses, []);
+      assert.equal(d.paymentStatus, 'pending', 'delivery never marks cash as paid'); assert.equal(d.paymentState, 'unpaid', 'delivered COD stays unpaid until cash is recorded'); assert.deepEqual(d.nextStatuses, []);
     });
     test('invalid transitions are refused (no skipping, no going back, nothing after delivered/cancelled)', async () => {
       const mkOrder = async () => (await call('POST', '/orders', { body: t.orderBody([await t.line('apex-performance-tee', 'XL', 'Black')]) })).body.data.order;
@@ -118,11 +118,20 @@ describe('Admin order management', { skip }, () => {
       assert.deepEqual(rs.map((r) => r.status).sort(), [200, 409]);
       assert.equal((await models.Order.findById(o.id)).statusHistory.filter((h) => h.status === 'confirmed').length, 1);
     });
-    test('the customer sees the admin\'s update (without admin names)', async () => {
+    test('the customer sees the status steps, but never the internal note or any admin name', async () => {
       const o = (await call('POST', '/orders', { cookie: t.bobCookie, body: t.orderBody([await t.line('apex-performance-tee', 'S', 'White')], { customer: { fullName: 'Bob', email: 'bob@x.test', phone: '0100 000 0000' } }) })).body.data.order;
       await admin('PATCH', `/admin/orders/${o.id}/status`, { status: 'confirmed', note: 'Packed soon' });
-      const r = (await call('GET', `/orders/${o.orderNumber}`, { cookie: t.bobCookie })).body.data;
-      assert.deepEqual(r.statusHistory.map((h) => h.status), ['pending', 'confirmed']); assert.equal(r.statusHistory[1].note, 'Packed soon'); assert.ok(!('by' in r.statusHistory[1]));
+      const res = await call('GET', `/orders/${o.orderNumber}`, { cookie: t.bobCookie });
+      const r = res.body.data;
+      assert.deepEqual(r.statusHistory.map((h) => h.status), ['pending', 'confirmed']);
+      assert.ok(!('note' in r.statusHistory[1]), 'internal note must not reach the customer'); assert.ok(!('by' in r.statusHistory[1]));
+      assert.ok(!JSON.stringify(res.body).includes('Packed soon') && !JSON.stringify(res.body).includes('Admin Amy'), 'nowhere in the response');
+      // the guest tracking lookup is a second customer-facing door
+      const guest = await call('POST', '/orders/lookup', { body: { orderNumber: o.orderNumber, email: 'bob@x.test' } });
+      assert.equal(guest.status, 200); assert.ok(!JSON.stringify(guest.body).includes('Packed soon'), 'guest lookup must not leak the note either');
+      // while the admin still sees it
+      const a = (await admin('GET', `/admin/orders/${o.id}`)).body.data;
+      assert.equal(a.statusHistory[1].note, 'Packed soon'); assert.equal(a.statusHistory[1].by, 'Admin Amy');
     });
   });
 

@@ -61,7 +61,7 @@ export const create = asyncHandler(async (req, res) => {
   data.slug = await Product.generateUniqueSlug(data.name);
   if (!data.variants) data.variants = blankVariants(data.sizes, data.colors);
   const created = await Product.create(data);
-  res.status(201).json({ success: true, data: serializeProduct(await withCategory(created._id)) });
+  res.status(201).json({ success: true, data: serializeProduct(await withCategory(created._id), { admin: true }) });
 });
 
 /**
@@ -94,7 +94,7 @@ export const update = asyncHandler(async (req, res) => {
     for (const row of grid) await Product.addVariantIfMissing(doc._id, row);
   }
   if (data.images) for (const url of oldImages.filter((u) => !doc.images.includes(u))) await deleteUploadIfUnused(url);
-  res.json({ success: true, data: serializeProduct(await withCategory(doc._id)) });
+  res.json({ success: true, data: serializeProduct(await withCategory(doc._id), { admin: true }) });
 });
 
 const STOCK_CONFLICT = 'Stock changed while you were editing (for example, an order was placed). Nothing was changed. Reload the product and try again.';
@@ -116,7 +116,7 @@ export const setStock = asyncHandler(async (req, res) => {
     const stale = changes.filter((c) => now?.getStock(c.size, c.color) !== c.expectedStock);
     throw ApiError.conflict(STOCK_CONFLICT, stale.map((c) => ({ field: 'stock', message: `${c.size} / ${c.color} now has ${now?.getStock(c.size, c.color) ?? 0}`, size: c.size, color: c.color, current: now?.getStock(c.size, c.color) ?? 0 })));
   }
-  res.json({ success: true, data: serializeProduct(await withCategory(doc._id)) });
+  res.json({ success: true, data: serializeProduct(await withCategory(doc._id), { admin: true }) });
 });
 
 export const remove = asyncHandler(async (req, res) => {

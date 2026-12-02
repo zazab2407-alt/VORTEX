@@ -49,3 +49,18 @@ export const statusBody = [
   body('status').isIn(ORDER_STATUSES).withMessage(`status must be one of: ${ORDER_STATUSES.join(', ')}`),
   body('note').optional({ values: 'falsy' }).isString().trim().isLength({ max: 300 }).withMessage('Note is too long (max 300 characters)'),
 ];
+
+/** Money must be a JSON number with at most 2 decimals, positive, and within a sane range. Strings are refused. */
+const money = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1000000 && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
+const KEY = /^[A-Za-z0-9_-]{16,64}$/;
+
+export const collectBody = [
+  body('amount').custom(money).withMessage('Amount must be a positive number with at most 2 decimals'),
+  body('idempotencyKey').isString().matches(KEY).withMessage('Invalid submission key'),
+];
+
+export const refundBody = [
+  body('amount').custom(money).withMessage('Refund amount must be a positive number with at most 2 decimals'),
+  body('reason').isString().withMessage('A refund reason is required').bail().trim().isLength({ min: 3, max: 300 }).withMessage('The refund reason must be 3 to 300 characters'),
+  body('idempotencyKey').isString().matches(KEY).withMessage('Invalid submission key'),
+];

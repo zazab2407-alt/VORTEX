@@ -8,7 +8,15 @@ process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-123';
 process.env.NODE_ENV = 'development';
 
 const { createRegisterLimiter, createAccountLoginLimiter, REGISTER_LIMIT, REGISTER_WINDOW_MS, ACCOUNT_LOGIN_LIMIT } = await import('../src/middleware/rateLimiter.js');
-const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+/**
+ * Moves the clock forward instead of waiting for it: Date is mocked (starting at the real time) and advanced just past the
+ * limiter window, so "the block expires" is checked deterministically, with no real sleeping and no timing flakiness.
+ * The mock is restored automatically when the test ends.
+ */
+async function pastWindow(t, windowMs) {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  t.mock.timers.tick(windowMs + 1);
+}
 
 const serve = (build) => new Promise((resolve) => {
   const app = express();
@@ -38,8 +46,8 @@ describe('Registration limiter', () => {
     assert.match(body.message, /Too many accounts/);
     assert.ok(blocked.headers.get('ratelimit-limit'), 'standard RateLimit headers are sent');
   });
-  test('the block expires by itself: no permanent lockout', async () => {
-    await sleep(500);
+  test('the block expires by itself: no permanent lockout', async (t) => {
+    await pastWindow(t, 400);
     assert.equal((await post(`${ctx.url}/register`, { n: 5 })).status, 201);
   });
 });
@@ -71,8 +79,8 @@ describe('Per-account login throttle', () => {
     for (let i = 0; i < 3; i++) assert.equal((await post(`${ctx.url}/login`, { email: 'does-not-exist@example.com', password: 'wrong' })).status, 401);
     assert.equal((await post(`${ctx.url}/login`, { email: 'does-not-exist@example.com', password: 'wrong' })).status, 429);
   });
-  test('limit expiration: after the window the account can log in again (no permanent lockout)', async () => {
-    await sleep(500);
+  test('limit expiration: after the window the account can log in again (no permanent lockout)', async (t) => {
+    await pastWindow(t, 400);
     assert.equal((await post(`${ctx.url}/login`, { email: 'victim@example.com', password: PASSWORD })).status, 200);
   });
   test('requests without an email share a per-IP bucket instead of bypassing the limit', async () => {

@@ -4,7 +4,8 @@ import dotenv from 'dotenv';
 import { parseSettings } from './settings.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-dotenv.config({ path: path.join(root, '.env') });
+// VORTEX_SKIP_DOTENV=1 (set by the test runner) ignores server/.env, so a developer's real SMTP or shipping settings can never change a test result.
+if (process.env.VORTEX_SKIP_DOTENV !== '1') dotenv.config({ path: path.join(root, '.env') });
 
 const env = process.env;
 const isProd = env.NODE_ENV === 'production';
@@ -52,6 +53,9 @@ export const config = Object.freeze({
   // Number of reverse proxies in front of the API (0 = none). Decides which X-Forwarded-For entry is the real client IP, which every
   // per-IP rate limit depends on. Default: 1 in production (one host proxy), 0 otherwise. Never "true": that lets clients spoof their IP.
   trustProxy: /^\d+$/.test(env.TRUST_PROXY ?? '') ? Number(env.TRUST_PROXY) : (isProd ? 1 : 0),
+  // Requests allowed per IP per 15 minutes across the whole API (API_RATE_LIMIT). A page makes several calls and offices or
+  // schools share one IP, so the default leaves room; the stricter per-route limiters still protect login, orders, etc.
+  apiRateLimit: (() => { const n = Number(env.API_RATE_LIMIT); return Number.isInteger(n) && n >= 50 && n <= 100000 ? n : 600; })(),
   clientUrls: (env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean),
   uploadsDir: env.UPLOADS_DIR ? path.resolve(env.UPLOADS_DIR) : path.join(root, 'uploads'), // point at a persistent disk in production
   cloudinary: {

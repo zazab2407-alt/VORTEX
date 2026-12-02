@@ -37,6 +37,9 @@ export const adminService = {
   },
   async order(id: string, signal?: AbortSignal) { return (await apiGet<Order>(`/admin/orders/${id}`, { signal })).data; },
   async updateOrderStatus(id: string, status: OrderStatus, note?: string) { return (await apiSend<Order>('PATCH', `/admin/orders/${id}/status`, { status, ...(note && { note }) })).data; },
+  /** Records cash collected for a delivered COD order. `key` makes a repeated click safe. */
+  async collectPayment(id: string, amount: number, key: string) { return (await apiSend<Order>('POST', `/admin/orders/${id}/collect`, { amount, idempotencyKey: key })).data; },
+  async refundPayment(id: string, amount: number, reason: string, key: string) { return (await apiSend<Order>('POST', `/admin/orders/${id}/refunds`, { amount, reason, idempotencyKey: key })).data; },
 
   async categories(signal?: AbortSignal) { return (await apiGet<Category[]>('/admin/categories', { signal })).data; },
   async createCategory(input: CategoryInput) { return (await apiSend<Category>('POST', '/categories', input)).data; },

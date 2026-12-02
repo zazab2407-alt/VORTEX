@@ -5,7 +5,7 @@ process.env.MONGO_URI = 'mongodb://127.0.0.1:1/unused';
 process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-123';
 process.env.NODE_ENV = 'test';
 
-const { buildConfirmationEmail, buildContactEmail } = await import('../src/services/mailer.js');
+const { buildConfirmationEmail, buildContactEmail, buildPasswordResetEmail } = await import('../src/services/mailer.js');
 const { cleanInput } = await import('../src/middleware/sanitize.js');
 
 const PAYLOADS = [
@@ -40,7 +40,18 @@ describe('Stored XSS / HTML injection through outgoing email (the only place the
       // The templates put user data only between tags, never inside an attribute, so an encoded < is what makes it inert.
       assert.ok(html.includes('&lt;'), 'angle brackets were encoded');
       assert.ok(!html.includes(payload), 'the raw payload never appears in the HTML part');
-      assert.ok(text.includes(payload) || payload.includes('&'), 'the plain-text part is not HTML and keeps the text as typed');
+      assert.ok(text.includes(payload), 'the plain-text part is not HTML and keeps the text as typed');
+      assert.ok(!text.includes('&lt;') && !text.includes('&amp;'), 'the plain-text part must not be HTML-encoded');
+    });
+
+    test(`password reset email escapes the name and the link: ${payload.slice(0, 28)}`, () => {
+      const { html, text } = buildPasswordResetEmail({ name: payload, link: `https://shop.example/reset#${payload}`, minutes: 30 });
+      const ownAnchor = /<a href="[^"]*">Choose a new password<\/a>/;
+      assert.match(html, ownAnchor, 'the link is still one intact href attribute (a quote in it did not break out)');
+      assert.doesNotMatch(html.replace(ownAnchor, ''), LIVE_HTML, 'apart from the template\'s own link, no live tag may survive');
+      assert.ok(html.includes('&lt;') || html.includes('&quot;'), 'markup characters were encoded');
+      assert.ok(!html.includes(payload), 'the raw payload never appears in the HTML part');
+      assert.ok(text.includes(payload), 'the plain-text part keeps the text as typed');
     });
 
     test(`contact form email escapes name, topic and message: ${payload.slice(0, 28)}`, () => {

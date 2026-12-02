@@ -184,8 +184,8 @@ export async function changeStatus(orderId, to, { by, note } = {}) {
     const next = ORDER_FLOW[order.status];
     throw ApiError.conflict(next ? `An order that is ${order.status} can only move to ${next} (or be cancelled).` : `A ${order.status} order cannot change status.`);
   }
+  // Fulfilment only. Delivery never touches payment: cash is recorded separately by an admin (see paymentService).
   const set = { status: to };
-  if (to === 'delivered' && order.paymentMethod === 'cod') set.paymentStatus = 'paid'; // cash collected on delivery
   const updated = await Order.findOneAndUpdate(
     { _id: orderId, status: order.status },
     { $set: set, $push: { statusHistory: { status: to, at: new Date(), ...(by && { by }), ...(note && { note }) } } },

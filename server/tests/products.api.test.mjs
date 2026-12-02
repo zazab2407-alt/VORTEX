@@ -41,7 +41,8 @@ describe('Products & categories API', { skip }, () => {
       const r = await get('/products?limit=1&q=flux');
       const p = r.body.data[0];
       assert.equal(r.status, 200); assert.equal(r.body.success, true);
-      for (const k of ['id', 'slug', 'name', 'description', 'price', 'images', 'category', 'gender', 'sizes', 'colors', 'stock', 'rating', 'reviewCount', 'sold', 'isNew', 'isBestSeller', 'createdAt']) assert.ok(k in p, `missing ${k}`);
+      for (const k of ['id', 'slug', 'name', 'description', 'price', 'images', 'category', 'gender', 'sizes', 'colors', 'stock', 'rating', 'reviewCount', 'isNew', 'isBestSeller', 'createdAt']) assert.ok(k in p, `missing ${k}`);
+      assert.equal('sold' in p, false, 'the public shape must not reveal sales volume'); assert.ok(Object.values(p.stock).every((n) => n <= 10), 'public stock is capped');
       assert.equal(p.category, 'Bottoms'); assert.match(p.id, /^[a-f0-9]{24}$/);
       assert.ok(Object.keys(p.stock).every((k) => k.includes('|')), 'stock keyed by "size|colour"');
       assert.equal(Object.keys(p.stock).length, p.sizes.length * p.colors.length, 'every size/colour has a stock row');
@@ -64,7 +65,11 @@ describe('Products & categories API', { skip }, () => {
       assert.equal(asc[0], 14); assert.equal(desc[0], 119);
     });
     test('best-selling and newest sorts', async () => {
-      const best = (await get('/products?limit=50&sort=best')).body.data.map((p) => p.sold);
+      // `sold` is private (admin only), so check the order against the admin list, which still reports it.
+      const order = (await get('/products?limit=50&sort=best')).body.data.map((p) => p.id);
+      const soldById = new Map((await api('GET', '/admin/products?limit=50')).body.data.map((p) => [p.id, p.sold]));
+      const best = order.map((id) => soldById.get(id));
+      assert.ok(best.length > 1 && best.every((n) => Number.isInteger(n)), 'the admin list reports sold');
       assert.deepEqual(best, [...best].sort((a, b) => b - a));
       const newest = (await get('/products?limit=50&sort=newest')).body.data.map((p) => +new Date(p.createdAt));
       assert.deepEqual(newest, [...newest].sort((a, b) => b - a));
@@ -227,7 +232,7 @@ describe('Products & categories API', { skip }, () => {
       const cases = [
         [{ ...valid(), salePrice: 40 }, /lower than the regular price/], [{ ...valid(), price: -5 }, /Price must be/], [{ ...valid(), name: 'x' }, /Name must be/],
         [{ ...valid(), category: undefined }, /required/], [{ ...valid(), category: '64b7f0f0f0f0f0f0f0f0f0f0' }, /category does not exist/],
-        [{ ...valid(), gender: 'kids' }, /Gender must be/], [{ ...valid(), images: [] }, /1 to 10 images/], [{ ...valid(), images: ['javascript:alert(1)'] }, /http\(s\) URL/],
+        [{ ...valid(), gender: 'kids' }, /Gender must be/], [{ ...valid(), images: [] }, /1 to 10 images/], [{ ...valid(), images: ['javascript:alert(1)'] }, /https:\/\/ URL/],
         [{ ...valid(), colors: [{ name: 'Black', hex: 'black' }] }, /Colour hex/], [{ ...valid(), sizes: ['S', 'S'] }, /duplicates/],
         [{ ...valid(), variants: [{ size: 'XXL', color: 'Black', stock: 1 }] }, /not one of the product sizes/], [{ ...valid(), variants: [{ size: 'S', color: 'Black', stock: -1 }] }, /Stock must be/],
         [{ ...valid(), variants: [{ size: 'S', color: 'Black', stock: 1.5 }] }, /Stock must be/],

@@ -33,4 +33,6 @@ export const lastOrder = {
   read(orderNumber: string): { order: Order; emailSent: boolean } | null {
     try { const v = JSON.parse(sessionStorage.getItem(LAST) ?? 'null'); return v?.order?.orderNumber === orderNumber ? v : null; } catch { return null; }
   },
+  /** Forgets the order kept for the confirmation page. Called when the signed-in account changes, so one account's order is never shown to another. */
+  clear() { try { sessionStorage.removeItem(LAST); } catch { /* storage unavailable */ } },
 };

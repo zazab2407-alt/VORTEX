@@ -21,9 +21,12 @@ const STEPS = [
 export default function OrderConfirmation() {
   useDocumentTitle('Order confirmed');
   const { orderNumber = '' } = useParams();
-  const nav = (useLocation().state ?? null) as { order?: Order; emailSent?: boolean } | null;
+  const nav = (useLocation().state ?? null) as { order?: Order; emailSent?: boolean; userId?: string | null } | null;
   const { user, loading: authLoading } = useAuth();
-  const known = nav?.order?.orderNumber === orderNumber ? { order: nav.order, emailSent: !!nav.emailSent } : lastOrder.read(orderNumber);
+  // The browser keeps this state in its history. It is tagged with the account that placed the order (null = guest), so pressing Back
+  // after another account signed in on the same tab shows nothing of the previous account's order. Untagged state is accepted as before.
+  const stateIsMine = nav?.userId === undefined || nav.userId === (user?.id ?? null);
+  const known = nav?.order?.orderNumber === orderNumber && stateIsMine ? { order: nav.order, emailSent: !!nav.emailSent } : lastOrder.read(orderNumber);
 
   // After a page reload the browser still remembers the order; otherwise only the signed-in owner can load it
   const fetched = useAsync((s) => (known || !user ? Promise.resolve(null) : orderService.get(orderNumber, s)), [orderNumber, user?.id, !!known]);

@@ -14,13 +14,20 @@ const ownerOf = (req) => req.user._id;
 const reply = (res, ids) => res.json({ success: true, data: { ids } });
 const idsOf = async (userId) => ((await Wishlist.findOne({ user: userId }).select('products').lean())?.products ?? []).map(String);
 
-/** `$addToSet` never duplicates. Two simultaneous first saves can race on the unique index; the loser just repeats the update. */
-async function addToSet(userId, productId) {
+/**
+ * Adds a product ONLY while the list has room, in a single atomic update: the filter "slot MAX-1 is still empty" and the
+ * $addToSet are evaluated together on the one wishlist document, so concurrent requests cannot push it past the limit.
+ * When the filter does not match (list full) the upsert tries to insert a second document for this user and the unique
+ * index refuses it (E11000); that is the "full" signal, and the caller checks whether the product ended up saved.
+ */
+async function addBounded(userId, productId) {
+  const hasRoom = { [`products.${MAX_WISHLIST_ITEMS - 1}`]: { $exists: false } };
   try {
-    await Wishlist.updateOne({ user: userId }, { $addToSet: { products: productId } }, { upsert: true });
+    await Wishlist.updateOne({ user: userId, ...hasRoom }, { $addToSet: { products: productId } }, { upsert: true });
   } catch (err) {
     if (err?.code !== 11000) throw err;
-    await Wishlist.updateOne({ user: userId }, { $addToSet: { products: productId } });
+    // Another first save created the document a moment earlier: add to that list, still only while it has room.
+    await Wishlist.updateOne({ user: userId, ...hasRoom }, { $addToSet: { products: productId } });
   }
 }
 
@@ -47,12 +54,10 @@ export const add = asyncHandler(async (req, res) => {
   const { productId } = req.params;
   const product = await Product.findOne({ ...(await publicProductFilter()), _id: productId }).select('_id').lean();
   if (!product) throw ApiError.notFound('That product is not available.');
-  const saved = await idsOf(userId);
-  if (!saved.includes(String(product._id))) {
-    if (saved.length >= MAX_WISHLIST_ITEMS) throw ApiError.conflict(`Your wishlist is full (${MAX_WISHLIST_ITEMS} products). Remove one to save another.`);
-    await addToSet(userId, product._id);
-  }
-  reply(res, await idsOf(userId));
+  await addBounded(userId, product._id);
+  const ids = await idsOf(userId);
+  if (!ids.includes(String(product._id))) throw ApiError.conflict(`Your wishlist is full (${MAX_WISHLIST_ITEMS} products). Remove one to save another.`);
+  reply(res, ids);
 });
 
 /** Removes one product from the caller's own wishlist. Removing a product that is not saved changes nothing. */
