@@ -126,9 +126,9 @@ describe('Admin order management', { skip }, () => {
       assert.deepEqual(r.statusHistory.map((h) => h.status), ['pending', 'confirmed']);
       assert.ok(!('note' in r.statusHistory[1]), 'internal note must not reach the customer'); assert.ok(!('by' in r.statusHistory[1]));
       assert.ok(!JSON.stringify(res.body).includes('Packed soon') && !JSON.stringify(res.body).includes('Admin Amy'), 'nowhere in the response');
-      // the guest tracking lookup is a second customer-facing door
+      // guest tracking is for genuine guest orders only: a registered customer's order is not reachable by number + email
       const guest = await call('POST', '/orders/lookup', { body: { orderNumber: o.orderNumber, email: 'bob@x.test' } });
-      assert.equal(guest.status, 200); assert.ok(!JSON.stringify(guest.body).includes('Packed soon'), 'guest lookup must not leak the note either');
+      assert.equal(guest.status, 404, 'registered customers must sign in'); assert.ok(!JSON.stringify(guest.body).includes('Packed soon'), 'guest lookup must not leak the note either');
       // while the admin still sees it
       const a = (await admin('GET', `/admin/orders/${o.id}`)).body.data;
       assert.equal(a.statusHistory[1].note, 'Packed soon'); assert.equal(a.statusHistory[1].by, 'Admin Amy');

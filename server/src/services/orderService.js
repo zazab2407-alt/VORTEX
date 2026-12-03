@@ -1,4 +1,4 @@
-import { CheckoutAttempt, Coupon, Order, Product } from '../models/index.js';
+import { CheckoutAttempt, Category, Coupon, Order, Product } from '../models/index.js';
 import { ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE, ORDER_FLOW } from '../models/Order.js';
 import ApiError from '../utils/ApiError.js';
 import { runInTransaction } from '../utils/transaction.js';
@@ -14,40 +14,80 @@ async function rollback(reserved, couponId) {
   if (couponId) await Coupon.unredeem(couponId);
 }
 
+/** Why a reservation was refused, so the shopper hears the true reason. Only runs on the failure path. */
+async function refusalReason(line, session) {
+  const p = await Product.findById(line.productId).select('isActive deletedAt categoryHidden').session(session ?? null).lean();
+  // Same rule as reserveStock: a product is only for sale when its categoryHidden flag is exactly false
+  return !p || p.deletedAt || !p.isActive || p.categoryHidden !== false ? 'gone' : 'stock';
+}
+
 const replay = (existing, email) => {
   if (existing.customer.email !== email.toLowerCase()) throw ApiError.conflict('This checkout was already submitted with different details. Refresh the page and try again.');
   return { order: existing, duplicate: true };
 };
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
-/** A duplicate request arrived while the original is still being processed: wait for it and return the same order. */
+/**
+ * Timing of the idempotency claim. `staleMs` must be comfortably longer than a normal checkout (a few hundred ms) and
+ * shorter than a customer's patience. Exported as an object so the tests can shrink it.
+ */
+export const claimTiming = { staleMs: 30_000, pollMs: 100, waitMs: 10_000 };
+
+const RETRYABLE = 'Your order is still being processed. Please wait a moment and check your orders before trying again.';
+
+/**
+ * Another request holds the claim for this key. Returns:
+ *   { order }  the original finished: replay it;
+ *   'takeover' the original crashed (claim stale, no order): THIS request now owns the claim and must place the order;
+ *   'retry'    the claim was released (the original failed and let the customer retry): claim it again.
+ * Throws a retryable 409 if the original is still working when the wait runs out.
+ */
 async function awaitClaimedOrder(key, email) {
-  for (let i = 0; i < 100; i++) {
+  const deadline = Date.now() + claimTiming.waitMs;
+  for (;;) {
+    // Look for the order itself, not only the claim: the original may have saved the order and died before recording it on the claim.
+    const order = await Order.findOne({ idempotencyKey: key }).select('+idempotencyKey');
+    if (order) return { order: replay(order, email) };
     const attempt = await CheckoutAttempt.findOne({ key });
-    if (!attempt) throw ApiError.conflict('Your previous attempt did not complete. Please review your cart and try again.');
+    if (!attempt) return 'retry';
     if (attempt.orderId) {
-      const order = await Order.findById(attempt.orderId);
-      if (order) return replay(order, email);
+      const done = await Order.findById(attempt.orderId);
+      if (done) return { order: replay(done, email) };
     }
-    await wait(100);
+    if (!attempt.orderId && Date.now() - new Date(attempt.claimedAt ?? attempt.createdAt).getTime() > claimTiming.staleMs) {
+      // Compare-and-swap on the exact claimedAt we saw: of any number of racing requests exactly ONE matches and wins.
+      const won = await CheckoutAttempt.findOneAndUpdate({ key, orderId: null, claimedAt: attempt.claimedAt }, { claimedAt: new Date() });
+      if (won) return 'takeover';
+    }
+    if (Date.now() >= deadline) throw ApiError.conflict(RETRYABLE);
+    await wait(claimTiming.pollMs);
   }
-  throw ApiError.conflict('Your order is still being processed. Please wait a moment and check your orders before trying again.');
 }
 
 /**
  * Places an order exactly once per idempotency key. The key is claimed first, so a double click or a retry never competes
- * with the original request for stock and always gets the original order back.
+ * with the original request for stock and always gets the original order back. A claim whose owner crashed is taken over
+ * after `claimTiming.staleMs` by exactly one request; the unique idempotencyKey on the order is the final guard, so even a
+ * "crashed" owner that was merely slow can never produce a second order.
  */
 export async function createOrder(input, user) {
   if (isAdminShopper(user)) throw ApiError.forbidden(ADMIN_SHOPPING_MESSAGE); // service-level guard: no route can bypass it
   const { idempotencyKey, customer } = input;
   let claimed = false;
   if (idempotencyKey) {
-    const existing = await Order.findOne({ idempotencyKey }).select('+idempotencyKey');
-    if (existing) return replay(existing, customer.email);
-    try { await CheckoutAttempt.create({ key: idempotencyKey, email: customer.email.toLowerCase() }); claimed = true; }
-    catch (e) { if (e.code === 11000) return awaitClaimedOrder(idempotencyKey, customer.email); throw e; }
+    for (let round = 0; !claimed; round++) {
+      const existing = await Order.findOne({ idempotencyKey }).select('+idempotencyKey');
+      if (existing) return replay(existing, customer.email);
+      try { await CheckoutAttempt.create({ key: idempotencyKey, email: customer.email.toLowerCase() }); claimed = true; }
+      catch (e) {
+        if (e.code !== 11000) throw e;
+        const outcome = await awaitClaimedOrder(idempotencyKey, customer.email);
+        if (outcome.order) return outcome.order;
+        if (outcome === 'takeover') claimed = true;
+        else if (round >= 3) throw ApiError.conflict(RETRYABLE); // 'retry' keeps losing the claim race: ask the customer to retry
+      }
+    }
   }
   try {
     const result = await placeOrder(input, user);
@@ -93,6 +133,9 @@ async function placeOrder(input, user) {
     try {
       for (const l of quote.lines) {
         if (!(await Product.reserveStock(l.productId, l.size, l.color, l.quantity, opts))) {
+          if ((await refusalReason(l, session)) === 'gone') {
+            throw ApiError.conflict(`${l.name} (${l.size} / ${l.color}) is no longer available. Please review your cart.`, [{ field: 'items', message: `${l.name} (${l.size} / ${l.color}): no longer available`, productId: l.productId }]);
+          }
           throw ApiError.conflict(`${l.name} (${l.size} / ${l.color}) just sold out or has less stock than you asked for. Please review your cart.`, [{ field: 'items', message: `${l.name} (${l.size} / ${l.color}): stock changed`, productId: l.productId }]);
         }
         reserved.push(l);
@@ -101,8 +144,11 @@ async function placeOrder(input, user) {
         if (!(await Coupon.redeem(quote.coupon.id, { ...opts, code: quote.coupon.code }))) {
           // Bound to the quoted code: if the coupon was renamed after the quote, the redemption fails rather than recording
           // usage under a code that no longer exists.
-          const now = await Coupon.findById(quote.coupon.id).select('code').session(session ?? null).lean();
+          const now = await Coupon.findById(quote.coupon.id).select('code isActive expiresAt').session(session ?? null).lean();
           if (!now || now.code !== quote.coupon.code) throw ApiError.badRequest('This coupon code is no longer valid. Please review your cart.', [{ field: 'couponCode', message: 'This coupon code is no longer valid' }]);
+          // Name the real reason: the redemption refuses for three different causes, and only one of them is a usage limit.
+          if (!now.isActive) throw ApiError.badRequest('This coupon is no longer active. Please review your cart.', [{ field: 'couponCode', message: 'This coupon is no longer active' }]);
+          if (now.expiresAt && now.expiresAt < new Date()) throw ApiError.badRequest('This coupon has expired. Please review your cart.', [{ field: 'couponCode', message: 'This coupon has expired' }]);
           throw ApiError.conflict('This coupon has just reached its usage limit.', [{ field: 'couponCode', message: 'This coupon has just reached its usage limit' }]);
         }
         couponId = quote.coupon.id;
@@ -144,6 +190,22 @@ export async function notifyOrderCreated(order) {
   return result.sent;
 }
 
+const pendingNotifications = new Set();
+/**
+ * Sends the confirmation email in the BACKGROUND: the checkout response never waits for the mail server, and nothing that
+ * goes wrong in here (slow SMTP, a thrown error, a failed database write) can reach the customer or become an unhandled
+ * rejection. The outcome is recorded on the order (`confirmationEmail`). Returns the promise for tests and shutdown only.
+ */
+export function queueOrderNotification(order) {
+  const task = notifyOrderCreated(order)
+    .catch(() => false) // notifyOrderCreated already logs; this is the last safety net
+    .finally(() => { pendingNotifications.delete(task); });
+  pendingNotifications.add(task);
+  return task;
+}
+/** Resolves when every queued confirmation email has finished (success or not). Used by tests and graceful shutdown. */
+export const settleNotifications = () => Promise.allSettled([...pendingNotifications]);
+
 /**
  * Cancels an order exactly once. The status flip is one atomic conditional update, so if two cancels race only one wins,
  * and only the winner gives the stock back. With a transaction (replica set / Atlas) the flip, the stock restoration, the
@@ -160,12 +222,17 @@ export async function cancelOrder(orderId, { by, byAdmin = false, note } = {}) {
       { new: true, ...opts }
     );
     if (!order) return null;
-    for (const i of order.items) await Product.releaseStock(i.product, i.size, i.color, i.quantity, opts);
+    // Only a line whose stock really went back counts. A soft-deleted product gets nothing back, so the order is not reported
+    // as restored: stockRestoredAt stays empty and the admin can see that stock needs checking by hand.
+    let allRestored = true;
+    for (const i of order.items) {
+      if (!(await Product.releaseStock(i.product, i.size, i.color, i.quantity, opts))) allRestored = false;
+    }
     if (order.couponRedeemed && order.couponCode) {
       const c = await Coupon.findOne({ code: order.couponCode }).select('_id').session(session ?? null);
       if (c) await Coupon.unredeem(c._id, opts);
     }
-    return Order.findByIdAndUpdate(order._id, { stockRestoredAt: new Date() }, { new: true, ...opts });
+    return Order.findByIdAndUpdate(order._id, allRestored ? { stockRestoredAt: new Date() } : {}, { new: true, ...opts });
   });
   if (!cancelled) {
     const current = await Order.findById(orderId).select('status');

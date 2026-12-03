@@ -9,9 +9,10 @@
  *
  * Rules enforced before anything is written:
  *   1. The target database must be a throwaway database (vortex_playground or vortex_test_*) OR you must pass
- *      --allow-new-database, in which case EVERY collection in the target must be empty or missing.
- *   2. If a target collection already holds documents the restore stops and changes nothing. There is no overwrite mode, except
- *      --force-drop, which is accepted ONLY for vortex_playground and vortex_test_* databases.
+ *      --allow-new-database. Either way EVERY existing collection in the target database is checked (not only the ones named in
+ *      the backup's manifest), and the restore stops if any of them holds documents.
+ *   2. There is no overwrite mode, except --force-drop, which is accepted ONLY for vortex_playground and vortex_test_* databases
+ *      and then drops whichever existing collections hold data before restoring.
  *   3. Every file is checked against the SHA-256 in manifest.json (and, when encrypted, the AES-GCM tag) before the first write,
  *      so a damaged or tampered backup is rejected up front.
  *   4. After restoring, the document count of every collection is compared with the manifest; any difference exits non-zero.
@@ -26,9 +27,11 @@ import zlib from 'node:zlib';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { databaseNameFromUri, isResettableDatabase } from '../src/seed/databaseGuard.js';
+import { describeError } from '../src/utils/describeError.js';
 
 const { EJSON } = mongoose.mongo.BSON;
-dotenv.config();
+if (process.env.VORTEX_SKIP_DOTENV !== '1') dotenv.config();
+const CONNECT_TIMEOUT_MS = Number(process.env.BACKUP_CONNECT_TIMEOUT_MS) > 0 ? Number(process.env.BACKUP_CONNECT_TIMEOUT_MS) : 8000;
 
 const flag = (name) => process.argv.includes(name);
 const arg = (name) => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : undefined; };
@@ -84,17 +87,17 @@ async function main() {
   }
   console.log(`[restore] backup of "${manifest.database}" from ${manifest.createdAt} verified (${manifest.collections.length} collections, checksums OK).`);
 
-  const conn = await mongoose.createConnection(uri, { serverSelectionTimeoutMS: 8000 }).asPromise();
+  const conn = await mongoose.createConnection(uri, { serverSelectionTimeoutMS: CONNECT_TIMEOUT_MS }).asPromise();
   try {
     if (conn.name !== dbName) fail('Connected database name does not match the one in RESTORE_MONGO_URI.');
-    // 1/2. the target must be empty (or, for throwaway databases only, explicitly dropped)
-    const existing = new Set((await conn.db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
-    for (const c of manifest.collections) {
-      if (!existing.has(c.name)) continue;
-      const n = await conn.db.collection(c.name).countDocuments({}, { limit: 1 });
+    // 1/2. EVERY collection already in the target is checked, not only the ones named in the manifest: data that is not part of
+    // this backup must not end up mixed into a restored database either.
+    const existing = (await conn.db.listCollections({}, { nameOnly: true }).toArray()).filter((c) => c.type !== 'view' && !c.name.startsWith('system.')).map((c) => c.name);
+    for (const name of existing) {
+      const n = await conn.db.collection(name).countDocuments({}, { limit: 1 });
       if (n === 0) continue;
-      if (flag('--force-drop') && throwaway) await conn.db.collection(c.name).drop();
-      else fail(`Target collection "${c.name}" already contains data. Nothing was changed. Restore into an empty database instead.`);
+      if (flag('--force-drop') && throwaway) await conn.db.collection(name).drop();
+      else fail(`Target collection "${name}" already contains data. Nothing was changed. Restore into an empty database instead.`);
     }
 
     let total = 0;
@@ -118,4 +121,8 @@ async function main() {
   }
 }
 
-main().catch((e) => { console.error(`[restore] failed: ${e.codeName || e.code || e.name || 'error'} (details are not printed because they can contain the connection string)`); process.exit(1); });
+main().catch((e) => {
+  // The real cause is printed (name, code, message and the errors that caused it) with every connection string, password and key redacted.
+  console.error(`[restore] failed: ${describeError(e, [process.env.RESTORE_MONGO_URI, process.env.MONGO_URI, process.env.BACKUP_ENCRYPTION_KEY])}`);
+  process.exit(1);
+});

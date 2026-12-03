@@ -5,7 +5,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { WishlistStore, cleanIds, ownerFor, ownerKey } from '../src/utils/wishlistStore.ts';
+import { WishlistStore, cleanIds, ownerFor, ownerKey, wishlistView } from '../src/utils/wishlistStore.ts';
 
 const id = (n) => n.toString(16).padStart(24, '0'); // a valid 24-character product id
 const [X, Y, Z] = [id(1), id(2), id(3)];
@@ -415,6 +415,154 @@ describe('quick repeated clicks', () => {
   });
 });
 
+/** A server that answers only when told to, keeps its list in saved order (like $addToSet / $pull) and can preload it. */
+function makeOrderedServer(initial = [], unavailable = 0) {
+  const lists = new Map([[A.id, [...initial]], [B.id, []]]);
+  const server = { session: A.id, pending: [], listOf: (who = A.id) => [...lists.get(who)] };
+  const send = (type, productId) => {
+    const who = server.session; // the cookie at the moment the request leaves
+    return new Promise((resolve, reject) => server.pending.push({
+      type, productId, who,
+      ok: () => { const l = lists.get(who); const i = l.indexOf(productId); if (type === 'add' && i < 0) l.push(productId); if (type === 'remove' && i >= 0) l.splice(i, 1); resolve(); },
+      fail: () => reject(new Error('network')),
+    }));
+  };
+  server.api = {
+    list: async () => ({ ids: server.listOf(server.session), unavailable }),
+    add: (p) => send('add', p),
+    remove: (p) => send('remove', p),
+  };
+  /** Answers the oldest unanswered request for a product. */
+  server.answer = async (productId, how) => {
+    const i = server.pending.findIndex((r) => r.productId === productId);
+    assert.ok(i >= 0, 'no request is waiting for that product');
+    server.pending.splice(i, 1)[0][how]();
+    await tick();
+  };
+  return server;
+}
+async function openList(initial, unavailable) {
+  const server = makeOrderedServer(initial, unavailable); const store = new WishlistStore(server.api);
+  store.setOwner(ownerFor(A, false)); await tick();
+  return { server, store };
+}
+const [P, Q, R, S, T] = [id(11), id(12), id(13), id(14), id(15)];
+
+describe('failed changes restore the exact previous order', () => {
+  test('a failed removal puts the product back where it was', async () => {
+    const { server, store } = await openList([P, Q, R]);
+    const r = store.toggle(Q);
+    assert.deepEqual(ids(store), [P, R]);
+    await server.answer(Q, 'fail');
+    assert.equal(await r.settled, false);
+    assert.deepEqual(ids(store), [P, Q, R]);
+  });
+
+  test('several removals in flight keep every position, whichever order they are answered in', async () => {
+    for (const order of [[P, R, T], [T, R, P], [R, T, P]]) {
+      const { server, store } = await openList([P, Q, R, S, T]);
+      for (const p of [P, R, T]) store.toggle(p);
+      for (const p of order) await server.answer(p, 'fail');
+      assert.deepEqual(ids(store), [P, Q, R, S, T], `answered ${order}`);
+    }
+    const { server, store } = await openList([P, Q, R, S, T]);
+    for (const p of [Q, R, S]) store.toggle(p);
+    await server.answer(S, 'fail'); await server.answer(Q, 'ok'); await server.answer(R, 'fail');
+    assert.deepEqual(ids(store), [P, R, S, T]);
+    assert.deepEqual(ids(store), server.listOf());
+  });
+
+  test('remove then save again: every combination of answers ends with the server order and no duplicates', async () => {
+    for (const [removal, save] of [['ok', 'ok'], ['ok', 'fail'], ['fail', 'ok'], ['fail', 'fail']]) {
+      const { server, store } = await openList([P, Q, R]);
+      store.toggle(Q); store.toggle(Q);
+      assert.deepEqual(ids(store), [P, R, Q], 'a re-saved product is shown last at once');
+      await server.answer(Q, removal);
+      await server.answer(Q, save);
+      assert.deepEqual(ids(store), server.listOf(), `${removal}/${save}`);
+      assert.equal(new Set(ids(store)).size, ids(store).length);
+    }
+  });
+
+  test('three quick taps with mixed failures still match the server', async () => {
+    for (const answers of [['ok', 'ok', 'fail'], ['ok', 'fail', 'ok'], ['fail', 'ok', 'ok'], ['fail', 'fail', 'ok'], ['ok', 'fail', 'fail']]) {
+      const { server, store } = await openList([P, Q, R]);
+      store.toggle(Q); store.toggle(Q); store.toggle(Q);
+      for (const how of answers) await server.answer(Q, how);
+      assert.deepEqual(ids(store), server.listOf(), answers.join('/'));
+    }
+  });
+
+  test('a removal that fails after switching accounts restores nothing into the new account', async () => {
+    const { server, store } = await openList([P, Q, R]);
+    const r = store.toggle(Q);
+    server.session = B.id; store.setOwner(ownerFor(B, false)); await tick();
+    await server.answer(Q, 'fail'); await r.settled;
+    assert.deepEqual(ids(store), []);
+    assert.deepEqual(server.listOf(A.id), [P, Q, R]);
+    assert.deepEqual(server.listOf(B.id), []);
+  });
+
+  test('explicit removal sends exactly one remove request for that product', async () => {
+    const { server, store } = await openList([P, Q]);
+    store.toggle(Q);
+    assert.deepEqual(server.pending.map((r) => [r.type, r.productId]), [['remove', Q]]);
+  });
+});
+
+describe('empty is not the same as unavailable', () => {
+  const view = (store, signedIn = true) => {
+    const s = store.getSnapshot();
+    return wishlistView({ signedIn, status: s.status, shown: s.ids.length, unavailable: s.unavailable });
+  };
+  test('nothing saved at all is "empty"', async () => {
+    const { store } = await openList([], 0);
+    assert.equal(view(store), 'empty');
+  });
+  test('only unavailable products saved is "unavailable", and none of them is listed', async () => {
+    const { server, store } = await openList([], 2);
+    assert.equal(view(store), 'unavailable');
+    assert.deepEqual(ids(store), []);
+    assert.deepEqual(server.pending, [], 'nothing is deleted');
+  });
+  test('hiding the last shown product on screen counts it as unavailable and deletes nothing', async () => {
+    const { server, store } = await openList([P]);
+    store.retain([]);
+    assert.equal(view(store), 'unavailable');
+    assert.equal(store.getSnapshot().unavailable, 1);
+    assert.deepEqual(server.pending, []);
+    assert.deepEqual(server.listOf(), [P]);
+  });
+  test('tapping a hidden product keeps its place if it works, and hides it again if it does not', async () => {
+    for (const how of ['ok', 'fail']) {
+      const { server, store } = await openList([P, Q, R]);
+      store.retain([P, R]);
+      store.toggle(Q);
+      assert.deepEqual(ids(store), [P, Q, R]);
+      await server.answer(Q, how);
+      assert.deepEqual(ids(store), how === 'ok' ? [P, Q, R] : [P, R]);
+      assert.deepEqual(server.listOf(), [P, Q, R]);
+    }
+  });
+  test('loading, guest and load errors are never reported as empty', () => {
+    const base = { shown: 0, unavailable: 0 };
+    assert.equal(wishlistView({ ...base, signedIn: false, status: 'loading' }), 'loading');
+    assert.equal(wishlistView({ ...base, signedIn: false, status: 'ready' }), 'sign-in');
+    assert.equal(wishlistView({ ...base, signedIn: true, status: 'error' }), 'error');
+    assert.equal(wishlistView({ ...base, signedIn: true, status: 'ready', shown: 1 }), 'list');
+  });
+  test('reload recovers from a failed load, and only then', async () => {
+    let fail = true; let calls = 0;
+    const store = new WishlistStore({ list: async () => { calls++; if (fail) throw new Error('x'); return { ids: [X], unavailable: 0 }; }, add: async () => {}, remove: async () => {} });
+    store.setOwner(ownerFor(A, false)); await tick();
+    assert.equal(store.getSnapshot().status, 'error');
+    fail = false; store.reload(); await tick();
+    assert.deepEqual(ids(store), [X]);
+    store.reload(); await tick();
+    assert.equal(calls, 2);
+  });
+});
+
 describe('the app is wired to the private wishlist', () => {
   const read = (p) => fs.readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
   const ctx = read('context/WishlistContext.tsx');
@@ -464,5 +612,19 @@ describe('the app is wired to the private wishlist', () => {
     const page = read('pages/Wishlist.tsx');
     assert.match(page, /const \{ ids, retain \} = useWishlist\(\)/);
     assert.match(page, /productService\.byIds\(ids, s\)/);
+  });
+  test('the page tells "nothing saved" apart from "saved but unavailable" and never lists unavailable products', () => {
+    const page = read('pages/Wishlist.tsx');
+    assert.match(page, /wishlistView\(\{ signedIn: !!user, status, shown: ids\.length, unavailable \}\)/);
+    assert.match(page, /view === 'unavailable'/);
+    assert.match(page, /temporarily unavailable/);
+    assert.match(page, /Nothing saved yet/);
+    assert.doesNotMatch(page, /ProductCard/, 'only the visible products are drawn, by the shared grid');
+  });
+  test('the context passes the load state and the unavailable count on, and the service reads them from the server', () => {
+    assert.match(ctx, /status: WishlistStatus/);
+    assert.match(ctx, /unavailable: number/);
+    assert.match(ctx, /export const useWishlistState/);
+    assert.match(read('services/wishlist.ts'), /unavailable\?: number/);
   });
 });

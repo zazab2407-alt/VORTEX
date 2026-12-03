@@ -9,11 +9,16 @@
 //    and saving is refused with the 'sign-in' action so the screen can ask the visitor to sign in.
 //  - Switching owner empties the list immediately, and anything still in flight for the previous owner is ignored when it
 //    finishes (`epoch`), so a slow response from an old session can never overwrite the new owner's list.
+//  - Every saved product keeps its position while a change to it is being saved, so a failed removal puts it back exactly
+//    where it was, however many other changes are in flight.
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
+/** What the server shows of a list: the ids that can be viewed now, and how many saved products cannot be at the moment. */
+export interface WishlistContents { ids: string[]; unavailable?: number }
+
 export interface WishlistApi {
-  list(): Promise<string[]>;
+  list(): Promise<string[] | WishlistContents>;
   add(productId: string): Promise<void>;
   remove(productId: string): Promise<void>;
 }
@@ -30,10 +35,21 @@ export function ownerFor(user: { id: string; role: string } | null | undefined, 
 }
 
 export type WishlistStatus = 'loading' | 'ready' | 'error';
-export interface WishlistSnapshot { owner: string; ids: string[]; status: WishlistStatus }
+/** `ids` = what is shown; `unavailable` = how many more products are saved but cannot be shown right now. */
+export interface WishlistSnapshot { owner: string; ids: string[]; status: WishlistStatus; unavailable: number }
 /** `unavailable` = the list could not be loaded yet (try again); `sign-in` = a guest tried to save (guests have no wishlist); `ignored` = nothing to do (no owner yet, admin, or not a product id). */
 export type ToggleAction = 'added' | 'removed' | 'unavailable' | 'sign-in' | 'ignored';
 export interface ToggleResult { action: ToggleAction; /** Resolves true once the change is saved, false if it failed and was undone. */ settled: Promise<boolean> }
+
+export type WishlistView = 'loading' | 'sign-in' | 'error' | 'unavailable' | 'empty' | 'list';
+/** What the wishlist page should show. "Empty" is only claimed when nothing at all is saved. */
+export function wishlistView(s: { signedIn: boolean; status: WishlistStatus; shown: number; unavailable: number }): WishlistView {
+  if (s.shown > 0) return 'list';
+  if (s.status === 'loading') return 'loading';
+  if (!s.signedIn) return 'sign-in';
+  if (s.status === 'error') return 'error';
+  return s.unavailable > 0 ? 'unavailable' : 'empty';
+}
 
 const SETTLED_OK = Promise.resolve(true);
 const NOTHING: ToggleResult = { action: 'ignored', settled: SETTLED_OK };
@@ -46,14 +62,36 @@ export function cleanIds(value: unknown): string[] {
   return [...seen];
 }
 
+/** One product that is saved, or being saved. */
+interface Item {
+  rank: number;      // position in the saved list (lower = saved earlier)
+  readd?: number;    // position it will take if the removal in flight succeeds and it is then saved again
+  saved: boolean;    // the server has confirmed it holds this product
+  want: boolean;     // what the customer last asked for
+  hidden: boolean;   // saved, but not shown because it is not available right now
+  wasHidden: boolean;
+  removing: number;  // removals not answered yet
+  removed: boolean;  // a removal succeeded and the following save has not been confirmed
+  turn: number;      // number of the latest change
+  tail: Promise<boolean> | null; // the last request in line, while one is unanswered
+}
+
+const newItem = (rank: number, saved: boolean): Item =>
+  ({ rank, saved, want: saved, hidden: false, wasHidden: false, removing: 0, removed: false, turn: 0, tail: null });
+
+/** A re-saved product moves to the end, as it does on the server, unless the removal before it turns out to have failed. */
+const position = (item: Item): number =>
+  item.want && item.readd !== undefined && (item.removing > 0 || item.removed) ? item.readd : item.rank;
+
 export class WishlistStore {
   private api: WishlistApi;
   private current: WishlistOwner = { kind: 'loading' };
-  private snapshot: WishlistSnapshot = { owner: 'loading', ids: [], status: 'loading' };
+  private snapshot: WishlistSnapshot = { owner: 'loading', ids: [], status: 'loading', unavailable: 0 };
   private epoch = 0;
   private listeners = new Set<() => void>();
-  /** Products with a change still being saved: the last request in line, and what the server last confirmed. */
-  private queue = new Map<string, { tail: Promise<boolean>; saved: boolean; turn: number }>();
+  private items = new Map<string, Item>();
+  private nextRank = 0;
+  private serverUnavailable = 0;
 
   // No TypeScript parameter properties here: Node's built-in type stripping (used by the tests) does not support them.
   constructor(api: WishlistApi) {
@@ -67,8 +105,14 @@ export class WishlistStore {
     return () => { this.listeners.delete(listener); };
   };
 
-  private publish(ids: string[], status: WishlistStatus): void {
-    this.snapshot = { owner: ownerKey(this.current), ids, status };
+  private publish(status: WishlistStatus): void {
+    const all = [...this.items.entries()];
+    const ids = all.filter(([, i]) => i.want && !i.hidden).sort((a, b) => position(a[1]) - position(b[1])).map(([id]) => id);
+    const unavailable = this.serverUnavailable + all.filter(([, i]) => i.want && i.hidden && i.saved).length;
+    const owner = ownerKey(this.current);
+    const before = this.snapshot;
+    if (before.owner === owner && before.status === status && before.unavailable === unavailable && before.ids.join() === ids.join()) return;
+    this.snapshot = { owner, ids, status, unavailable };
     this.listeners.forEach((l) => l());
   }
 
@@ -76,20 +120,39 @@ export class WishlistStore {
   setOwner(next: WishlistOwner): void {
     if (ownerKey(next) === ownerKey(this.current)) return;
     this.epoch += 1; // everything still in flight for the previous owner is now stale
-    this.queue.clear();
+    this.items = new Map();
+    this.nextRank = 0;
+    this.serverUnavailable = 0;
     this.current = next;
-    if (next.kind === 'guest' || next.kind === 'none') return this.publish([], 'ready'); // guests and admins have no wishlist
-    this.publish([], 'loading'); // never leave the previous owner's list on screen
+    if (next.kind === 'guest' || next.kind === 'none') return this.publish('ready'); // guests and admins have no wishlist
+    this.publish('loading'); // never leave the previous owner's list on screen
     if (next.kind === 'user') void this.load(this.epoch);
   }
 
   private async load(epoch: number): Promise<void> {
     let ids: string[];
-    try { ids = cleanIds(await this.api.list()); } catch {
-      if (epoch === this.epoch) this.publish([], 'error');
+    let unavailable = 0;
+    try {
+      const reply = await this.api.list();
+      ids = cleanIds(Array.isArray(reply) ? reply : reply.ids);
+      if (!Array.isArray(reply)) unavailable = Math.max(0, Number(reply.unavailable) || 0);
+    } catch {
+      if (epoch === this.epoch) this.publish('error');
       return;
     }
-    if (epoch === this.epoch) this.publish(ids, 'ready'); // a response for an owner who is no longer current is dropped
+    if (epoch === this.epoch) { // a response for an owner who is no longer current is dropped
+      this.items = new Map(ids.map((id, rank) => [id, newItem(rank, true)]));
+      this.nextRank = ids.length;
+      this.serverUnavailable = unavailable;
+      this.publish('ready');
+    }
+  }
+
+  /** Reads the list again after a failed load. */
+  reload(): void {
+    if (this.current.kind !== 'user' || this.snapshot.status !== 'error') return;
+    this.publish('loading');
+    void this.load(this.epoch);
   }
 
   /** Saves the product if it is not in the list, removes it if it is. The screen updates at once; a failed save is undone. */
@@ -98,37 +161,51 @@ export class WishlistStore {
     const epoch = this.epoch;
     if (owner.kind === 'guest') return { action: 'sign-in', settled: Promise.resolve(false) }; // guests cannot save: nothing is stored anywhere
     if (owner.kind !== 'user' || !OBJECT_ID.test(id)) return NOTHING;
-    if (this.snapshot.status === 'error') { void this.load(epoch); this.publish([], 'loading'); return { action: 'unavailable', settled: Promise.resolve(false) }; }
+    if (this.snapshot.status === 'error') { void this.load(epoch); this.publish('loading'); return { action: 'unavailable', settled: Promise.resolve(false) }; }
     if (this.snapshot.status !== 'ready') return { action: 'unavailable', settled: Promise.resolve(false) };
 
     const adding = !this.snapshot.ids.includes(id);
-    this.publish(adding ? [...this.snapshot.ids, id] : this.snapshot.ids.filter((x) => x !== id), 'ready');
-    const action: ToggleAction = adding ? 'added' : 'removed';
-    return { action, settled: this.send(id, adding, epoch) };
+    let item = this.items.get(id);
+    if (!item) { item = newItem(this.nextRank++, false); this.items.set(id, item); }
+    else if (adding && (item.removing > 0 || item.removed)) item.readd = this.nextRank++;
+    item.want = adding;
+    if (adding) { item.wasHidden = item.hidden; item.hidden = false; } else item.removing += 1;
+    const settled = this.send(id, item, adding, epoch);
+    this.publish('ready');
+    return { action: adding ? 'added' : 'removed', settled };
   }
 
   /**
    * Changes to one product are sent one at a time, in click order: sent together, a quick remove could reach the database
    * before the add it follows. A change still waiting when the owner changes is dropped, never sent under another login.
    */
-  private send(id: string, adding: boolean, epoch: number): Promise<boolean> {
-    const waiting = this.queue.get(id);
-    const entry = waiting ?? { tail: SETTLED_OK, saved: !adding, turn: 0 };
-    const turn = ++entry.turn;
-    const run = () => (adding ? this.api.add(id) : this.api.remove(id)).then(
-      () => { entry.saved = adding; return true; },
-      () => {
-        // Undo only for the latest click, and only if this owner is still the one on screen
-        if (epoch === this.epoch && turn === entry.turn) {
-          const ids = this.snapshot.ids;
-          this.publish(!entry.saved ? ids.filter((x) => x !== id) : ids.includes(id) ? ids : [...ids, id], 'ready');
-        }
-        return false;
-      });
-    const settled = waiting ? waiting.tail.then(() => (epoch === this.epoch ? run() : true)) : run();
-    entry.tail = settled;
-    this.queue.set(id, entry);
-    void settled.then(() => { if (this.queue.get(id) === entry && entry.turn === turn) this.queue.delete(id); });
+  private send(id: string, item: Item, adding: boolean, epoch: number): Promise<boolean> {
+    const turn = ++item.turn;
+    const answered = (ok: boolean): boolean => {
+      if (!adding) item.removing -= 1;
+      if (ok && adding) {
+        item.saved = true;
+        item.wasHidden = false;
+        if (item.removed) item.rank = item.readd ?? item.rank;
+        item.removed = false;
+      } else if (ok) {
+        item.saved = false;
+        item.removed = true;
+      }
+      if (epoch !== this.epoch) return ok; // this owner is no longer on screen
+      if (turn === item.turn) { // nothing else is waiting: show exactly what the server holds
+        if (!ok) { item.want = item.saved; if (item.wasHidden && item.saved) item.hidden = true; }
+        item.readd = undefined;
+        item.removed = false;
+        item.tail = null;
+        if (!item.saved) this.items.delete(id);
+      }
+      this.publish('ready');
+      return ok;
+    };
+    const run = () => (adding ? this.api.add(id) : this.api.remove(id)).then(() => answered(true), () => answered(false));
+    const settled = item.tail ? item.tail.then(() => (epoch === this.epoch ? run() : true)) : run();
+    item.tail = settled;
     return settled;
   }
 
@@ -140,7 +217,7 @@ export class WishlistStore {
   retain(keep: string[]): void {
     if (this.snapshot.status !== 'ready') return;
     const keepSet = new Set(keep);
-    const shown = this.snapshot.ids.filter((id) => keepSet.has(id));
-    if (shown.length !== this.snapshot.ids.length) this.publish(shown, 'ready');
+    for (const id of this.snapshot.ids) if (!keepSet.has(id)) this.items.get(id)!.hidden = true;
+    this.publish('ready');
   }
 }

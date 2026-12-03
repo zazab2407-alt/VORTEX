@@ -37,7 +37,7 @@ export function serializeProduct(doc, { reviews, admin = false } = {}) {
     totalStock: admin ? totalStock : Math.min(totalStock, PUBLIC_STOCK_CAP),
     rating: p.rating,
     reviewCount: p.reviewCount,
-    ...(admin && { sold: p.sold }),
+    ...(admin && { sold: p.sold, revision: p.revision ?? 0 }),
     isNew: created ? Date.now() - created.getTime() < NEW_ARRIVAL_DAYS * 864e5 : false,
     isBestSeller: Boolean(p.isFeatured), // "featured" is the merchandising flag that powers Best Sellers
     isFeatured: Boolean(p.isFeatured),

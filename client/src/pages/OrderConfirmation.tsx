@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { lastOrder, orderService } from '../services/shop';
 import { emailNotice } from '../utils/emailNotice';
 import type { Order } from '../types';
+import type { EmailStatus } from '../utils/emailNotice';
 import OrderView from '../components/OrderView';
 import ErrorState from '../components/ErrorState';
 import { PageSpinner } from '../components/RouteGuards';
@@ -21,18 +22,18 @@ const STEPS = [
 export default function OrderConfirmation() {
   useDocumentTitle('Order confirmed');
   const { orderNumber = '' } = useParams();
-  const nav = (useLocation().state ?? null) as { order?: Order; emailSent?: boolean; userId?: string | null } | null;
+  const nav = (useLocation().state ?? null) as { order?: Order; emailSent?: boolean; emailStatus?: EmailStatus; userId?: string | null } | null;
   const { user, loading: authLoading } = useAuth();
   // The browser keeps this state in its history. It is tagged with the account that placed the order (null = guest), so pressing Back
   // after another account signed in on the same tab shows nothing of the previous account's order. Untagged state is accepted as before.
   const stateIsMine = nav?.userId === undefined || nav.userId === (user?.id ?? null);
-  const known = nav?.order?.orderNumber === orderNumber && stateIsMine ? { order: nav.order, emailSent: !!nav.emailSent } : lastOrder.read(orderNumber);
+  const known = nav?.order?.orderNumber === orderNumber && stateIsMine ? { order: nav.order, emailSent: !!nav.emailSent, emailStatus: nav.emailStatus } : lastOrder.read(orderNumber);
 
   // After a page reload the browser still remembers the order; otherwise only the signed-in owner can load it
   const fetched = useAsync((s) => (known || !user ? Promise.resolve(null) : orderService.get(orderNumber, s)), [orderNumber, user?.id, !!known]);
   const order = known?.order ?? fetched.data;
   const trackHref = user ? `/orders/${orderNumber}` : `/track-order?order=${encodeURIComponent(orderNumber)}`;
-  const notice = emailNotice(known?.emailSent, order?.customer?.email);
+  const notice = emailNotice(known?.emailSent, order?.customer?.email, known?.emailStatus);
 
   if (!known && (authLoading || fetched.loading)) return <PageSpinner />;
   if (!order) {

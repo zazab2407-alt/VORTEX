@@ -1,7 +1,7 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { ClipboardList, FolderTree, LayoutDashboard, LogOut, Package, Ticket, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
+import { useLogout } from '../../hooks/useLogout';
 import Logo from '../../components/Logo';
 
 const NAV = [
@@ -14,10 +14,8 @@ const NAV = [
 ];
 
 export default function AdminLayout() {
-  const { user, logout } = useAuth();
-  const { toast } = useToast();
-  const navigate = useNavigate();
-  const out = async () => { await logout(); toast('You have been logged out'); navigate('/login'); };
+  const { user } = useAuth();
+  const { signOut, signingOut } = useLogout('/login');
 
   return (
     <div className="min-h-screen bg-neutral-100 lg:flex">
@@ -25,7 +23,7 @@ export default function AdminLayout() {
         <div className="flex items-center justify-between gap-3 p-4 lg:p-6">
           <div className="flex items-center gap-3"><Logo light /><span className="bg-brand px-2 py-0.5 font-display text-sm font-bold uppercase tracking-widest">Admin</span></div>
           <div className="flex items-center gap-1 lg:hidden">
-            <button onClick={out} aria-label="Log out" className="flex h-10 w-10 items-center justify-center hover:text-brand"><LogOut size={20} /></button>
+            <button onClick={() => void signOut()} disabled={signingOut} aria-label="Log out" className="flex h-10 w-10 items-center justify-center hover:text-brand"><LogOut size={20} /></button>
           </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4 lg:pb-0" aria-label="Admin">
@@ -39,7 +37,7 @@ export default function AdminLayout() {
         <div className="mt-auto hidden border-t border-white/10 p-4 lg:block">
           <p className="truncate text-sm font-semibold">{user?.name}</p>
           <p className="truncate text-xs text-neutral-400">{user?.email}</p>
-          <button onClick={out} className="mt-3 flex items-center gap-2 py-1 text-sm text-neutral-300 hover:text-brand"><LogOut size={15} /> Log out</button>
+          <button onClick={() => void signOut()} disabled={signingOut} className="mt-3 flex items-center gap-2 py-1 text-sm text-neutral-300 hover:text-brand"><LogOut size={15} /> Log out</button>
         </div>
       </aside>
       <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-10"><Outlet /></main>

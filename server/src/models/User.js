@@ -22,6 +22,17 @@ const userSchema = new mongoose.Schema(
     /** Password reset: only a hash of the emailed token is stored, and only until it is used or expires. */
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
+    /**
+     * Email verification. DELIBERATELY NO DEFAULT: an account that has no value here (every account created before verification
+     * existed, and accounts made by the seed and createAdmin scripts) counts as verified, so nobody is locked out and no migration
+     * is needed. Only registration writes `false`, and only the emailed link writes `true`. Login is refused for `=== false`.
+     */
+    emailVerified: { type: Boolean },
+    /** Only a SHA-256 hash of the emailed token is stored, and only until it is used or expires. */
+    emailVerificationTokenHash: { type: String, select: false },
+    emailVerificationExpires: { type: Date, select: false },
+    /** When we last emailed this address because of a registration or a verification request. Drives the per-address resend cooldown. */
+    registrationEmailSentAt: { type: Date, select: false },
   },
   { timestamps: true }
 );
@@ -38,13 +49,19 @@ userSchema.pre('save', async function hashPassword(next) {
 });
 
 userSchema.index({ passwordResetTokenHash: 1 }, { sparse: true });
+userSchema.index({ emailVerificationTokenHash: 1 }, { sparse: true });
+/**
+ * An account that never confirmed its address is removed once its link has expired, so an unconfirmed registration cannot hold an
+ * email address for ever. The filter means this can never match a verified or older account (they have no `emailVerified: false`).
+ */
+userSchema.index({ emailVerificationExpires: 1 }, { expireAfterSeconds: 0, partialFilterExpression: { emailVerified: false } });
 
 userSchema.methods.comparePassword = function comparePassword(candidate) {
   return bcrypt.compare(candidate, this.password);
 };
 
 userSchema.set('toJSON', {
-  transform: (_doc, ret) => { delete ret.password; delete ret.tokenVersion; delete ret.passwordResetTokenHash; delete ret.passwordResetExpires; delete ret.__v; return ret; },
+  transform: (_doc, ret) => { delete ret.password; delete ret.tokenVersion; delete ret.passwordResetTokenHash; delete ret.passwordResetExpires; delete ret.emailVerificationTokenHash; delete ret.emailVerificationExpires; delete ret.registrationEmailSentAt; delete ret.__v; return ret; },
 });
 
 export default mongoose.model('User', userSchema);

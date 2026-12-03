@@ -200,12 +200,23 @@ describe('source wiring (hook and contexts)', () => {
     assert.doesNotMatch(wishlist, /useLocalStorage|vortex_wishlist|sanitizeIds/);
     assert.match(wishlist, /new WishlistStore\(wishlistService\)/);
   });
-  test('the existing product-id filtering is still in place', () => {
+  test('the existing product-id filtering is still in place', async () => {
     assert.match(cart, /items\.some\(\(i\) => !isValidId\(i\.productId\)\)\) setItems\(\(l\) => l\.filter\(\(i\) => isValidId\(i\.productId\)\)\)/);
     // Wishlist ids now come from the server and are validated by the store itself before they reach the screen
-    const store = read('../src/utils/wishlistStore.ts');
-    assert.match(store, /OBJECT_ID = \/\^\[a-f0-9\]\{24\}\$\/i/);
-    assert.match(store, /ids = cleanIds\(await this\.api\.list\(\)\)/);
+    // (checked by behaviour, not by source text: both reply shapes the server may send are fed junk, and only valid unique ids come out)
+    const { WishlistStore } = await import('../src/utils/wishlistStore.ts');
+    const good = ['a'.repeat(24), 'b'.repeat(24)];
+    const junk = ['not-an-id', good[0], good[0], 5, null, '{"$ne":1}', good[1]];
+    const replies = [{ shape: 'array', reply: junk, unavailable: 0 }, { shape: 'object', reply: { ids: junk, unavailable: 2 }, unavailable: 2 }];
+    for (const { shape, reply, unavailable } of replies) {
+      const store = new WishlistStore({ list: async () => reply, add: async () => {}, remove: async () => {} });
+      store.setOwner({ kind: 'user', id: 'c'.repeat(24) });
+      await new Promise((resolve) => setImmediate(resolve));
+      const snap = store.getSnapshot();
+      assert.equal(snap.status, 'ready', shape);
+      assert.deepEqual(snap.ids, good, `${shape} reply: only valid, unique ids reach the screen, in order`);
+      assert.equal(snap.unavailable, unavailable, `${shape} reply: the unavailable count is read from the object shape only`);
+    }
   });
   test('no other file calls useLocalStorage without a decision about its sanitizer', () => {
     const files = ['../src/context/CartContext.tsx', '../src/context/WishlistContext.tsx'];

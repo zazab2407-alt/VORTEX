@@ -2,9 +2,19 @@ import { createContext, useContext, useLayoutEffect, useRef, useSyncExternalStor
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import { wishlistService } from '../services/wishlist';
-import { WishlistStore, ownerFor, ownerKey } from '../utils/wishlistStore';
+import { WishlistStore, ownerFor, ownerKey, type WishlistStatus } from '../utils/wishlistStore';
 
-interface WishlistCtx { ids: string[]; has: (id: string) => boolean; toggle: (id: string) => void; retain: (keep: string[]) => void }
+interface WishlistCtx {
+  ids: string[];
+  /** 'loading' until the list of the current account is known; 'error' when it could not be loaded. */
+  status: WishlistStatus;
+  /** Saved products that cannot be shown right now (they stay saved). */
+  unavailable: number;
+  has: (id: string) => boolean;
+  toggle: (id: string) => void;
+  retain: (keep: string[]) => void;
+  reload: () => void;
+}
 const Ctx = createContext<WishlistCtx | null>(null);
 const NO_IDS: string[] = [];
 
@@ -28,6 +38,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   // Until the store has switched to the current owner, show nothing: never the previous owner's list, not even for one render
   const current = snapshot.owner === key;
   const ids = current ? snapshot.ids : NO_IDS;
+  const status: WishlistStatus = current ? snapshot.status : 'loading';
+  const unavailable = current ? snapshot.unavailable : 0;
 
   const has = (id: string) => ids.includes(id);
   const toggle = (id: string) => {
@@ -42,12 +54,19 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     }
   };
   const retain = (keep: string[]) => { if (current) store.retain(keep); };
+  const reload = () => { if (current) store.reload(); };
 
-  return <Ctx.Provider value={{ ids, has, toggle, retain }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ids, status, unavailable, has, toggle, retain, reload }}>{children}</Ctx.Provider>;
 }
 
 export const useWishlist = () => {
   const c = useContext(Ctx);
   if (!c) throw new Error('useWishlist must be used inside WishlistProvider');
   return c;
+};
+
+/** Loading state and the number of saved-but-unavailable products, for the wishlist page. */
+export const useWishlistState = () => {
+  const { status, unavailable, reload } = useWishlist();
+  return { status, unavailable, reload };
 };

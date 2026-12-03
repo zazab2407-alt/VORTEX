@@ -95,6 +95,41 @@ export async function sendPasswordReset({ email, name }, link, { minutes, timeou
   return deliver({ to: email, ...buildPasswordResetEmail({ name, link, minutes }) }, { timeoutMs, label: 'password reset' });
 }
 
+export function buildVerificationEmail({ name, link, hours }) {
+  const text = [
+    `Hello ${oneLine(name, 80)},`, '', `Thank you for creating a ${config.store.name} account. To finish, confirm that this email address is yours by opening this link:`, '', link, '',
+    `The link works once and expires in ${hours} hours. You will not be able to log in until you have opened it. If you did not create this account, ignore this email: nothing will happen.`,
+  ].join('\n');
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><p>Hello ${esc(oneLine(name, 80))},</p><p>Thank you for creating a ${esc(config.store.name)} account. To finish, confirm that this email address is yours.</p><p><a href="${esc(link)}">Confirm my email address</a></p><p>The link works once and expires in ${hours} hours. You will not be able to log in until you have opened it. If you did not create this account, ignore this email: nothing will happen.</p></div>`;
+  return { subject: oneLine(`Confirm your ${config.store.name} email address`, 120), text, html };
+}
+
+/** The link is a secret: it goes into the message and nowhere else (never logged). */
+export async function sendVerificationEmail({ email, name }, link, { hours, timeoutMs = 8000 }) {
+  if (!getTransport()) return { sent: false, reason: 'not_configured' };
+  if (!isPlainEmail(email)) return { sent: false, reason: 'failed' };
+  return deliver({ to: email, ...buildVerificationEmail({ name, link, hours }) }, { timeoutMs, label: 'email verification' });
+}
+
+/**
+ * Sent instead of a verification link when someone signs up with an address that already has an account. It carries no secret.
+ * Sending it (rather than saying nothing) keeps the website's answer and timing identical for new and existing addresses.
+ */
+export function buildAccountExistsEmail({ name, loginUrl, resetUrl }) {
+  const text = [
+    `Hello ${oneLine(name, 80)},`, '', `Someone tried to create a ${config.store.name} account with this email address, but you already have one.`, '',
+    `Log in: ${loginUrl}`, `Forgot your password? ${resetUrl}`, '', 'If this was not you, ignore this email: your account has not been changed.',
+  ].join('\n');
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><p>Hello ${esc(oneLine(name, 80))},</p><p>Someone tried to create a ${esc(config.store.name)} account with this email address, but you already have one.</p><p><a href="${esc(loginUrl)}">Log in</a> &middot; <a href="${esc(resetUrl)}">Forgot your password?</a></p><p>If this was not you, ignore this email: your account has not been changed.</p></div>`;
+  return { subject: oneLine(`You already have a ${config.store.name} account`, 120), text, html };
+}
+
+export async function sendAccountExistsEmail({ email, name }, links, { timeoutMs = 8000 } = {}) {
+  if (!getTransport()) return { sent: false, reason: 'not_configured' };
+  if (!isPlainEmail(email)) return { sent: false, reason: 'failed' };
+  return deliver({ to: email, ...buildAccountExistsEmail({ name, ...links }) }, { timeoutMs, label: 'account notice' });
+}
+
 export function buildContactEmail({ name, email, topic, message }) {
   const n = oneLine(name, 80); const t = oneLine(topic, 40);
   const text = [`New message from the ${config.store.name} contact form`, '', `Name: ${n}`, `Email: ${email}`, `Topic: ${t}`, '', message].join('\n');

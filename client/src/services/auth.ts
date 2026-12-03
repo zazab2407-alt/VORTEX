@@ -12,9 +12,15 @@ export const authService = {
   async login(email: string, password: string): Promise<User> {
     return (await apiSend<{ user: User }>('POST', '/auth/login', { email, password })).data.user;
   },
-  async register(name: string, email: string, password: string): Promise<User> {
-    return (await apiSend<{ user: User }>('POST', '/auth/register', { name, email, password })).data.user;
-  },
+  /**
+   * Registration never signs anyone in: the server emails a link, and the customer logs in after opening it. It answers the same way
+   * whether or not the address already has an account, so this returns nothing the page could use to tell the two apart.
+   */
+  async register(name: string, email: string, password: string): Promise<void> { await apiSend('POST', '/auth/register', { name, email, password }); },
+  /** Uses the link from the confirmation email. Does not sign anyone in. */
+  async verifyEmail(token: string): Promise<void> { await apiSend('POST', '/auth/verify-email', { token }); },
+  /** The server answers the same way whether or not the address has an account waiting to be confirmed. */
+  async resendVerification(email: string): Promise<void> { await apiSend('POST', '/auth/resend-verification', { email }); },
   /** The server answers the same way whether or not the address has an account. */
   async forgotPassword(email: string): Promise<void> { await apiSend('POST', '/auth/forgot-password', { email }); },
   async resetPassword(token: string, password: string): Promise<void> { await apiSend('POST', '/auth/reset-password', { token, password }); },

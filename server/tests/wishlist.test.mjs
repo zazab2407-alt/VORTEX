@@ -209,4 +209,121 @@ describe('Wishlist is private to each account', { skip }, () => {
       assert.deepEqual([...ids(await get(t.aliceCookie))].sort(), [p1, p2, p3].sort());
     });
   });
+
+  // Saved products that cannot be shown for a while (deactivated, hidden category) stay saved, in place, and cannot be viewed or
+  // bought in the meantime. Reading a list never writes. The last test deletes a product for good, so it must stay last.
+  describe('saved products survive temporary unavailability', () => {
+    let a, b, c, x, ia, ib, ic, ix;
+    const stored = async (user = t.users.alice) => ((await models.Wishlist.findOne({ user: user._id }))?.products ?? []).map(String);
+    const setActive = (productId, isActive) => models.Product.updateOne({ _id: productId }, { isActive });
+    const setCategory = (categoryId, isActive) => models.Category.updateOne({ _id: categoryId }, { isActive });
+    const view = (r) => [ids(r), r.body.data.unavailable];
+    const saveAll = async (cookie, ...list) => { for (const id of list) assert.equal((await put(cookie, id)).status, 200); };
+
+    before(async () => {
+      const all = await models.Product.find({ isActive: true }).sort({ slug: 1 }).lean();
+      const seen = new Set(); const picked = [];
+      for (const p of all) if (!seen.has(String(p.category))) { seen.add(String(p.category)); picked.push(p); }
+      assert.ok(picked.length >= 4, 'the demo catalogue has products in at least four categories');
+      [a, b, c, x] = picked; [ia, ib, ic, ix] = [a, b, c, x].map((p) => String(p._id));
+    });
+
+    test('an inactive product stays saved, is left out with a count, and returns in its original place when reactivated', async () => {
+      await reset(); await saveAll(t.aliceCookie, ia, ib, ic);
+      await setActive(b._id, false);
+      try {
+        assert.deepEqual(view(await get(t.aliceCookie)), [[ia, ic], 1]);
+        assert.deepEqual(view(await get(t.aliceCookie)), [[ia, ic], 1], 'reading twice changes nothing');
+        assert.deepEqual(await stored(), [ia, ib, ic], 'the saved ids and their order are untouched');
+      } finally { await setActive(b._id, true); }
+      assert.deepEqual(view(await get(t.aliceCookie)), [[ia, ib, ic], 0]);
+    });
+
+    test('a product in a hidden category stays saved, is left out, and returns in its original place when the category is shown again', async () => {
+      await reset(); await saveAll(t.aliceCookie, ia, ib, ic);
+      await setCategory(b.category, false);
+      try {
+        assert.deepEqual(view(await get(t.aliceCookie)), [[ia, ic], 1]);
+        assert.deepEqual(await stored(), [ia, ib, ic]);
+        const byIds = await call('GET', `/products?ids=${ib}&limit=50`);
+        assert.ok(!byIds.body.data.some((p) => p.id === ib), 'the public catalogue does not return it');
+        assert.equal((await call('GET', `/products/${b.slug}`)).status, 404);
+      } finally { await setCategory(b.category, true); }
+      assert.deepEqual(view(await get(t.aliceCookie)), [[ia, ib, ic], 0]);
+    });
+
+    test('PUT and DELETE answer with the same view as GET: viewable ids plus the unavailable count, while the stored list keeps everything', async () => {
+      await reset(); await saveAll(t.aliceCookie, ia, ib, ic);
+      await setActive(b._id, false);
+      try {
+        const again = await put(t.aliceCookie, ic);
+        assert.equal(again.status, 200);
+        assert.deepEqual(view(again), [[ia, ic], 1], 'saving a saved product changes nothing and does not list the hidden one');
+        const removed = await del(t.aliceCookie, ic);
+        assert.deepEqual(view(removed), [[ia], 1]);
+        assert.deepEqual(await stored(), [ia, ib], 'the unavailable product was not dropped by the other requests');
+        assert.equal((await put(t.aliceCookie, ib)).status, 404, 'an unavailable product cannot be saved again');
+        assert.deepEqual(await stored(), [ia, ib]);
+      } finally { await setActive(b._id, true); }
+    });
+
+    test('the owner can still remove an unavailable product explicitly, and only that one', async () => {
+      await reset(); await saveAll(t.aliceCookie, ia, ib, ic);
+      await setActive(b._id, false);
+      try {
+        assert.deepEqual(view(await del(t.aliceCookie, ib)), [[ia, ic], 0]);
+        assert.deepEqual(await stored(), [ia, ic]);
+      } finally { await setActive(b._id, true); }
+      assert.deepEqual(view(await get(t.aliceCookie)), [[ia, ic], 0], 'it does not come back');
+    });
+
+    test('another customer cannot see, count or delete someone else\'s saved products', async () => {
+      await reset(); await saveAll(t.aliceCookie, ia, ib); await saveAll(t.bobCookie, ic);
+      await setActive(b._id, false);
+      try {
+        assert.deepEqual(view(await get(t.aliceCookie)), [[ia], 1]);
+        assert.deepEqual(view(await get(t.bobCookie)), [[ic], 0], 'Bob has no unavailable products of his own');
+        const bobId = String(t.users.alice._id);
+        assert.deepEqual(view(await get(t.bobCookie, `?user=${bobId}`)), [[ic], 0], 'a user id in the query changes nothing');
+        assert.equal((await del(t.bobCookie, ib)).status, 200);
+        assert.equal((await del(t.bobCookie, ia)).status, 200);
+        assert.deepEqual(await stored(), [ia, ib], 'Alice\'s list is exactly as she left it');
+        assert.deepEqual(await stored(t.users.bob), [ic]);
+      } finally { await setActive(b._id, true); }
+    });
+
+    test('an unavailable product cannot be viewed or bought through a saved wishlist: the shop refuses it however it was saved', async () => {
+      const variant = b.variants.find((v) => v.stock > 0);
+      const item = { productId: ib, size: variant.size, color: variant.color, quantity: 1 };
+      const refused = async (why) => {
+        const quote = (await call('POST', '/cart/quote', { body: { items: [item] } })).body.data;
+        assert.equal(quote.lines[0].status, 'unavailable', why);
+        assert.equal(quote.subtotal, 0, why);
+        const orders = await models.Order.countDocuments();
+        assert.equal((await call('POST', '/orders', { body: t.orderBody([item]), cookie: t.aliceCookie })).status, 409, why);
+        assert.equal(await models.Order.countDocuments(), orders, `${why}: no order was created`);
+        assert.equal(await t.stockOf(b.slug, variant.size, variant.color), variant.stock, `${why}: no stock was taken`);
+        assert.equal((await call('GET', `/products/${b.slug}`)).status, 404, why);
+        assert.ok(!(await call('GET', `/products?ids=${ib}&limit=50`)).body.data.some((p) => p.id === ib), why);
+        assert.equal((await put(t.aliceCookie, ib)).status, 404, why);
+      };
+      await reset(); await saveAll(t.aliceCookie, ib);
+      await setActive(b._id, false);
+      try { await refused('deactivated'); } finally { await setActive(b._id, true); }
+      await setCategory(b.category, false);
+      try { await refused('hidden category'); } finally { await setCategory(b.category, true); }
+      assert.deepEqual(view(await get(t.aliceCookie)), [[ib], 0], 'and once it is available again it is simply back');
+    });
+
+    test('a permanently deleted product does not delete or reorder the other saved entries, and reading never writes', async () => {
+      await reset(); await saveAll(t.aliceCookie, ia, ix, ic);
+      await models.Product.deleteOne({ _id: x._id });
+      assert.deepEqual(view(await get(t.aliceCookie)), [[ia, ic], 0], 'a deleted product is not counted as "temporarily" unavailable');
+      assert.deepEqual(await stored(), [ia, ix, ic], 'reading did not delete anything');
+      assert.equal((await put(t.aliceCookie, ib)).status, 200);
+      assert.deepEqual(await stored(), [ia, ix, ic, ib]);
+      assert.deepEqual(view(await del(t.aliceCookie, ia)), [[ic, ib], 0]);
+      assert.deepEqual(await stored(), [ix, ic, ib], 'only the requested id left, the rest kept their order');
+    });
+  });
 });

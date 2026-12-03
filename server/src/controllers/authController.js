@@ -7,30 +7,46 @@ import { clearAuthCookie, setAuthCookie } from '../utils/tokens.js';
 import { config } from '../config/env.js';
 import { revokeToken } from '../utils/sessionRevocation.js';
 import { serializeUser } from '../utils/serializers.js';
+import { isEmailConfigured, sendAccountExistsEmail, sendVerificationEmail } from '../services/mailer.js';
+import { clientLink, registerAccount, verificationLink, VERIFY_TOKEN_HOURS } from '../services/emailVerification.js';
 
 // Compared against when the email is unknown, so "no such user" and "wrong password" take the same time
 const DUMMY_HASH = bcrypt.hashSync('timing-equaliser-not-a-real-password', 12);
 const BAD_LOGIN = 'Invalid email or password';
-// Does not say that the address is taken. Success and failure still differ (hiding that needs email verification).
-export const REGISTRATION_REFUSED = 'We could not create an account with those details. If you already have an account, log in or reset your password.';
+export const EMAIL_NOT_VERIFIED = 'Please confirm your email address before logging in. Open the link we emailed you, or ask for a new one.';
+export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
+/** Identical for a new address and an existing one, so the response does not say which it was. */
+export const REGISTRATION_ACCEPTED = 'Almost done. We have emailed that address. If it can be used for a new account, the email contains a link to confirm it; you can log in once you have opened it. Check your spam folder too.';
+/** Identical for every address, and for "email is not set up" and "email could not be sent": nothing was created, so nothing can log in. */
+export const REGISTRATION_UNAVAILABLE = 'We could not send the confirmation email right now, so no account was created. Please try again later or use the Contact page.';
 
+/**
+ * Registration never signs anyone in. An account made here is unconfirmed and cannot log in until the emailed link is used.
+ * Without a working email service nothing is created at all (fail closed). See services/emailVerification.js for the rules that
+ * keep new and existing addresses indistinguishable.
+ */
 export const register = asyncHandler(async (req, res) => {
+  if (!isEmailConfigured()) return res.status(503).json({ success: false, message: REGISTRATION_UNAVAILABLE }); // does not depend on the address
   const { name, email, password } = req.body; // role is never read from the request: everyone registers as a customer
-  let user;
-  try {
-    user = await User.create({ name, email, password }); // the password is hashed before the insert, so both outcomes take similar time
-  } catch (err) {
-    if (err.code === 11000) throw ApiError.badRequest(REGISTRATION_REFUSED);
-    throw err;
+  const outcome = await registerAccount({ name, email: email.trim().toLowerCase(), password });
+  if (outcome.kind !== 'cooldown') {
+    const result = outcome.kind === 'verify'
+      ? await sendVerificationEmail(outcome.user, verificationLink(outcome.token), { hours: VERIFY_TOKEN_HOURS })
+      : await sendAccountExistsEmail(outcome.user, { loginUrl: clientLink('/login'), resetUrl: clientLink('/forgot-password') });
+    if (!result.sent) {
+      await outcome.undo().catch(() => {}); // an account that could not be told about its link is removed; it could not log in anyway
+      return res.status(503).json({ success: false, message: REGISTRATION_UNAVAILABLE });
+    }
   }
-  setAuthCookie(res, user);
-  res.status(201).json({ success: true, data: { user: serializeUser(user) } });
+  res.status(202).json({ success: true, message: REGISTRATION_ACCEPTED }); // no cookie and no user
 });
 
 export const login = asyncHandler(async (req, res) => {
   const user = await User.findOne({ email: String(req.body.email).trim().toLowerCase() }).select('+password');
   const ok = await bcrypt.compare(req.body.password, user?.password ?? DUMMY_HASH);
   if (!user || !ok || !user.isActive) throw ApiError.unauthorized(BAD_LOGIN);
+  // Only reached with the CORRECT password, so it tells a stranger nothing. `=== false`: accounts with no value (all older ones) pass.
+  if (user.emailVerified === false) throw new ApiError(403, EMAIL_NOT_VERIFIED, [{ field: 'code', message: EMAIL_NOT_VERIFIED_CODE }]);
   setAuthCookie(res, user);
   res.json({ success: true, data: { user: serializeUser(user) } });
 });

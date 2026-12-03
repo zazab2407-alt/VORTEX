@@ -166,11 +166,11 @@ describe('Fixes against a real database', { skip }, () => {
   describe('registration does not name existing accounts (#13)', () => {
     test('a new address works; a taken one gets a neutral answer and no second account', async () => {
       const body = { name: 'New Person', email: 'new@x.test', password: 'password-12345' };
-      assert.equal((await call('POST', '/auth/register', { body })).status, 201);
+      assert.equal((await call('POST', '/auth/register', { body })).status, 202);
       const again = await Promise.all([1, 2, 3].map(() => call('POST', '/auth/register', { body: { ...body, email: 'NEW@x.test' } })));
       for (const r of again) {
-        assert.equal(r.status, 400);
-        assert.doesNotMatch(r.body.message, /in use|already (exists|registered|taken)/i);
+        assert.equal(r.status, 202, 'the same answer a new address gets');
+        assert.doesNotMatch(JSON.stringify(r.body), /in use|already (exists|registered|taken)/i);
         assert.ok(!r.cookie);
       }
       assert.equal(await User.countDocuments({ email: 'new@x.test' }), 1);
@@ -240,20 +240,26 @@ describe('Fixes against a real database', { skip }, () => {
 
   describe('order email honesty (#5)', () => {
     const place = async (email, n) => call('POST', '/orders', { body: orderBody([await line('drift-oversized-tee', 'M', 'Black')], { customer: { fullName: 'Mail Test', email, phone: '+20 100 123 4567' }, idempotencyKey: key(n) }) });
+    const settle = async () => (await import('../src/services/orderService.js')).settleNotifications();
     before(() => setRaw('drift-oversized-tee', 'M', 'Black', 20));
     test('a mail failure does not fail the order, and nothing claims it was sent', async () => {
       mailFails = true;
       const first = await place('fail@x.test', 1);
+      await settle(); // the email is sent in the background; wait for it before reading what was recorded
       mailFails = false;
       const retry = await place('fail@x.test', 1);
       assert.deepEqual([first.status, first.body.data.emailSent], [201, false]);
-      assert.deepEqual([retry.status, retry.body.data.emailSent, retry.body.data.duplicate], [200, false, true]);
+      assert.deepEqual([retry.status, retry.body.data.emailSent, retry.body.data.duplicate, retry.body.data.emailStatus], [200, false, true, 'failed'], 'the repeat reports the recorded failure');
+      await settle();
       assert.equal(mailsTo('fail@x.test', /order/).length, 0);
     });
     test('a repeated request reports the recorded result and sends nothing again', async () => {
       const first = await place('ok@x.test', 2);
+      assert.equal(first.body.data.emailStatus, 'queued');
+      await settle();
       const retry = await place('ok@x.test', 2);
-      assert.deepEqual([first.body.data.emailSent, retry.body.data.emailSent], [true, true]);
+      assert.deepEqual([first.body.data.emailSent, retry.body.data.emailSent, retry.body.data.emailStatus], [false, true, 'sent']);
+      await settle();
       assert.equal(mailsTo('ok@x.test', /order/).length, 1);
     });
   });

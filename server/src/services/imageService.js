@@ -29,7 +29,14 @@ export async function saveProductImage(buffer) {
 
   await fs.mkdir(DIR, { recursive: true });
   const name = `${crypto.randomBytes(16).toString('hex')}.webp`;
-  await fs.writeFile(path.join(DIR, name), out.data, { flag: 'wx' });
+  const target = path.join(DIR, name);
+  try {
+    await fs.writeFile(target, out.data, { flag: 'wx' });
+  } catch (err) {
+    // A failed or partial write must not leave a broken file behind. Never remove a file this request did not create.
+    if (err.code !== 'EEXIST') await fs.unlink(target).catch((e) => { if (e.code !== 'ENOENT') console.error(`[uploads] could not remove partial image ${name}: ${e.message}`); });
+    throw err; // a server-side failure: report it as one, after the partial file is gone
+  }
   return { url: `/uploads/products/${name}`, width: out.info.width, height: out.info.height, size: out.info.size };
 }
 

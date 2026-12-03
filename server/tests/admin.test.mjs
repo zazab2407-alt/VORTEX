@@ -172,10 +172,16 @@ describe('Admin operations', { skip }, () => {
       const p1 = (await make('Upload Test One', [a, b])).body.data; const p2 = (await make('Upload Test Two', [a])).body.data;
       await call('PATCH', `/products/${p1.id}`, { cookie: admin, body: { images: [b] } });
       assert.ok(await exists(a), 'still used by product two'); assert.ok(await exists(b));
-      await call('DELETE', `/products/${p2.id}`, { cookie: admin });
-      assert.equal(await exists(a), false, 'now unused, deleted');
-      await call('DELETE', `/products/${p1.id}`, { cookie: admin });
-      assert.equal(await exists(b), false);
+      await call('PATCH', `/products/${p2.id}`, { cookie: admin, body: { images: [b] } });
+      assert.equal(await exists(a), false, 'no product uses it any more, so the file is removed');
+      assert.ok(await exists(b), 'still used, so it stays');
+    });
+    test('soft-deleting a product keeps its uploaded images (order history may still show them)', async () => {
+      const cat = (await Category.findOne({ slug: 'tops' }))._id;
+      const a = (await upload(await png(60, 60))).body.data.url;
+      const p = (await call('POST', '/products', { cookie: admin, body: { name: 'Keep Image Test', description: 'Test product here.', price: 10, images: [a], category: String(cat), gender: 'men', sizes: ['M'], colors: [{ name: 'Black', hex: '#000000' }] } })).body.data;
+      assert.equal((await call('DELETE', `/products/${p.id}`, { cookie: admin })).status, 200);
+      assert.ok(await exists(a), 'a soft-deleted product keeps its images');
     });
   });
 

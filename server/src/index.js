@@ -2,9 +2,13 @@ import { config } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import app from './app.js';
 import { isEmailConfigured, verifySmtp } from './services/mailer.js';
+import { backfillProductVisibility } from './services/categoryVisibility.js';
 
 async function main() {
   await connectDB();
+  // Products saved before the `categoryHidden` flag existed get it now, BEFORE the first request can reserve stock (idempotent: a second start changes nothing)
+  const { visible, hidden } = await backfillProductVisibility();
+  if (visible || hidden) console.log(`[db] Category visibility flags filled in: ${visible} product(s) visible, ${hidden} hidden.`);
   const server = app.listen(config.port, () => console.log(`[api] VORTEX API listening on http://localhost:${config.port} (${config.env})`));
 
   // Non-blocking: a wrong SMTP setting is reported once at startup instead of on the first customer order. Never prints credentials.

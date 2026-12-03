@@ -277,7 +277,13 @@ describe('Products & categories API', { skip }, () => {
       assert.equal(r.status, 409);
       assert.equal((await get('/products/' + created.id)).body.data.stock['M|Black'], current);
     });
-    test('changing sizes/colours keeps stock for combinations that remain', async () => {
+    test('changing sizes/colours keeps stock for combinations that remain, and never silently drops a size that still has stock', async () => {
+      const refused = await api('PATCH', '/products/' + created.id, { sizes: ['S', 'L'] }); // M|Black still holds 5
+      assert.equal(refused.status, 409); assert.match(refused.body.message, /still has stock/i);
+      assert.deepEqual(refused.body.errors.map((e) => [e.size, e.color, e.current]), [['M', 'Black', 5]]);
+      assert.equal((await get('/products/' + created.id)).body.data.stock['M|Black'], 5, 'nothing was changed');
+      // the explicit resolution: set that stock to 0 first, then the size can go
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 0, expectedStock: 5 })).status, 200);
       const r = await api('PATCH', '/products/' + created.id, { sizes: ['S', 'L'] });
       assert.equal(r.status, 200); assert.equal(r.body.data.stock['S|Black'], 6); assert.equal(r.body.data.stock['L|Black'], 0); assert.ok(!('M|Black' in r.body.data.stock));
     });

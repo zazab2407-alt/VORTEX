@@ -132,18 +132,54 @@ describe('Backup and restore (verified on throwaway databases)', { skip }, () =>
     assert.deepEqual(await counts(testUri('backupdst2')), await counts(testUri('backupsrc')));
   });
 
-  test('--force-drop works only on throwaway databases (and only drops the collections being restored)', async () => {
+  test('--force-drop works only on throwaway databases (it drops existing collections that hold data, then restores)', async () => {
     const r = run('db-restore.mjs', ['--from', latest(path.join(tmp, 'plain')), '--force-drop'], { RESTORE_MONGO_URI: testUri('backupdst2') });
     assert.equal(r.code, 0, r.out);
     assert.deepEqual(await counts(testUri('backupdst2')), await counts(testUri('backupsrc')));
   });
 
-  test('backup never overwrites: the output folder is created fresh (a pre-existing folder of the same name makes it fail)', () => {
+  test('backup never overwrites: when its output folder already exists it fails, shows the real cause and leaves the old folder untouched', () => {
     const outDir = path.join(tmp, 'collide'); fs.mkdirSync(outDir);
-    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-    fs.mkdirSync(path.join(outDir, `vortex_test_backupsrc-${stamp}`)); fs.writeFileSync(path.join(outDir, `vortex_test_backupsrc-${stamp}`, 'keep.txt'), 'precious');
-    const r = backup(outDir, {}); // same second: either the same name collides (refused) or a new folder is made; the old file must survive either way
-    assert.equal(fs.readFileSync(path.join(outDir, `vortex_test_backupsrc-${stamp}`, 'keep.txt'), 'utf8'), 'precious');
-    assert.ok(r.code === 0 || /failed/.test(r.out));
+    // The script names the folder <database>-<UTC second>. Pre-create that folder for EVERY second the run could start in, so a
+    // collision is guaranteed (not left to chance) whatever the exact moment the child process reaches that line.
+    const stampAt = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const names = new Set();
+    for (let s = -2; s <= 40; s++) names.add(`vortex_test_backupsrc-${stampAt(Date.now() + s * 1000)}`);
+    for (const n of names) { fs.mkdirSync(path.join(outDir, n)); fs.writeFileSync(path.join(outDir, n, 'keep.txt'), 'precious'); }
+
+    const r = backup(outDir, {});
+    assert.notEqual(r.code, 0, 'a name collision must make the backup fail, never overwrite or silently succeed');
+    assert.match(r.out, /\[backup\] failed: .*EEXIST/, `the real cause (EEXIST) must be shown, got: ${r.out}`);
+    assert.deepEqual(new Set(fs.readdirSync(outDir)), names, 'no extra backup folder was created');
+    for (const n of names) assert.deepEqual(fs.readdirSync(path.join(outDir, n)), ['keep.txt'], 'the existing folder was not written into');
+    assert.equal(fs.readFileSync(path.join(outDir, [...names][0], 'keep.txt'), 'utf8'), 'precious');
+  });
+
+  test('restore checks EVERY collection in the target, not only the ones in the backup: unrelated data blocks it and stays untouched', async () => {
+    touched.add('backupdst3');
+    const target = await ctx.mongoose.createConnection(testUri('backupdst3')).asPromise();
+    try {
+      assert.ok(isResettableDatabase(target.name)); // only ever a throwaway database
+      await target.db.collection('stray_notes').insertOne({ note: 'not part of any backup' });
+    } finally { await target.close(); }
+    const r = run('db-restore.mjs', ['--from', latest(path.join(tmp, 'plain'))], { RESTORE_MONGO_URI: testUri('backupdst3') });
+    assert.notEqual(r.code, 0); assert.match(r.out, /"stray_notes" already contains data/);
+    assert.deepEqual(await counts(testUri('backupdst3')), { stray_notes: 1 }, 'nothing was restored and the stray data is intact');
+  });
+
+  test('backup failures keep the real cause but never print the password, the user or the connection string', () => {
+    const secretUri = 'mongodb://backup_user:Sup3rSecretPw@127.0.0.1:1/vortex_test_backupsrc';
+    const r = backup(path.join(tmp, 'unreachable'), { BACKUP_MONGO_URI: secretUri, BACKUP_CONNECT_TIMEOUT_MS: '600', BACKUP_ENCRYPTION_KEY: KEY });
+    assert.notEqual(r.code, 0);
+    assert.match(r.out, /\[backup\] failed: \w*Error.*(ECONNREFUSED|Server selection timed out|connect)/is, `the underlying cause must be visible: ${r.out}`);
+    for (const secret of ['Sup3rSecretPw', 'backup_user', secretUri, KEY]) assert.ok(!r.out.includes(secret), `leaked a secret: ${secret.slice(0, 6)}...`);
+  });
+
+  test('restore failures keep the real cause and hide credentials too', () => {
+    const secretUri = 'mongodb://restore_user:An0therSecret@127.0.0.1:1/vortex_test_backupdst9';
+    const r = run('db-restore.mjs', ['--from', latest(path.join(tmp, 'plain'))], { RESTORE_MONGO_URI: secretUri, BACKUP_CONNECT_TIMEOUT_MS: '600' });
+    assert.notEqual(r.code, 0);
+    assert.match(r.out, /\[restore\] failed: \w*Error.*(ECONNREFUSED|Server selection timed out|connect)/is, `the underlying cause must be visible: ${r.out}`);
+    for (const secret of ['An0therSecret', 'restore_user', secretUri]) assert.ok(!r.out.includes(secret), `leaked a secret: ${secret.slice(0, 6)}...`);
   });
 });

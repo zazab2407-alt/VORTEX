@@ -256,10 +256,10 @@ describe('source wiring: logout, checkout, confirmation page and quote requests'
     assert.match(ctx, /<CartProvider key=\{scope\} scope=\{scope\}>/);
     assert.match(ctx, /lastOrder\.clear\(\)/);
   });
-  test('logout removes the account from the page BEFORE the network request, and re-syncs if the request fails', () => {
+  test('logout is confirmed by the server BEFORE the page forgets the user (behaviour covered in logout.test.mjs)', () => {
     const body = authSrc.slice(authSrc.indexOf('const logout = useCallback'), authSrc.indexOf('const refreshSession = useCallback'));
-    assert.ok(body.indexOf('setUserState(null)') !== -1 && body.indexOf('setUserState(null)') < body.indexOf('authService.logout()'), 'cleared first');
-    assert.match(body, /catch \{ await refreshSessionRef\.current\(\); \}/);
+    assert.match(body, /confirmedLogout\(\{ serverLogout: \(\) => authService\.logout\(\), clearUser: \(\) => setUserState\(null\) \}\)/, 'the only path that clears the user goes through confirmedLogout');
+    assert.ok(!/setUserState\(null\)[\s\S]*authService\.logout\(\)/.test(body.split('confirmedLogout')[0]), 'nothing is cleared before the request');
   });
   test('Checkout sends only the signed-in account\'s own cart lines (from useCart), priced by the server, cash on delivery', () => {
     assert.match(checkout, /const \{ items, couponCode, clear, scope \} = useCart\(\);/);
@@ -282,7 +282,7 @@ describe('source wiring: logout, checkout, confirmation page and quote requests'
     assert.match(checkout, /if \(!alive\.current\) return;/);
   });
   test('the confirmation state is tagged with the account and only trusted for that account', () => {
-    assert.match(checkout, /state: \{ order: res\.order, emailSent: res\.emailSent, userId: user\?\.id \?\? null \}/);
+    assert.match(checkout, /state: \{ order: res\.order, emailSent: res\.emailSent, emailStatus: res\.emailStatus, userId: user\?\.id \?\? null \}/);
     assert.match(confirmation, /const stateIsMine = nav\?\.userId === undefined \|\| nav\.userId === \(user\?\.id \?\? null\);/);
   });
   test('quote requests are cancelled when the cart changes or is replaced, and a cancelled answer is never applied', () => {

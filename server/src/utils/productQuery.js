@@ -27,7 +27,9 @@ export function pageMeta({ page, limit }, total) {
 
 /** `extra` carries things that need a database lookup first: { categoryId, searchCategoryIds, hiddenCategoryIds }. */
 export function buildFilter(q = {}, extra = {}) {
-  const and = extra.includeInactive ? [] : [{ isActive: true }];
+  const and = extra.includeInactive
+    ? [{ deletedAt: q.deleted === 'true' ? { $ne: null } : null }] // admin: live products by default, deleted ones with ?deleted=true
+    : [{ isActive: true, deletedAt: null }];
 
   if (!extra.includeInactive && extra.hiddenCategoryIds?.length) and.push({ category: { $nin: extra.hiddenCategoryIds } });
   if (q.gender) and.push({ gender: q.gender === 'unisex' || q.exactGender ? q.gender : { $in: [q.gender, 'unisex'] } });

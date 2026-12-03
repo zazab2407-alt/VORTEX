@@ -25,9 +25,11 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import { describeError } from '../src/utils/describeError.js';
 
 const { EJSON } = mongoose.mongo.BSON;
-dotenv.config(); // fills in MONGO_URI from server/.env when it is not already set; nothing is printed
+if (process.env.VORTEX_SKIP_DOTENV !== '1') dotenv.config(); // fills in MONGO_URI from server/.env when it is not already set; nothing is printed
+const CONNECT_TIMEOUT_MS = Number(process.env.BACKUP_CONNECT_TIMEOUT_MS) > 0 ? Number(process.env.BACKUP_CONNECT_TIMEOUT_MS) : 8000;
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : undefined; };
 const fail = (msg) => { console.error(`[backup] ${msg}`); process.exit(1); };
@@ -63,7 +65,7 @@ async function main() {
   const key = parseKey(process.env.BACKUP_ENCRYPTION_KEY);
   if (!key) console.warn('[backup] WARNING: BACKUP_ENCRYPTION_KEY is not set, so this backup is NOT encrypted. It contains customer data and password hashes.');
 
-  const conn = await mongoose.createConnection(uri, { serverSelectionTimeoutMS: 8000 }).asPromise();
+  const conn = await mongoose.createConnection(uri, { serverSelectionTimeoutMS: CONNECT_TIMEOUT_MS }).asPromise();
   try {
     const dbName = conn.name;
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
@@ -96,4 +98,8 @@ async function main() {
   }
 }
 
-main().catch((e) => { console.error(`[backup] failed: ${e.codeName || e.code || e.name || 'error'} (details are not printed because they can contain the connection string)`); process.exit(1); });
+main().catch((e) => {
+  // The real cause is printed (name, code, message and the errors that caused it) with every connection string, password and key redacted.
+  console.error(`[backup] failed: ${describeError(e, [process.env.BACKUP_MONGO_URI, process.env.MONGO_URI, process.env.BACKUP_ENCRYPTION_KEY])}`);
+  process.exit(1);
+});

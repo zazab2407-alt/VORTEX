@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { LogOut, Package } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useLogout } from '../hooks/useLogout';
 import { authService } from '../services/auth';
 import { ApiClientError } from '../services/http';
 import { formatPrice } from '../utils/format';
@@ -116,9 +117,8 @@ function PasswordTab() {
 
 export default function Account() {
   useDocumentTitle('My account');
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const { toast } = useToast();
+  const { user } = useAuth();
+  const { signOut, signingOut } = useLogout('/');
   const [tab, setTab] = useState<Tab>('profile');
   if (!user) return null;
 
@@ -130,7 +130,7 @@ export default function Account() {
           <h1 className="text-5xl font-extrabold sm:text-6xl">Hi, {user.name.split(' ')[0]}</h1>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button className="btn btn-outline !px-5 !py-3" onClick={async () => { await logout(); toast('You have been logged out'); navigate('/'); }}><LogOut size={18} /> Log out</button>
+          <button className="btn btn-outline !px-5 !py-3" disabled={signingOut} onClick={() => void signOut()}><LogOut size={18} /> {signingOut ? 'Logging out...' : 'Log out'}</button>
         </div>
       </div>
       <div role="tablist" aria-label="Account sections" className="mb-8 flex gap-2 overflow-x-auto">

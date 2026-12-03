@@ -43,11 +43,11 @@ function revenueTotals(r = {}) {
 }
 
 export const stats = asyncHandler(async (_req, res) => {
-  const lowStockRows = (extra) => [{ $match: { isActive: true } }, { $unwind: '$variants' }, { $match: { 'variants.stock': { $lte: LOW_STOCK_THRESHOLD } } }, ...extra];
+  const lowStockRows = (extra) => [{ $match: { isActive: true, deletedAt: null } }, { $unwind: '$variants' }, { $match: { 'variants.stock': { $lte: LOW_STOCK_THRESHOLD } } }, ...extra];
   const [orders, revenue, products, customers, recent, best, pending, lowStock, lowStockCount] = await Promise.all([
     Order.countDocuments(),
     Order.aggregate(paymentTotalsPipeline()),
-    Product.countDocuments(),
+    Product.countDocuments({ deletedAt: null }), // deleted products are not part of the catalogue any more
     User.countDocuments({ role: 'customer', isActive: true }), // demo reviewers are inactive, so they are not counted
     Order.find().sort({ createdAt: -1 }).limit(5).lean(),
     Product.find({ sold: { $gt: 0 } }).sort({ sold: -1, _id: 1 }).limit(5).select('name slug sold price salePrice images').lean(),

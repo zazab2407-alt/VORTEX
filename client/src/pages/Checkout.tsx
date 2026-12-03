@@ -136,9 +136,9 @@ export default function Checkout() {
         return;
       }
       done.current = true;
-      lastOrder.save(res.order, res.emailSent);
+      lastOrder.save(res.order, res.emailSent, res.emailStatus);
       clear();
-      navigate(`/order-confirmation/${res.order.orderNumber}`, { replace: true, state: { order: res.order, emailSent: res.emailSent, userId: user?.id ?? null } });
+      navigate(`/order-confirmation/${res.order.orderNumber}`, { replace: true, state: { order: res.order, emailSent: res.emailSent, emailStatus: res.emailStatus, userId: user?.id ?? null } });
     } catch (err) {
       if (!alive.current) return; // this page belongs to an account that is no longer signed in: nothing here may speak to the new one
       const fe = err instanceof ApiClientError ? err.fieldErrors : undefined;

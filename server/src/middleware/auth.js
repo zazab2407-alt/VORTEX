@@ -17,6 +17,7 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
   try { payload = verifyToken(token); } catch { throw ApiError.unauthorized('Your session has expired. Please log in again.'); }
   const user = await User.findById(payload.sub);
   if (!user || !user.isActive) throw ApiError.unauthorized('Your session is no longer valid. Please log in again.');
+  if (user.emailVerified === false) throw ApiError.unauthorized('Your session is no longer valid. Please log in again.'); // defence in depth: login already refuses these
   if ((payload.tv ?? 0) !== user.tokenVersion) throw ApiError.unauthorized('Your session has ended. Please log in again.');
   if (await isRevoked(token)) throw ApiError.unauthorized('Your session has ended. Please log in again.'); // logged out on this device
   req.user = user;
@@ -35,7 +36,7 @@ export const optionalAuth = asyncHandler(async (req, res, next) => {
   try { payload = verifyToken(token); } catch { return next(); } // expired or tampered cookie: continue as a guest
   if (await isRevoked(token)) return next(); // logged out: continue as a guest (a store failure still refuses, see isRevoked)
   const user = await User.findById(payload.sub);
-  if (!user || (payload.tv ?? 0) !== user.tokenVersion) return next(); // unknown user or ended session: continue as a guest
+  if (!user || (payload.tv ?? 0) !== user.tokenVersion || user.emailVerified === false) return next(); // unknown user, ended session or unconfirmed account: continue as a guest
   if (!user.isActive) {
     clearAuthCookie(res); // same cookie name and options as logout: the stale cookie is removed, so the next attempt can be a guest checkout
     return next(ApiError.forbidden('This account has been deactivated, so orders cannot be placed while signed in. Please contact the store.'));

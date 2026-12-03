@@ -3,6 +3,7 @@ import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { isObjectId } from '../utils/objectId.js';
 import { serializeCategory } from '../utils/serializers.js';
+import { updateCategory } from '../services/categoryVisibility.js';
 
 const EDITABLE = ['name', 'description', 'image', 'isActive'];
 const pick = (src) => Object.fromEntries(EDITABLE.filter((k) => src[k] !== undefined).map((k) => [k, src[k]]));
@@ -32,8 +33,7 @@ export const create = asyncHandler(async (req, res) => {
 export const update = asyncHandler(async (req, res) => {
   const cat = await Category.findById(req.params.id);
   if (!cat) throw ApiError.notFound('Category not found');
-  cat.set(pick(req.body));
-  await cat.save();
+  await updateCategory(cat, pick(req.body)); // hides/unhides AND keeps every product's categoryHidden flag in step, in one transaction where supported
   res.json({ success: true, data: serializeCategory(cat, (await counts()).get(String(cat._id)) ?? 0) });
 });
 

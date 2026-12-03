@@ -202,10 +202,18 @@ describe('SEC-02: logout revokes the session token', { skip }, () => {
       assert.equal(read.status, 200); assert.equal(read.body.data.user.email, 'alice@x.test');
       assert.equal((await call('PATCH', '/auth/me', { cookie: c, body: { city: 'Cairo' } })).status, 200);
     });
-    test('registration creates a working session', async () => {
-      const r = await call('POST', '/auth/register', { body: { name: 'Revoke Test', email: 'revoke-test@x.test', password: 'password-12345' } });
-      assert.equal(r.status, 201);
-      assert.equal((await me(r.cookie)).status, 200);
+    test('registration sends a confirmation; once the link is used the account gets a working session', async () => {
+      const mailer = await import('../src/services/mailer.js');
+      const { createMailSink } = await import('./mailSink.mjs');
+      const sink = createMailSink(); mailer.setTransportForTests(sink);
+      try {
+        const r = await call('POST', '/auth/register', { body: { name: 'Revoke Test', email: 'revoke-test@x.test', password: 'password-12345' } });
+        assert.equal(r.status, 202); assert.ok(!r.setCookie.some((c) => c.startsWith('vortex_token=')), 'no session before confirmation');
+        assert.equal((await call('POST', '/auth/verify-email', { body: { token: sink.tokenFor('revoke-test@x.test') } })).status, 200);
+        const login = await call('POST', '/auth/login', { body: { email: 'revoke-test@x.test', password: 'password-12345' } });
+        assert.equal(login.status, 200);
+        assert.equal((await me(login.cookie)).status, 200);
+      } finally { mailer.setTransportForTests(null); }
     });
   });
 });

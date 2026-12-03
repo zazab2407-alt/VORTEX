@@ -14,7 +14,7 @@ export const PUBLIC_ROUTES: Record<string, string> = {
 /** Account, order, purchase and admin pages. Kept out of search engines (listed again in public/robots.txt). */
 export const PRIVATE_ROOTS = [
   '/admin', '/account', '/orders', '/cart', '/checkout', '/order-confirmation', '/wishlist', '/track-order',
-  '/login', '/register', '/forgot-password', '/reset-password',
+  '/login', '/register', '/forgot-password', '/reset-password', '/verify-email',
 ];
 
 const clean = (pathname: string) => pathname.replace(/\/+$/, '') || '/';

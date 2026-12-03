@@ -11,8 +11,22 @@ import { hiddenCategoryIds, publicProductFilter } from '../services/visibility.j
  * owner: the only client-supplied value is the product id.
  */
 const ownerOf = (req) => req.user._id;
-const reply = (res, ids) => res.json({ success: true, data: { ids } });
+const reply = (res, { ids, unavailable }) => res.json({ success: true, data: { ids, unavailable } });
 const idsOf = async (userId) => ((await Wishlist.findOne({ user: userId }).select('products').lean())?.products ?? []).map(String);
+
+/**
+ * Splits a STORED list into what a shopper can see right now (`ids`, in saved order) and how many saved products exist but
+ * cannot be shown at the moment (`unavailable`: deactivated, or in a hidden category). An entry whose product no longer
+ * exists is in neither. Nothing is written here: reading a list never changes what is stored. All three routes answer with
+ * this same view, so `ids` always means "what can be viewed", never the raw stored list.
+ */
+async function visibleOf(saved) {
+  if (saved.length === 0) return { ids: [], unavailable: 0 };
+  const found = await Product.find({ _id: { $in: saved } }).select('_id category isActive').lean();
+  const hidden = new Set((await hiddenCategoryIds()).map(String));
+  const shown = new Set(found.filter((p) => p.isActive && !hidden.has(String(p.category))).map((p) => String(p._id)));
+  return { ids: saved.filter((id) => shown.has(id)), unavailable: found.length - shown.size };
+}
 
 /**
  * Adds a product ONLY while the list has room, in a single atomic update: the filter "slot MAX-1 is still empty" and the
@@ -32,20 +46,13 @@ async function addBounded(userId, productId) {
 }
 
 /**
- * The caller's saved product ids, oldest first. Products that are not available right now (deactivated, hidden, in a hidden
- * category, or missing) are only LEFT OUT of this response. Nothing is removed from the stored list here: hiding a product
- * or a category is often temporary, so the saved entry is kept and the product reappears, in its old place, once it is
- * available again. Only the owner removing a product (DELETE) takes it out of the stored list.
+ * The caller's saved product ids, oldest first, plus a count of saved products that cannot be shown right now. Products that
+ * are not available (deactivated, in a hidden category, or deleted) are only LEFT OUT of this response. Nothing is removed from
+ * the stored list here: hiding a product or a category is often temporary, so the saved entry is kept and the product
+ * reappears, in its old place, once it is available again. Only the owner removing a product (DELETE) takes it out.
  */
 export const list = asyncHandler(async (req, res) => {
-  const userId = ownerOf(req);
-  const saved = await idsOf(userId);
-  if (saved.length === 0) return reply(res, []);
-  const active = await Product.find({ _id: { $in: saved }, isActive: true }).select('_id category').lean();
-  const live = new Set(active.map((p) => String(p._id)));
-  const hidden = new Set((await hiddenCategoryIds()).map(String));
-  const concealed = new Set(active.filter((p) => hidden.has(String(p.category))).map((p) => String(p._id)));
-  reply(res, saved.filter((id) => live.has(id) && !concealed.has(id)));
+  reply(res, await visibleOf(await idsOf(ownerOf(req))));
 });
 
 /** Saves one product for the caller. Saving a product that is already saved changes nothing (no error, no duplicate). */
@@ -57,12 +64,12 @@ export const add = asyncHandler(async (req, res) => {
   await addBounded(userId, product._id);
   const ids = await idsOf(userId);
   if (!ids.includes(String(product._id))) throw ApiError.conflict(`Your wishlist is full (${MAX_WISHLIST_ITEMS} products). Remove one to save another.`);
-  reply(res, ids);
+  reply(res, await visibleOf(ids));
 });
 
 /** Removes one product from the caller's own wishlist. Removing a product that is not saved changes nothing. */
 export const remove = asyncHandler(async (req, res) => {
   const userId = ownerOf(req);
   await Wishlist.updateOne({ user: userId }, { $pull: { products: new mongoose.Types.ObjectId(req.params.productId) } });
-  reply(res, await idsOf(userId));
+  reply(res, await visibleOf(await idsOf(userId)));
 });

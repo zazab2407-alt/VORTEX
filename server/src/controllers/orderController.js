@@ -3,7 +3,8 @@ import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { serializeOrder, serializeOrderSummary } from '../utils/serializers.js';
 import { pageMeta, parsePaging } from '../utils/productQuery.js';
-import { cancelOrder, createOrder, notifyOrderCreated } from '../services/orderService.js';
+import { cancelOrder, createOrder, queueOrderNotification } from '../services/orderService.js';
+import { isEmailConfigured } from '../services/mailer.js';
 
 const NOT_FOUND = 'We could not find an order matching those details';
 
@@ -18,9 +19,17 @@ export const create = asyncHandler(async (req, res) => {
     idempotencyKey,
   };
   const { order, duplicate } = await createOrder(input, req.user);
-  // true only if the mail server accepted the message. A repeated request never sends again: it reports what was recorded.
-  const emailSent = duplicate ? order.confirmationEmail === 'sent' : await notifyOrderCreated(order);
-  res.status(duplicate ? 200 : 201).json({ success: true, data: { order: serializeOrder(order), emailSent, duplicate } });
+  // The confirmation email is sent in the background: the order exists, so mail trouble must never delay or fail this response.
+  //   emailStatus: 'queued' (being sent now) | 'sent' | 'failed' | 'not_configured' (the last three are what was recorded).
+  // `emailSent` is kept for older clients and is true only when delivery is KNOWN to have succeeded (a repeated request).
+  // A repeated request never sends again: it reports what was recorded.
+  let emailStatus;
+  if (duplicate) emailStatus = order.confirmationEmail ?? 'queued';
+  else {
+    emailStatus = isEmailConfigured() ? 'queued' : 'not_configured';
+    queueOrderNotification(order);
+  }
+  res.status(duplicate ? 200 : 201).json({ success: true, data: { order: serializeOrder(order), emailSent: emailStatus === 'sent', emailStatus, duplicate } });
 });
 
 export const ORDERS_PER_PAGE = 10;
@@ -49,9 +58,10 @@ export const cancelMine = asyncHandler(async (req, res) => {
   res.json({ success: true, data: serializeOrder(await cancelOrder(order._id, { by: req.user._id })) });
 });
 
-/** Guest tracking: the order number AND the email used at checkout must both match. Failures are all the same generic 404. */
+/** Guest tracking: the order number AND the email used at checkout must both match, and only genuine guest orders (no account) qualify.
+ *  Registered customers' orders need sign-in on the account routes; knowing their number and email is never enough. Failures are all the same generic 404. */
 const findByLookup = async ({ orderNumber, email }) => {
-  const order = await Order.findOne({ orderNumber, 'customer.email': email.trim().toLowerCase() });
+  const order = await Order.findOne({ orderNumber, user: null, 'customer.email': email.trim().toLowerCase() });
   if (!order) throw ApiError.notFound(NOT_FOUND);
   return order;
 };

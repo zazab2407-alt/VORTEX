@@ -61,7 +61,9 @@ describe('Permissions', { skip }, () => {
   });
   test('the public storefront stays public', async () => {
     for (const p of ['/products', '/products/flux-high-waist-leggings', '/products/flux-high-waist-leggings/related', '/categories', '/categories/tops', '/health']) assert.equal((await call('GET', p)).status, 200, p);
-    assert.equal((await call('POST', '/auth/register', { body: { name: 'New Person', email: 'new@x.test', password: 'password-12345' } })).status, 201);
+    const mailer = await import('../src/services/mailer.js'); const { createMailSink } = await import('./mailSink.mjs');
+    mailer.setTransportForTests(createMailSink());
+    try { assert.equal((await call('POST', '/auth/register', { body: { name: 'New Person', email: 'new@x.test', password: 'password-12345' } })).status, 202); } finally { mailer.setTransportForTests(null); }
   });
   test('order history: a customer sees only their own orders', async () => {
     const mine = await call('GET', '/orders/mine', { cookie: customer });

@@ -8,6 +8,6 @@ export async function hiddenCategoryIds() {
   return (await Category.find({ isActive: false }).select('_id').lean()).map((c) => c._id);
 }
 
-export const visibleFilter = (hidden) => ({ isActive: true, ...(hidden.length && { category: { $nin: hidden } }) });
+export const visibleFilter = (hidden) => ({ isActive: true, deletedAt: null, ...(hidden.length && { category: { $nin: hidden } }) });
 
 export const publicProductFilter = async () => visibleFilter(await hiddenCategoryIds());

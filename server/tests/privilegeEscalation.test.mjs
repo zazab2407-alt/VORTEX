@@ -21,12 +21,15 @@ describe('Privilege escalation and object-level authorization', { skip }, () => 
   after(async () => { if (ctx) await ctx.close(); });
 
   test('registering with role/isActive/tokenVersion in the body still creates an ordinary customer', async () => {
-    const r = await ctx.call('POST', '/auth/register', { body: { name: 'Mallory Evil', email: 'mallory@x.test', password: 'password-12345', role: 'admin', isActive: true, tokenVersion: 99 } });
-    assert.equal(r.status, 201);
-    assert.equal(r.body.data.user.role, 'customer');
+    const mailer = await import('../src/services/mailer.js'); const { createMailSink } = await import('./mailSink.mjs');
+    mailer.setTransportForTests(createMailSink());
+    let r;
+    try { r = await ctx.call('POST', '/auth/register', { body: { name: 'Mallory Evil', email: 'mallory@x.test', password: 'password-12345', role: 'admin', isActive: true, tokenVersion: 99 } }); } finally { mailer.setTransportForTests(null); }
+    assert.equal(r.status, 202); // registration never signs anyone in: no user and no cookie in the answer
+    assert.equal(r.body.data?.user, undefined);
     const row = await ctx.models.User.findOne({ email: 'mallory@x.test' });
-    assert.equal(row.role, 'customer'); assert.equal(row.tokenVersion, 0);
-    assert.equal((await ctx.call('GET', '/admin/stats', { cookie: r.cookie })).status, 403);
+    assert.equal(row.role, 'customer'); assert.equal(row.tokenVersion, 0); assert.equal(row.isActive, true);
+    assert.equal((await ctx.call('GET', '/admin/stats')).status, 401, 'an unconfirmed account has no session at all');
   });
 
   test('PATCH /auth/me ignores role, email, isActive, tokenVersion and password; allowed fields still update', async () => {
@@ -65,7 +68,8 @@ describe('Privilege escalation and object-level authorization', { skip }, () => 
     const none = await ctx.call('POST', '/orders/lookup', { body: { orderNumber: 'VTX-261111-ABCD2345', email: 'alice@x.test' } });
     assert.equal(wrong.status, 404); assert.equal(none.status, 404);
     assert.equal(wrong.body.message, none.body.message);
-    assert.equal((await ctx.call('POST', '/orders/lookup', { body: { orderNumber: orderOfAlice.orderNumber, email: 'alice@x.test' } })).status, 200);
+    // Alice is a REGISTERED customer: her order is not reachable by number + email at all, even with the right email. She signs in.
+    assert.equal((await ctx.call('POST', '/orders/lookup', { body: { orderNumber: orderOfAlice.orderNumber, email: 'alice@x.test' } })).status, 404);
   });
 
   test('admin-only identifiers cannot be reached by customers even with a valid id', async () => {

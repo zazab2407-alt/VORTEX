@@ -23,6 +23,10 @@ export const registerLimiter = createRegisterLimiter();
 export const forgotPasswordLimiter = make(60 * 60 * 1000, 5, 'Too many password reset requests. Please try again in an hour.');
 /** Using a reset link: 10 FAILED attempts per 15 minutes per IP. */
 export const resetPasswordLimiter = make(15 * 60 * 1000, 10, 'Too many attempts. Please try again in 15 minutes.', { skipSuccessfulRequests: true });
+/** Using an email verification link: 10 FAILED attempts per 15 minutes per IP, so tokens cannot be guessed. */
+export const verifyEmailLimiter = make(15 * 60 * 1000, 10, 'Too many attempts. Please try again in 15 minutes.', { skipSuccessfulRequests: true });
+/** Asking for a new verification link: every request counts (each may send an email). One address is also limited to one email per 2 minutes in the database. */
+export const resendVerificationLimiter = make(60 * 60 * 1000, 5, 'Too many verification email requests. Please try again in an hour.');
 /** Guest order lookups: 10 FAILED lookups per 15 minutes per IP, so order numbers cannot be guessed. */
 export const trackLimiter = make(15 * 60 * 1000, 10, 'Too many lookups. Please try again in 15 minutes.', { skipSuccessfulRequests: true });
 /** Order placement and contact/newsletter style writes. */

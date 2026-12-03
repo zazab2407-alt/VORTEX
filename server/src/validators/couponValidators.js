@@ -22,7 +22,17 @@ export function couponBody({ partial = false } = {}) {
   ];
 }
 
+/**
+ * `?status=a&status=b`, `?page[]=1` and `?q[$ne]=x` reach the controller as arrays or objects. The built-in checks below look at each
+ * array item separately, so two valid values would pass, and the controller would then ignore the filter without saying so.
+ * Every list parameter must therefore be a single plain value.
+ */
+const once = (name) => query(name).optional().custom((v) => typeof v === 'string').withMessage(`${name} may be given only once`).bail();
+
 export const couponListQuery = [
+  once('q'), once('status'), once('page'), once('limit'),
   query('q').optional().isString().trim().isLength({ max: 30 }).withMessage('Search text is too long (max 30 characters)'),
   query('status').optional().isIn(COUPON_STATES).withMessage(`status must be one of: ${COUPON_STATES.join(', ')}`),
+  query('page').optional().isInt({ min: 1, max: 100000 }).withMessage('page must be a whole number from 1 upwards'),
+  query('limit').optional().isInt({ min: 1, max: 500 }).withMessage('limit must be a whole number from 1 to 500'),
 ];

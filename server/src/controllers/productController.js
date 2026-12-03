@@ -6,6 +6,7 @@ import { serializeProduct } from '../utils/serializers.js';
 import { listProducts, productPopulate } from '../services/productService.js';
 import { publicProductFilter } from '../services/visibility.js';
 import { deleteUploadIfUnused } from '../services/imageService.js';
+import { createProduct, writeWithCategory } from '../services/categoryVisibility.js';
 
 const EDITABLE = ['name', 'description', 'sizeGuide', 'price', 'salePrice', 'images', 'category', 'gender', 'sizes', 'colors', 'variants', 'isFeatured', 'isActive'];
 const pick = (src) => Object.fromEntries(EDITABLE.filter((k) => src[k] !== undefined).map((k) => [k, src[k]])); // never trust sold/rating/slug etc. from the client
@@ -60,44 +61,172 @@ export const create = asyncHandler(async (req, res) => {
   await assertCategory(data.category);
   data.slug = await Product.generateUniqueSlug(data.name);
   if (!data.variants) data.variants = blankVariants(data.sizes, data.colors);
-  const created = await Product.create(data);
+  let created;
+  try {
+    created = await createProduct(data); // sets categoryHidden from the category, with the category touched in the same transaction
+  } catch (err) {
+    await discardNewUploads(data.images ?? []); // the images were uploaded for this product; nothing else references them
+    throw err;
+  }
   res.status(201).json({ success: true, data: serializeProduct(await withCategory(created._id), { admin: true }) });
 });
 
+/** Removes freshly uploaded images that no product uses. Images in `keep` are never touched. A cleanup failure is logged,
+ *  not thrown: the caller is already reporting the real error. */
+async function discardNewUploads(urls, keep = []) {
+  for (const url of urls) {
+    if (keep.includes(url)) continue;
+    try {
+      await deleteUploadIfUnused(url);
+    } catch (err) {
+      console.error(`[uploads] could not remove unused product image ${url}: ${err.message}`);
+    }
+  }
+}
+
+const DETAIL_FIELDS = ['name', 'description', 'sizeGuide', 'price', 'salePrice', 'images', 'category', 'gender', 'sizes', 'colors', 'isFeatured', 'isActive'];
+const PRODUCT_CONFLICT = 'This product was changed by someone else while you were editing. Nothing was saved. Reload the product and apply your changes again.';
+const REMOVE_WITH_STOCK = 'A size or colour that still has stock cannot be removed. Set its stock to 0 first (so nothing is lost silently), then remove it.';
+const STOCK_CONFLICT = 'Stock changed while you were editing (for example, an order was placed). Nothing was changed. Reload the product and try again.';
+const rowKey = (r) => `${r.size}|${r.color}`;
+
+// ---- MongoDB update-pipeline helpers. EVERY value that came from a user is wrapped in $literal, so text such as "$name" or
+// "$$ROOT" is stored as text and never evaluated as an expression.
+const lit = (v) => ({ $literal: v });
+const sameRow = (rowVar, size, color) => ({ $and: [{ $eq: [`$$${rowVar}.size`, lit(size)] }, { $eq: [`$$${rowVar}.color`, lit(color)] }] });
+
 /**
- * Product details only. Stock values are never written here: a form that was opened before a sale must not put the old
- * numbers back. Changing the sizes or colours adds empty rows and removes rows that no longer exist, one at a time.
+ * The single write behind a product edit. It is ONE update-pipeline operation, so MongoDB applies all of it or none of it, against
+ * the document as it is at that very moment:
+ *   - the detail fields are set and `revision` goes up by one;
+ *   - when sizes/colours changed, the stock rows that still exist are KEPT with their current stock (a sale that landed a
+ *     millisecond ago is not lost) and only the missing combinations are added at 0;
+ *   - any `stockChanges` are applied to the rows in the same write.
  */
-export const update = asyncHandler(async (req, res) => {
+function editPipeline({ set, grid, stockChanges }) {
+  const first = Object.fromEntries(Object.entries(set).map(([k, v]) => [k, lit(v)]));
+  first.revision = { $add: [{ $ifNull: ['$revision', 0] }, 1] };
+  first.updatedAt = '$$NOW';
+  if (grid) {
+    const current = { $ifNull: ['$variants', []] };
+    const kept = { $filter: { input: current, as: 'v', cond: { $and: [{ $in: ['$$v.size', lit(grid.sizes)] }, { $in: ['$$v.color', lit(grid.colors)] }] } } };
+    const missing = { $filter: { input: lit(grid.rows), as: 'g', cond: { $not: [{ $anyElementTrue: { $map: { input: current, as: 'v', in: { $and: [{ $eq: ['$$v.size', '$$g.size'] }, { $eq: ['$$v.color', '$$g.color'] }] } } } }] } } };
+    first.variants = { $concatArrays: [kept, missing] };
+  }
+  const stages = [{ $set: first }];
+  if (stockChanges.length) {
+    const apply = stockChanges.reduceRight((otherwise, c) => ({ $cond: [sameRow('v', c.size, c.color), { $mergeObjects: ['$$v', { stock: lit(c.stock) }] }, otherwise] }), '$$v');
+    stages.push({ $set: { variants: { $map: { input: '$variants', as: 'v', in: apply } } } });
+  }
+  return stages;
+}
+
+/** The conditions that must STILL be true at write time, checked in the same atomic operation as the write itself. */
+function editFilter({ id, expectedRevision, removedRows, stockChanges }) {
+  const filter = { _id: id };
+  if (expectedRevision !== undefined) filter.revision = expectedRevision === 0 ? { $in: [0, null] } : expectedRevision; // 0 also matches products created before revisions existed
+  const and = [];
+  if (removedRows.length) and.push({ variants: { $not: { $elemMatch: { $or: removedRows.map((r) => ({ size: r.size, color: r.color, stock: { $gt: 0 } })) } } } });
+  for (const c of stockChanges) {
+    const same = { variants: { $elemMatch: { size: c.size, color: c.color, stock: c.expectedStock } } };
+    const absentAndExpectedZero = c.expectedStock === 0 ? [{ variants: { $not: { $elemMatch: { size: c.size, color: c.color } } } }] : [];
+    and.push({ $or: [same, ...absentAndExpectedZero] });
+  }
+  if (and.length) filter.$and = and;
+  return filter;
+}
+
+/**
+ * Edits product details and, optionally, stock, as ONE atomic operation.
+ *   expectedRevision  the `revision` the form was loaded with. If someone else saved details since, nothing is written (409).
+ *   stockChanges      [{ size, color, stock, expectedStock }]: each row must still hold `expectedStock`, or nothing is written (409).
+ * Stock is never written from the form's copy of the grid: only through stockChanges, which are guarded row by row.
+ * A size or colour that still holds stock cannot be removed (409): set its stock to 0 first, so nothing disappears silently.
+ */
+const editProduct = async (req, res) => {
   const doc = await Product.findById(req.params.id);
   if (!doc) throw ApiError.notFound('Product not found');
   const data = pick(req.body);
   if (data.variants) throw ApiError.badRequest('Stock cannot be changed here. Use the stock update instead.', [{ field: 'variants', message: 'Use PATCH /products/:id/stock to change stock' }]);
   if (data.category) await assertCategory(data.category);
+  const { expectedRevision } = req.body;
+  const stockChanges = req.body.stockChanges ?? [];
+  for (const c of stockChanges) {
+    if ([c.size, c.color, c.stock, c.expectedStock].some((v) => v === undefined || v === null || v === '')) throw ApiError.badRequest('Each stock change needs size, color, stock and expectedStock');
+  }
+
   const oldImages = [...doc.images];
+  const oldCategory = String(doc.category);
   const oldRows = doc.variants.map((v) => ({ size: v.size, color: v.color, stock: v.stock }));
   doc.set(data);
+  const reshapes = Boolean(data.sizes || data.colors);
+  let grid = null; let removedRows = [];
+  if (reshapes) {
+    const rows = blankVariants(doc.sizes, doc.colors);
+    const wanted = new Set(rows.map(rowKey));
+    removedRows = oldRows.filter((v) => !wanted.has(rowKey(v)));
+    grid = { rows, sizes: [...doc.sizes], colors: doc.colors.map((c) => c.name) };
+    const stocked = removedRows.filter((v) => v.stock > 0);
+    if (stocked.length) throw ApiError.conflict(REMOVE_WITH_STOCK, stocked.map((v) => ({ field: 'variants', message: `${v.size} / ${v.color} still has ${v.stock} in stock`, size: v.size, color: v.color, current: v.stock })));
+    doc.variants = oldRows.filter((v) => wanted.has(rowKey(v))); // so the model's own validation sees rows that match the new sizes and colours
+  }
+  const rowsAfter = new Set((reshapes ? grid.rows : oldRows).map(rowKey));
+  for (const c of stockChanges) {
+    if (!rowsAfter.has(rowKey(c)) && !(doc.sizes.includes(c.size) && doc.colors.some((x) => x.name === c.color))) throw ApiError.badRequest(`${c.size} / ${c.color} is not a size and colour of this product`);
+  }
+  if (new Set(stockChanges.map(rowKey)).size !== stockChanges.length) throw ApiError.badRequest('A size and colour is listed more than once in stockChanges');
 
-  let grid = null;
-  const removed = [];
-  if (data.sizes || data.colors) {
-    grid = blankVariants(doc.sizes, doc.colors);
-    const wanted = new Set(grid.map((v) => `${v.size}|${v.color}`));
-    removed.push(...oldRows.filter((v) => !wanted.has(`${v.size}|${v.color}`)));
-    // So that validation sees rows that match the new sizes and colours. unmarkModified: save() must not write them.
-    doc.variants = oldRows.filter((v) => wanted.has(`${v.size}|${v.color}`));
-    doc.unmarkModified('variants');
+  await doc.validate(); // the model's own rules (price pair, sizes, colours, images...), without writing anything
+  const obj = doc.toObject();
+  const set = Object.fromEntries(DETAIL_FIELDS.filter((k) => data[k] !== undefined).map((k) => [k, obj[k]]));
+  if (data.price !== undefined || data.salePrice !== undefined) set.effectivePrice = obj.effectivePrice;
+  if (data.isActive === true) set.deletedAt = null; // reactivating a soft-deleted product brings it back completely, in the same atomic write
+
+  if (!Object.keys(set).length && !stockChanges.length) { // nothing to change
+    return res.json({ success: true, data: serializeProduct(await withCategory(doc._id), { admin: true }) });
   }
-  await doc.save(); // save() (not update queries) so schema validation and effectivePrice sync always run
-  if (grid) {
-    for (const { size, color } of removed) await Product.updateOne({ _id: doc._id }, { $pull: { variants: { size, color } } });
-    for (const row of grid) await Product.addVariantIfMissing(doc._id, row);
+  // Moving a product to ANOTHER category also decides its categoryHidden flag from the destination, with that category touched in the same
+  // transaction, so a hide of the destination and this move cannot interleave. Any other edit leaves the flag alone (the category did not change).
+  const writeEdit = (extra, session) => Product.findOneAndUpdate(
+    editFilter({ id: doc._id, expectedRevision, removedRows, stockChanges }),
+    editPipeline({ set: { ...set, ...extra }, grid, stockChanges }),
+    { new: true, ...(session && { session }) }
+  );
+  const updated = set.category !== undefined && String(set.category) !== oldCategory
+    ? await writeWithCategory(set.category, (hidden, session) => writeEdit({ categoryHidden: hidden }, session))
+    : await writeEdit({});
+  if (!updated) { // the guards failed: say exactly which one, from the current state
+    const now = await Product.findById(doc._id);
+    if (!now) throw ApiError.notFound('Product not found');
+    if (expectedRevision !== undefined && (now.revision ?? 0) !== expectedRevision) throw ApiError.conflict(PRODUCT_CONFLICT, [{ field: 'revision', message: 'Changed by someone else', current: now.revision ?? 0 }]);
+    const stocked = removedRows.filter((r) => now.getStock(r.size, r.color) > 0);
+    if (stocked.length) throw ApiError.conflict(REMOVE_WITH_STOCK, stocked.map((r) => ({ field: 'variants', message: `${r.size} / ${r.color} now has ${now.getStock(r.size, r.color)} in stock`, size: r.size, color: r.color, current: now.getStock(r.size, r.color) })));
+    const stale = stockChanges.filter((c) => now.getStock(c.size, c.color) !== c.expectedStock);
+    throw ApiError.conflict(STOCK_CONFLICT, stale.map((c) => ({ field: 'stock', message: `${c.size} / ${c.color} now has ${now.getStock(c.size, c.color)}`, size: c.size, color: c.color, current: now.getStock(c.size, c.color) })));
   }
-  if (data.images) for (const url of oldImages.filter((u) => !doc.images.includes(u))) await deleteUploadIfUnused(url);
-  res.json({ success: true, data: serializeProduct(await withCategory(doc._id), { admin: true }) });
+  if (data.images) for (const url of oldImages.filter((u) => !data.images.includes(u))) await deleteUploadIfUnused(url);
+  res.json({ success: true, data: serializeProduct(await withCategory(updated._id), { admin: true }) });
+};
+
+/**
+ * PATCH /products/:id. If the edit fails for a SERVER reason, images that were uploaded for it and that no product uses are
+ * removed, so a failed save leaves no orphan files. A 409 is not cleaned up: the admin still has those images in the open form
+ * and is about to retry. An image that another product (or the saved state of this one) still references is never deleted.
+ */
+export const update = asyncHandler(async (req, res) => {
+  try {
+    await editProduct(req, res);
+  } catch (err) {
+    if (err?.status !== 409) {
+      const incoming = Array.isArray(req.body?.images) ? req.body.images.filter((u) => typeof u === 'string') : [];
+      const current = await Product.findById(req.params.id).select('images').lean().catch(() => null);
+      const saved = new Set(current?.images ?? []);
+      for (const url of incoming.filter((u) => !saved.has(u))) await deleteUploadIfUnused(url);
+    }
+    throw err;
+  }
 });
 
-const STOCK_CONFLICT = 'Stock changed while you were editing (for example, an order was placed). Nothing was changed. Reload the product and try again.';
 
 /** Sets stock for one or more size/colour rows, only if they still hold the values the admin was looking at. */
 export const setStock = asyncHandler(async (req, res) => {
@@ -120,10 +249,11 @@ export const setStock = asyncHandler(async (req, res) => {
 });
 
 export const remove = asyncHandler(async (req, res) => {
-  const doc = await Product.findById(req.params.id);
-  if (!doc) throw ApiError.notFound('Product not found');
-  await Review.deleteMany({ product: doc._id });
-  await doc.deleteOne();
-  for (const url of doc.images) await deleteUploadIfUnused(url);
+  // Soft delete. The product, its reviews, its uploaded images and every order that references it are all KEPT, so order
+  // history stays intact. The product simply stops being sold and disappears from every public list.
+  const doc = await Product.findById(req.params.id).select('_id deletedAt');
+  if (!doc || doc.deletedAt) throw ApiError.notFound('Product not found');
+  const result = await Product.updateOne({ _id: doc._id, deletedAt: null }, { $set: { isActive: false, deletedAt: new Date() } });
+  if (result.matchedCount !== 1) throw ApiError.notFound('Product not found'); // another request deleted it first
   res.json({ success: true, message: 'Product deleted' });
 });

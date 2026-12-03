@@ -13,26 +13,44 @@ process.env.CLIENT_URL = 'http://localhost:5173';
 const { default: mongoose } = await import('mongoose');
 const { default: app } = await import('../src/app.js');
 const { User } = await import('../src/models/index.js');
+const mailer = await import('../src/services/mailer.js');
+const { createMailSink } = await import('./mailSink.mjs');
 
 describe('Authentication', { skip }, () => {
   let server, call;
+  const sink = createMailSink();
   const reg = { name: 'Zeyad Ali', email: 'Zeyad@Example.com', password: 'correct-horse-9' };
-  const register = (over = {}) => call('POST', '/auth/register', { body: { ...reg, ...over } });
+  const registerRaw = (over = {}) => call('POST', '/auth/register', { body: { ...reg, ...over } });
+  /** Registration never signs anyone in: the account is confirmed through the emailed link, exactly as a customer would do. */
+  const verifyEmailOf = (address) => call('POST', '/auth/verify-email', { body: { token: sink.tokenFor(String(address).trim().toLowerCase()) } });
+  const register = async (over = {}) => {
+    const r = await registerRaw(over);
+    if (r.status === 202) await verifyEmailOf(over.email ?? reg.email);
+    return r;
+  };
 
   before(async () => {
+    mailer.setTransportForTests(sink);
     await mongoose.connect(uri); await mongoose.connection.dropDatabase(); await User.init();
     await new Promise((r) => { server = app.listen(0, r); });
     call = makeCall(`http://127.0.0.1:${server.address().port}/api`);
   });
-  after(async () => { server.close(); await mongoose.connection.dropDatabase(); await mongoose.disconnect(); });
+  after(async () => { mailer.setTransportForTests(null); server.close(); await mongoose.connection.dropDatabase(); await mongoose.disconnect(); });
 
   describe('registration', () => {
-    test('creates a customer, signs them in, and never returns secrets', async () => {
-      const r = await register();
-      assert.equal(r.status, 201);
-      const u = r.body.data.user;
-      assert.deepEqual([u.name, u.email, u.role], ['Zeyad Ali', 'zeyad@example.com', 'customer']);
-      assert.ok(!('password' in u) && !('tokenVersion' in u) && !JSON.stringify(r.body).includes('token'), 'no password, version or token in the body');
+    test('registration creates an UNCONFIRMED customer, gives no session, and never returns secrets', async () => {
+      const r = await registerRaw();
+      assert.equal(r.status, 202);
+      assert.ok(!r.setCookie.some((c) => c.startsWith('vortex_token=')), 'no session cookie at registration');
+      assert.ok(!JSON.stringify(r.body).includes('token') && !JSON.stringify(r.body).includes('password'), 'no secrets in the body');
+      const u = await User.findOne({ email: 'zeyad@example.com' }).lean();
+      assert.deepEqual([u.role, u.emailVerified], ['customer', false]);
+      assert.equal((await call('POST', '/auth/login', { body: { email: 'zeyad@example.com', password: reg.password } })).status, 403, 'cannot log in before the link is used');
+    });
+    test('confirming the emailed link lets the customer sign in; the new cookie is HttpOnly and works', async () => {
+      assert.equal((await verifyEmailOf('zeyad@example.com')).status, 200);
+      const r = await call('POST', '/auth/login', { body: { email: 'zeyad@example.com', password: reg.password } });
+      assert.equal(r.status, 200);
       const cookie = r.setCookie.find((c) => c.startsWith('vortex_token='));
       assert.match(cookie, /HttpOnly/i); assert.match(cookie, /SameSite=Lax/i); assert.match(cookie, /Path=\//);
       assert.equal((await call('GET', '/auth/me', { cookie: r.cookie })).body.data.user.email, 'zeyad@example.com', 'the new cookie works immediately');
@@ -43,17 +61,16 @@ describe('Authentication', { skip }, () => {
     });
     test('cannot register as admin or set protected fields (mass assignment)', async () => {
       const r = await register({ email: 'sneaky@example.com', role: 'admin', isActive: false, tokenVersion: 99 });
-      assert.equal(r.status, 201); assert.equal(r.body.data.user.role, 'customer');
+      assert.equal(r.status, 202); assert.equal(r.body.data?.user, undefined, 'no user is returned at registration');
       const u = await User.findOne({ email: 'sneaky@example.com' });
       assert.deepEqual([u.role, u.isActive, u.tokenVersion], ['customer', true, 0]);
     });
-    test('duplicate email is rejected, case-insensitively, without saying that the address is registered', async () => {
+    test('registering an address that already has an account gives the SAME answer, creates nothing, and never reveals it', async () => {
       const count = await User.countDocuments();
-      const r = await register({ email: 'ZEYAD@example.COM' });
-      assert.equal(r.status, 400);
-      assert.doesNotMatch(r.body.message, /in use|already (exists|registered|taken)/i);
-      assert.ok(!r.body.errors?.length, 'no field is singled out');
-      assert.ok(!r.cookie, 'no session is given');
+      const r = await registerRaw({ email: 'ZEYAD@example.COM' });
+      assert.equal(r.status, 202, 'the same answer a new address gets');
+      assert.doesNotMatch(JSON.stringify(r.body), /in use|already (exists|registered|taken)/i);
+      assert.ok(!r.setCookie.some((c) => c.startsWith('vortex_token=')), 'no session is given');
       assert.equal(await User.countDocuments(), count);
     });
     test('validation: every bad input is a clear 400 and creates nothing', async () => {

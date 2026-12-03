@@ -221,7 +221,11 @@ describe('COD payments and refunds', { skip }, () => {
       await collect(o.id, o.total);
       const half = round(o.total * 0.6);
       const rs = await Promise.all([refund(o.id, half, 'First reason'), refund(o.id, half, 'Second reason')]);
-      assert.deepEqual(rs.map((r) => r.status).sort(), [201, 409]);
+      const statuses = rs.map((r) => r.status).sort();
+      // One succeeds. The loser is refused by whichever check it reaches first, depending on timing: 400 if it reads the order after
+      // the winner committed, 409 if it had already read it. Both are correct refusals; the rule under test is that only one is recorded.
+      assert.equal(statuses[0], 201, `one refund succeeds: ${statuses}`);
+      assert.ok([400, 409].includes(statuses[1]), `the other is refused: ${statuses}`);
       const d = await dbOrder(o.id);
       assert.equal(d.amountRefunded, half);
       assert.equal(d.paymentLedger.filter((e) => e.kind === 'refund').length, 1);
