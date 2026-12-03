@@ -4,10 +4,14 @@ import { useAuth } from '../context/AuthContext';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { lastOrder, orderService } from '../services/shop';
+import { emailNotice } from '../utils/emailNotice';
 import type { Order } from '../types';
+import type { EmailStatus } from '../utils/emailNotice';
 import OrderView from '../components/OrderView';
 import ErrorState from '../components/ErrorState';
 import { PageSpinner } from '../components/RouteGuards';
+
+const NOTICE_STYLE = { sent: 'bg-green-50 text-green-800', warning: 'border border-amber-300 bg-amber-50 text-amber-900', info: 'bg-neutral-100 text-neutral-700' };
 
 const STEPS = [
   ['We confirm your order', 'You will get a call or message on the phone number you gave us if we need anything.'],
@@ -18,14 +22,18 @@ const STEPS = [
 export default function OrderConfirmation() {
   useDocumentTitle('Order confirmed');
   const { orderNumber = '' } = useParams();
-  const nav = (useLocation().state ?? null) as { order?: Order; emailSent?: boolean } | null;
+  const nav = (useLocation().state ?? null) as { order?: Order; emailSent?: boolean; emailStatus?: EmailStatus; userId?: string | null } | null;
   const { user, loading: authLoading } = useAuth();
-  const known = nav?.order?.orderNumber === orderNumber ? { order: nav.order, emailSent: !!nav.emailSent } : lastOrder.read(orderNumber);
+  // The browser keeps this state in its history. It is tagged with the account that placed the order (null = guest), so pressing Back
+  // after another account signed in on the same tab shows nothing of the previous account's order. Untagged state is accepted as before.
+  const stateIsMine = nav?.userId === undefined || nav.userId === (user?.id ?? null);
+  const known = nav?.order?.orderNumber === orderNumber && stateIsMine ? { order: nav.order, emailSent: !!nav.emailSent, emailStatus: nav.emailStatus } : lastOrder.read(orderNumber);
 
   // After a page reload the browser still remembers the order; otherwise only the signed-in owner can load it
   const fetched = useAsync((s) => (known || !user ? Promise.resolve(null) : orderService.get(orderNumber, s)), [orderNumber, user?.id, !!known]);
   const order = known?.order ?? fetched.data;
   const trackHref = user ? `/orders/${orderNumber}` : `/track-order?order=${encodeURIComponent(orderNumber)}`;
+  const notice = emailNotice(known?.emailSent, order?.customer?.email, known?.emailStatus);
 
   if (!known && (authLoading || fetched.loading)) return <PageSpinner />;
   if (!order) {
@@ -44,11 +52,11 @@ export default function OrderConfirmation() {
         <div className="flex flex-col items-center text-center">
           <CheckCircle2 size={64} className="text-brand" />
           <p className="mt-4 font-display text-lg font-bold uppercase tracking-[0.25em] text-brand">Order placed</p>
-          <h1 className="text-5xl font-extrabold sm:text-6xl">Thank you, {order.customer.fullName.split(' ')[0]}!</h1>
+          <h1 className="text-5xl font-extrabold sm:text-6xl">Thank you{order.customer?.fullName ? `, ${order.customer.fullName.split(' ')[0]}` : ''}!</h1>
           <p className="mt-4 text-sm text-neutral-500">Your order number</p>
           <p className="font-display text-5xl font-extrabold tracking-wide" data-testid="order-number">{order.orderNumber}</p>
           <p className="mt-2 max-w-md text-sm text-neutral-600">Save this number. With the email you used at checkout, it lets you track your order any time.</p>
-          {known?.emailSent && <p className="mt-3 bg-green-50 px-4 py-2 text-sm font-semibold text-green-800">A confirmation email was sent to {order.customer.email}.</p>}
+          <p role="status" className={`mt-3 max-w-md px-4 py-2 text-sm font-semibold ${NOTICE_STYLE[notice.tone]}`}>{notice.text}</p>
         </div>
 
         <section className="my-10 bg-neutral-100 p-6" aria-labelledby="next">

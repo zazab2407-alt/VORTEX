@@ -2,13 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { User } from '../types';
 import { authService } from '../services/auth';
 import { setUnauthorizedHandler } from '../services/http';
+import { confirmedLogout } from '../utils/logout';
 
 interface AuthCtx {
   user: User | null;
   /** true only while we find out whether a login cookie exists (first page load). */
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (name: string, email: string, password: string) => Promise<User>;
+  /** Does not sign anyone in: the account must first be confirmed through the emailed link. */
+  register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Asks the server who is signed in and updates the page to match. Sends no logout request. */
   refreshSession: () => Promise<void>;
@@ -30,8 +32,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => { setUnauthorizedHandler(() => setUserState(null)); return () => setUnauthorizedHandler(null); }, []);
 
   const login = useCallback(async (e: string, p: string) => { const u = await authService.login(e, p); setUserState(u); return u; }, []);
-  const register = useCallback(async (n: string, e: string, p: string) => { const u = await authService.register(n, e, p); setUserState(u); return u; }, []);
-  const logout = useCallback(async () => { await authService.logout().catch(() => {}); setUserState(null); }, []);
+  const register = useCallback(async (n: string, e: string, p: string) => { await authService.register(n, e, p); }, []);
+  // Logout is CONFIRMED by the server before the page forgets the user (see utils/logout.ts): the session cookie can only be ended
+  // by the server, so on a 503 or a network failure the user is still signed in, nothing is cleared, and the real error is thrown
+  // for the caller to show. A 401 means the session was already gone, which counts as signed out.
+  const logout = useCallback(() => confirmedLogout({ serverLogout: () => authService.logout(), clearUser: () => setUserState(null) }), []);
   // Reads the session from the server, so the page always matches the cookie the server actually sent. A failed call keeps what we know.
   const refreshSession = useCallback(async () => { try { setUserState(await authService.me()); } catch { /* offline: keep the current state */ } }, []);
 

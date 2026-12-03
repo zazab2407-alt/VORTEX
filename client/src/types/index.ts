@@ -7,6 +7,7 @@ export interface Product {
   slug: string;
   name: string;
   description: string;
+  sizeGuide?: string;
   price: number;
   salePrice?: number;
   images: string[];
@@ -109,8 +110,16 @@ export interface AdminCustomerDetail { customer: AdminCustomer; orders: OrderSum
 
 export interface OrderItem { productId: string; name: string; slug?: string; image?: string; size: string; color: string; unitPrice: number; quantity: number; lineTotal: number }
 export interface OrderHistoryEntry { status: OrderStatus; at: string; note?: string; by?: string }
+/** Derived on the server from the payment ledger. `legacy_unverified` = marked paid automatically before verification. */
+export type PaymentState = 'unpaid' | 'collected' | 'partially_refunded' | 'refunded' | 'legacy_unverified';
+export interface PaymentEntry {
+  id: string; kind: 'collection' | 'refund'; amount: number; at: string;
+  // admin only
+  by?: string; byId?: string; reason?: string; legacyVerification?: boolean;
+}
 export interface Order {
   id: string; orderNumber: string; status: OrderStatus; paymentMethod: string; paymentStatus: string;
+  paymentState: PaymentState; amountCollected: number; amountRefunded: number; refundableAmount: number; paymentHistory: PaymentEntry[];
   customer: { fullName: string; email: string; phone: string };
   shippingAddress: { address: string; city: string; notes: string };
   items: OrderItem[]; subtotal: number; couponCode: string | null; discount: number; shippingCost: number; total: number;

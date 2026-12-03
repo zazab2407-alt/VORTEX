@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useShopConfig } from '../hooks/useShopConfig';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { formatPrice } from '../utils/format';
 import Img from './Img';
 import QuantitySelector from './QuantitySelector';
@@ -10,13 +11,8 @@ import QuantitySelector from './QuantitySelector';
 export default function CartDrawer() {
   const { isOpen, closeCart, items, subtotal, count, setQuantity, removeItem } = useCart();
   const threshold = useShopConfig().shipping.freeThreshold;
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeCart();
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
-  }, [isOpen, closeCart]);
+  const panel = useRef<HTMLElement>(null);
+  useDialogFocus(isOpen, panel, closeCart);
   if (!isOpen) return null;
 
   const remaining = Math.max(0, threshold - subtotal);
@@ -25,7 +21,7 @@ export default function CartDrawer() {
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Shopping cart">
       <div className="absolute inset-0 animate-fade-in bg-black/60" onClick={closeCart} />
-      <aside className="absolute inset-y-0 right-0 flex w-full max-w-md animate-slide-left flex-col bg-white shadow-2xl">
+      <aside ref={panel} className="absolute inset-y-0 right-0 flex w-full max-w-md animate-slide-left flex-col bg-white shadow-2xl">
         <header className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
           <h2 className="text-2xl font-extrabold">Your Cart ({count})</h2>
           <button onClick={closeCart} aria-label="Close cart"><X size={24} /></button>

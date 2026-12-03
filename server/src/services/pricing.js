@@ -1,6 +1,7 @@
 import { Coupon, Product } from '../models/index.js';
 import { config } from '../config/env.js';
 import { round2 } from '../utils/money.js';
+import { hiddenCategoryIds } from './visibility.js';
 
 export const shippingFor = (amountAfterDiscount) =>
   amountAfterDiscount <= 0 || amountAfterDiscount >= config.shipping.freeThreshold ? 0 : config.shipping.flatRate;
@@ -21,11 +22,12 @@ export async function buildQuote({ items, couponCode }) {
   const wanted = [...merged.values()];
   const products = await Product.find({ _id: { $in: [...new Set(wanted.map((w) => w.productId))] } }).lean();
   const byId = new Map(products.map((p) => [String(p._id), p]));
+  const hidden = new Set((await hiddenCategoryIds()).map(String)); // a hidden category takes its products off sale
 
   const lines = wanted.map((w) => {
     const p = byId.get(String(w.productId));
     const base = { productId: String(w.productId), size: w.size, color: w.color, quantity: w.quantity };
-    if (!p || !p.isActive) return { ...base, name: p?.name ?? 'Unavailable product', slug: p?.slug, image: p?.images?.[0], status: 'unavailable', available: 0, message: 'This product is no longer available' };
+    if (!p || !p.isActive || hidden.has(String(p.category))) return { ...base, name: p?.name ?? 'Unavailable product', slug: p?.slug, image: p?.images?.[0], status: 'unavailable', available: 0, message: 'This product is no longer available' };
 
     const variant = p.variants.find((v) => v.size === w.size && v.color === w.color);
     const unitPrice = p.salePrice ?? p.price;

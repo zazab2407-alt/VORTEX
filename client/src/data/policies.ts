@@ -68,7 +68,8 @@ export const FAQ_DOC: PolicyDoc = {
     {
       heading: 'Where are my cart and wishlist saved?',
       paragraphs: [
-        'Your cart, wishlist and applied discount code are stored in your browser on this device. They will not appear on another device.',
+        'Your cart and applied discount code are stored in your browser on this device. They will not appear on another device.',
+        'You need to sign in to save a wishlist. It is stored with your account, not just in your browser.',
       ],
     },
     {
@@ -96,6 +97,7 @@ export const PRIVACY_DOC: PolicyDoc = {
       paragraphs: [
         'Account details: your name, email address and password (stored only as a one-way hash), plus any phone number and address you add to your profile.',
         'Order details: your name, email, phone number, shipping address, the items you ordered and any order note you write.',
+        'Wishlist: if you are signed in, the products you save are stored with your account.',
         'Contact messages: the name, email, topic and message you send us. These are sent by email and are not stored in our database.',
       ],
     },
@@ -103,7 +105,7 @@ export const PRIVACY_DOC: PolicyDoc = {
       heading: 'Cookies and browser storage',
       paragraphs: [
         'Logging in uses a cookie named vortex_token. It is marked httpOnly, so page scripts cannot read it, and it is needed to keep you logged in.',
-        'Your cart, wishlist, applied discount code and the details of your most recent order are kept in your browser so the store works between page visits. You can clear them by clearing your browser storage.',
+        'Your cart, applied discount code and the details of your most recent order are kept in your browser so the store works between page visits. You can clear them by clearing your browser storage.',
       ],
     },
     {

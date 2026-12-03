@@ -8,6 +8,9 @@ const categorySchema = new mongoose.Schema(
     description: { type: String, trim: true, maxlength: 500 },
     image: { type: String, trim: true },
     isActive: { type: Boolean, default: true },
+    /** Bumped by every write that changes which products are visible through this category (hide, unhide, a product created or moved
+     *  into it). Two such writes conflict, so they cannot interleave. Checkouts never write this field. */
+    visibilityVersion: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
 );

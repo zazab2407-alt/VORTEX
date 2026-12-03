@@ -12,8 +12,8 @@ export const SORTS = {
 
 export const COLLECTIONS = ['new', 'best', 'sale'];
 export const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Matches the term at the start of any word ("hood" finds "Hoodie", but "tee" does not find "steel"). */
-export const wordStartRegex = (term) => new RegExp(`(^|[^a-z0-9])${escapeRegex(term)}`, 'i');
+/** Matches the term at the start of any word ("hood" finds "Hoodie", "tee" does not find "steel"). Unicode-aware: Arabic, Cyrillic, accented letters and digits of any script count as word characters. */
+export const wordStartRegex = (term) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegex(term)}`, 'iu');
 
 export function parsePaging(q = {}) {
   const page = Math.max(1, parseInt(q.page, 10) || 1);
@@ -25,10 +25,13 @@ export function pageMeta({ page, limit }, total) {
   return { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasNext: page * limit < total, hasPrev: page > 1 };
 }
 
-/** `extra` carries things that need a database lookup first: { categoryId, searchCategoryIds }. */
+/** `extra` carries things that need a database lookup first: { categoryId, searchCategoryIds, hiddenCategoryIds }. */
 export function buildFilter(q = {}, extra = {}) {
-  const and = extra.includeInactive ? [] : [{ isActive: true }];
+  const and = extra.includeInactive
+    ? [{ deletedAt: q.deleted === 'true' ? { $ne: null } : null }] // admin: live products by default, deleted ones with ?deleted=true
+    : [{ isActive: true, deletedAt: null }];
 
+  if (!extra.includeInactive && extra.hiddenCategoryIds?.length) and.push({ category: { $nin: extra.hiddenCategoryIds } });
   if (q.gender) and.push({ gender: q.gender === 'unisex' || q.exactGender ? q.gender : { $in: [q.gender, 'unisex'] } });
   if (extra.categoryId) and.push({ category: extra.categoryId });
   if (q.size) and.push({ sizes: q.size });

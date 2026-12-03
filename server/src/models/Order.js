@@ -5,6 +5,9 @@ import { round2 } from '../utils/money.js';
 export const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 export const PAYMENT_METHODS = ['cod', 'online'];
 export const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'];
+/** What the money actually is, derived from the ledger (never stored and never trusted from a client). */
+export const PAYMENT_STATES = ['unpaid', 'collected', 'partially_refunded', 'refunded', 'legacy_unverified'];
+export const LEDGER_KINDS = ['collection', 'refund'];
 
 /** The only forward path an order can take. Cancelling is handled separately (see the lists below). */
 export const ORDER_FLOW = { pending: 'confirmed', confirmed: 'processing', processing: 'shipped', shipped: 'delivered' };
@@ -28,6 +31,23 @@ const itemSchema = new mongoose.Schema(
     lineTotal: { type: Number, required: true, min: 0 },
   },
   { _id: false }
+);
+
+/**
+ * One append-only financial record. Entries are only ever pushed, never edited or removed: a mistake is corrected by a
+ * new (compensating) refund entry that says why. Stored inside the order so every change is one atomic update.
+ */
+const ledgerSchema = new mongoose.Schema(
+  {
+    kind: { type: String, enum: { values: LEDGER_KINDS, message: 'Invalid ledger entry' }, required: true },
+    amount: { type: Number, required: true, min: 0.01 },
+    at: { type: Date, required: true, default: Date.now },
+    by: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    reason: { type: String, trim: true, maxlength: 300 },
+    idempotencyKey: { type: String, required: true, maxlength: 64 },
+    legacyVerification: { type: Boolean, default: false },
+  },
+  { _id: true }
 );
 
 const orderSchema = new mongoose.Schema(
@@ -63,11 +83,17 @@ const orderSchema = new mongoose.Schema(
     /** Set once stock (and coupon use) was given back after a cancellation. A cancelled order without it needs attention. */
     stockRestoredAt: { type: Date },
     confirmationEmail: { type: String, enum: ['not_configured', 'sent', 'failed'] },
+    /** Cash actually collected (COD). Changed only by the payment service, with a conditional update. */
+    amountCollected: { type: Number, default: 0, min: 0 },
+    /** Total refunded so far. Never greater than amountCollected. */
+    amountRefunded: { type: Number, default: 0, min: 0 },
+    paymentLedger: { type: [ledgerSchema], default: [] },
   },
   { timestamps: true }
 );
 
 orderSchema.index({ createdAt: -1 });
+orderSchema.index({ user: 1, createdAt: -1 }); // customer order history, one page at a time
 
 /** Integrity guard: totals must add up exactly, whoever built the order. */
 orderSchema.pre('validate', function checkTotals(next) {
@@ -85,5 +111,18 @@ orderSchema.pre('save', function recordStatus(next) {
   if (this.isNew || this.isModified('status')) this.statusHistory.push({ status: this.status });
   next();
 });
+
+/**
+ * Payment state derived from the ledger. Orders that were marked paid by the old automatic delivery rule have no collection
+ * entry, so they are reported as `legacy_unverified` instead of being treated as collected.
+ */
+export function derivePaymentState(o) {
+  const hasCollection = (o.paymentLedger ?? []).some((e) => e.kind === 'collection');
+  if (!hasCollection) return o.paymentStatus === 'paid' ? 'legacy_unverified' : 'unpaid';
+  const collected = round2(o.amountCollected ?? 0);
+  const refunded = round2(o.amountRefunded ?? 0);
+  if (refunded <= 0) return 'collected';
+  return refunded >= collected ? 'refunded' : 'partially_refunded';
+}
 
 export default mongoose.model('Order', orderSchema);

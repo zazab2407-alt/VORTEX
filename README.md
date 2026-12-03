@@ -10,7 +10,7 @@ Payments are **Cash on Delivery only**. There are no online payments.
 
 | Part | Stack |
 |---|---|
-| Client (`client/`) | React 18, TypeScript, Vite 5, Tailwind CSS 3, react-router-dom 6, lucide-react |
+| Client (`client/`) | React 18, TypeScript, Vite 5, Tailwind CSS 3, react-router-dom 7.18.6, lucide-react |
 | Server (`server/`) | Node.js (ES modules), Express 4, MongoDB with Mongoose 8, express-validator, helmet, express-rate-limit, multer + sharp (uploads re-encoded to WebP), nodemailer, cloudinary (optional config) |
 | Auth | JWT in an httpOnly cookie `vortex_token`; passwords hashed with bcryptjs (12 rounds); `tokenVersion` invalidates old sessions after a password change |
 
@@ -18,10 +18,14 @@ Payments are **Cash on Delivery only**. There are no online payments.
 
 ```
 client/                 React storefront and admin (Vite)
+  src/App.tsx, src/main.tsx
   src/components  context  data  hooks  pages  pages/admin  services  types  utils
   scripts/check-images.mjs
+  tests/safeNext.test.mjs  client automated tests (npm test)
 server/                 Express API
+  src/index.js, src/app.js
   src/config  controllers  middleware  models  routes  seed  services  utils  validators
+  scripts/fetch-images.mjs (retired, do not run), scripts/sync-catalog-images.mjs
   tests/*.test.mjs      automated tests (plus helpers.mjs)
 PHASE7_HANDOFF.md       Phase 7 handoff report
 VORTEX_PROGRESS.md      project progress log
@@ -31,7 +35,7 @@ handoff/                CHANGELOG.md and handoff notes for the next session
 
 ## Requirements
 
-- Node.js (a version that supports ES modules and the lockfiles in the repository).
+- Node.js 20 or newer is the recommended version, taken from the project handoff (`handoff/VORTEX_NEW_CHAT_HANDOFF.md`, section 4). It is not an enforced project requirement: neither `package.json` declares an `engines` field, and there is no `.nvmrc`. The handoff records testing on Node.js v26.13.0.
 - MongoDB. A local standalone instance is enough for most work. Transaction tests need a **replica set** (see below).
 - Windows PowerShell commands are shown below. Other shells work with the equivalent commands.
 
@@ -117,7 +121,7 @@ It uses placeholder prices, descriptions, and Unsplash demo photos. The demo cou
 that `MONGO_URI` names, then recreates the demo catalogue. Customers, admins and orders are not deleted, but orders keep their own
 copy of product details.
 
-**Database guard:** the seed runs only when `MONGO_URI` names exactly the database `vortex_playground`.
+**Database guard:** `npm run seed` runs only when `MONGO_URI` names exactly the database `vortex_playground`. The reset function it calls (`seedCatalog` in `server/src/seed/seed.js`) also accepts a test database named `vortex_test_<name>`, where `<name>` is one or more letters, digits, `_` or `-`. The tests use that path with `MONGO_TEST_URI`. Any other name is refused, including `vortex`, and `vortex_test` on its own.
 
 - It checks the name before connecting and refuses if the name differs.
 - It checks the name again after connecting, before anything is deleted, and disconnects if the name differs.
@@ -141,7 +145,7 @@ and the guard checks that value. Close the window afterwards, or set the variabl
 
 Rules for seeding:
 
-- Use `vortex_playground` (or another name you have chosen for disposable data). The guard refuses every other name, including `vortex`.
+- Use `vortex_playground`. `npm run seed` refuses every other name, including `vortex` and `vortex_test_<name>`.
 - Always set `$env:MONGO_URI` first, so the guard checks the value you intend to use.
 
 #### Admin accounts
@@ -184,11 +188,24 @@ Client checks:
 cd client
 npx tsc -b
 npm run build
-npm run check:images             # needs internet; checks every Unsplash photo ID (see below)
+npm test                         # client suite (Node's built-in test runner, no browser)
+npm run check:images             # works offline; checks that every local image exists (see below)
 ```
 
-`npm run check:images` sends a request for each unique Unsplash photo ID found in `client/src/data/images.ts` and
-`server/src/seed/catalog.js`. It reports `OK` or `BROKEN` for each ID and which file uses it. It exits with a non-zero code if any ID is broken or Unsplash cannot be reached.
+Some fixes need a real database to be tested. `server/tests/fixes.integration.test.mjs` covers hidden categories, order history
+pages, stock edit conflicts, password reset and logout. It runs only against an **empty** database named `vortex_playground`
+(it refuses anything else and drops the entire database at the end, including its collections and indexes):
+
+```powershell
+cd server
+$env:PLAYGROUND_TEST_URI = 'mongodb://127.0.0.1:27017/vortex_playground'
+node --test tests/fixes.integration.test.mjs
+Remove-Item Env:PLAYGROUND_TEST_URI
+```
+
+`npm run check:images` collects the `/images/...` paths written in `client/src`, `client/index.html` and `server/src`, plus the
+ones built by code (gallery, category and demo product photos), and checks that each file exists in `client/public` with the
+same upper and lower case. External URLs and admin uploads are not checked. It exits with a non-zero code if a file is missing.
 
 Test results must be read from the actual output on your machine. `VORTEX_PROGRESS.md` records what has and has not been run.
 
@@ -203,9 +220,11 @@ or browser-tested (see `VORTEX_PROGRESS.md` section 29).
 - Phase 7 has not been fully verified. Frontend TypeScript and production build results after the Phase 7 edits are not recorded.
 - The admin Coupons and Customers screens have not been compiled or browser-tested.
 - Policy pages (FAQ, Contact, Privacy, Returns) contain **placeholders** that the business must replace. They are not legal advice.
-- Product images are Unsplash demo images, not product photographs. Several products currently share photos. An image sourcing plan is awaiting owner approval and no images have been changed; see `VORTEX_PROGRESS.md` section 32.
+- Product images are demo photos, not photographs of real products. Sources and licences are in `handoff/IMAGE_LICENSES.md`. Many are CC BY and need a visible credit, which the website does not show yet: add credits or replace the photos before launch.
 - Demo catalogue prices, descriptions and sale prices are placeholders.
-- Password reset by email is not implemented.
+- Password reset by email needs SMTP settings; without them the page says it is unavailable. The link in the email uses the first address in `CLIENT_URL`.
+- A sitemap is generated at build time only when `VITE_SITE_URL` is set, and it lists the fixed pages, not individual products.
+- Registration no longer says that an email is taken, but success and failure still differ; hiding that completely needs email verification.
 - Product reviews are not submitted by customers; no reviews are seeded.
 - Only Cash on Delivery is supported.
 - Dependency advisories were reviewed read-only and have not been resolved. Do not run `npm audit fix --force`; upgrades must be planned.

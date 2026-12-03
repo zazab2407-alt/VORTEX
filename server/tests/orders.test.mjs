@@ -109,9 +109,10 @@ describe('Customer orders, cancellation and tracking', { skip }, () => {
       const text = JSON.stringify((await lookup(guestOrder.orderNumber, 'gina.guest@example.com')).body);
       for (const secret of ['idempotencyKey', 'userId', 'confirmationEmail', 'stockRestoredAt', '"by"']) assert.ok(!text.includes(secret), secret);
     });
-    test('a logged-in customer\'s order can also be tracked with number + email', async () => {
+    test('a logged-in customer\'s order is NOT trackable by number + email: a registered customer signs in (Phase 2)', async () => {
       const o = await place('apex-performance-tee', 'L', 'White', 1, { cookie: t.bobCookie, over: { customer: { fullName: 'Bob Brown', email: 'bob@x.test', phone: '0100 000 0000' } } });
-      assert.equal((await lookup(o.orderNumber, 'bob@x.test')).status, 200);
+      assert.equal((await lookup(o.orderNumber, 'bob@x.test')).status, 404);
+      assert.equal((await call('GET', `/orders/${o.orderNumber}`, { cookie: t.bobCookie })).status, 200, 'the account route still works');
     });
     test('a guest can cancel through the same lookup while the order is still eligible, and stock is restored', async () => {
       await setStock('surge-training-shorts', 'M', 'Grey', 10);

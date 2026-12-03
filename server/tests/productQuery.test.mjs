@@ -25,7 +25,7 @@ describe('sorting', () => {
 });
 
 describe('buildFilter', () => {
-  test('always restricts to active products', () => assert.deepEqual(buildFilter({}), { isActive: true }));
+  test('always restricts to active, undeleted products', () => assert.deepEqual(buildFilter({}), { isActive: true, deletedAt: null }));
   test('gender includes unisex unless exactGender', () => {
     assert.deepEqual(buildFilter({ gender: 'men' }).$and[1], { gender: { $in: ['men', 'unisex'] } });
     assert.deepEqual(buildFilter({ gender: 'men', exactGender: true }).$and[1], { gender: 'men' });

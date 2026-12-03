@@ -41,7 +41,8 @@ describe('Products & categories API', { skip }, () => {
       const r = await get('/products?limit=1&q=flux');
       const p = r.body.data[0];
       assert.equal(r.status, 200); assert.equal(r.body.success, true);
-      for (const k of ['id', 'slug', 'name', 'description', 'price', 'images', 'category', 'gender', 'sizes', 'colors', 'stock', 'rating', 'reviewCount', 'sold', 'isNew', 'isBestSeller', 'createdAt']) assert.ok(k in p, `missing ${k}`);
+      for (const k of ['id', 'slug', 'name', 'description', 'price', 'images', 'category', 'gender', 'sizes', 'colors', 'stock', 'rating', 'reviewCount', 'isNew', 'isBestSeller', 'createdAt']) assert.ok(k in p, `missing ${k}`);
+      assert.equal('sold' in p, false, 'the public shape must not reveal sales volume'); assert.ok(Object.values(p.stock).every((n) => n <= 10), 'public stock is capped');
       assert.equal(p.category, 'Bottoms'); assert.match(p.id, /^[a-f0-9]{24}$/);
       assert.ok(Object.keys(p.stock).every((k) => k.includes('|')), 'stock keyed by "size|colour"');
       assert.equal(Object.keys(p.stock).length, p.sizes.length * p.colors.length, 'every size/colour has a stock row');
@@ -64,7 +65,11 @@ describe('Products & categories API', { skip }, () => {
       assert.equal(asc[0], 14); assert.equal(desc[0], 119);
     });
     test('best-selling and newest sorts', async () => {
-      const best = (await get('/products?limit=50&sort=best')).body.data.map((p) => p.sold);
+      // `sold` is private (admin only), so check the order against the admin list, which still reports it.
+      const order = (await get('/products?limit=50&sort=best')).body.data.map((p) => p.id);
+      const soldById = new Map((await api('GET', '/admin/products?limit=50')).body.data.map((p) => [p.id, p.sold]));
+      const best = order.map((id) => soldById.get(id));
+      assert.ok(best.length > 1 && best.every((n) => Number.isInteger(n)), 'the admin list reports sold');
       assert.deepEqual(best, [...best].sort((a, b) => b - a));
       const newest = (await get('/products?limit=50&sort=newest')).body.data.map((p) => +new Date(p.createdAt));
       assert.deepEqual(newest, [...newest].sort((a, b) => b - a));
@@ -227,7 +232,7 @@ describe('Products & categories API', { skip }, () => {
       const cases = [
         [{ ...valid(), salePrice: 40 }, /lower than the regular price/], [{ ...valid(), price: -5 }, /Price must be/], [{ ...valid(), name: 'x' }, /Name must be/],
         [{ ...valid(), category: undefined }, /required/], [{ ...valid(), category: '64b7f0f0f0f0f0f0f0f0f0f0' }, /category does not exist/],
-        [{ ...valid(), gender: 'kids' }, /Gender must be/], [{ ...valid(), images: [] }, /1 to 10 images/], [{ ...valid(), images: ['javascript:alert(1)'] }, /http\(s\) URL/],
+        [{ ...valid(), gender: 'kids' }, /Gender must be/], [{ ...valid(), images: [] }, /1 to 10 images/], [{ ...valid(), images: ['javascript:alert(1)'] }, /https:\/\/ URL/],
         [{ ...valid(), colors: [{ name: 'Black', hex: 'black' }] }, /Colour hex/], [{ ...valid(), sizes: ['S', 'S'] }, /duplicates/],
         [{ ...valid(), variants: [{ size: 'XXL', color: 'Black', stock: 1 }] }, /not one of the product sizes/], [{ ...valid(), variants: [{ size: 'S', color: 'Black', stock: -1 }] }, /Stock must be/],
         [{ ...valid(), variants: [{ size: 'S', color: 'Black', stock: 1.5 }] }, /Stock must be/],
@@ -251,22 +256,34 @@ describe('Products & categories API', { skip }, () => {
       await api('PATCH', '/products/' + created.id, { isFeatured: false });
     });
     test('stock: set an existing variant, add a new combination, reject unknown ones', async () => {
-      let r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Red', stock: 12 });
+      let r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Red', stock: 12, expectedStock: 0 });
       assert.equal(r.status, 200); assert.equal(r.body.data.stock['M|Red'], 12); assert.equal(r.body.data.stock['S|Black'], 0);
-      r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Red', stock: 0 }); assert.equal(r.body.data.stock['M|Red'], 0);
-      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'XXL', color: 'Red', stock: 1 })).status, 400);
-      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Pink', stock: 1 })).status, 400);
-      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Red', stock: -3 })).status, 400);
-      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Red', stock: 2.5 })).status, 400);
-      assert.equal((await api('PATCH', '/products/64b7f0f0f0f0f0f0f0f0f0f0/stock', { size: 'S', color: 'Red', stock: 1 })).status, 404);
+      r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Red', stock: 0, expectedStock: 12 }); assert.equal(r.body.data.stock['M|Red'], 0);
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'XXL', color: 'Red', stock: 1, expectedStock: 0 })).status, 400);
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Pink', stock: 1, expectedStock: 0 })).status, 400);
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Red', stock: -3, expectedStock: 0 })).status, 400);
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Red', stock: 2.5, expectedStock: 0 })).status, 400);
+      assert.equal((await api('PATCH', '/products/64b7f0f0f0f0f0f0f0f0f0f0/stock', { size: 'S', color: 'Red', stock: 1, expectedStock: 0 })).status, 404);
     });
     test('stock edits do not disturb a concurrent order reservation', async () => {
-      await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Black', stock: 10 });
+      await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Black', stock: 10, expectedStock: 0 });
       await Product.reserveStock(created.id, 'S', 'Black', 4);
-      await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 5 }); // different variant
+      await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 5, expectedStock: 0 }); // different variant
       const p = (await get('/products/' + created.id)).body.data; assert.equal(p.stock['S|Black'], 6); assert.equal(p.stock['M|Black'], 5);
     });
-    test('changing sizes/colours keeps stock for combinations that remain', async () => {
+    test('stale stock edits are refused: nothing changes, and the current value is reported', async () => {
+      const current = (await get('/products/' + created.id)).body.data.stock['M|Black'];
+      const r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 9, expectedStock: current + 100 });
+      assert.equal(r.status, 409);
+      assert.equal((await get('/products/' + created.id)).body.data.stock['M|Black'], current);
+    });
+    test('changing sizes/colours keeps stock for combinations that remain, and never silently drops a size that still has stock', async () => {
+      const refused = await api('PATCH', '/products/' + created.id, { sizes: ['S', 'L'] }); // M|Black still holds 5
+      assert.equal(refused.status, 409); assert.match(refused.body.message, /still has stock/i);
+      assert.deepEqual(refused.body.errors.map((e) => [e.size, e.color, e.current]), [['M', 'Black', 5]]);
+      assert.equal((await get('/products/' + created.id)).body.data.stock['M|Black'], 5, 'nothing was changed');
+      // the explicit resolution: set that stock to 0 first, then the size can go
+      assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 0, expectedStock: 5 })).status, 200);
       const r = await api('PATCH', '/products/' + created.id, { sizes: ['S', 'L'] });
       assert.equal(r.status, 200); assert.equal(r.body.data.stock['S|Black'], 6); assert.equal(r.body.data.stock['L|Black'], 0); assert.ok(!('M|Black' in r.body.data.stock));
     });

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
+import { readStored } from '../utils/storageShape';
 
-export function useLocalStorage<T>(key: string, initial: T) {
+/** `sanitize` checks a value that parsed but may have the wrong shape (see utils/storageShape.ts); without it the saved value is trusted as before. */
+export function useLocalStorage<T>(key: string, initial: T, sanitize?: (value: unknown) => T) {
   const [value, setValue] = useState<T>(() => {
     try {
-      const raw = localStorage.getItem(key);
-      return raw ? (JSON.parse(raw) as T) : initial;
+      return readStored(localStorage, key, initial, sanitize);
     } catch {
-      return initial;
+      return initial; // localStorage itself is unavailable
     }
   });
   useEffect(() => {

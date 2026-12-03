@@ -1,4 +1,6 @@
 import { body } from 'express-validator';
+import { isPlainEmail } from '../config/settings.js';
+import { PHONE_MESSAGE, isValidPhone } from './phone.js';
 
 // bcrypt only uses the first 72 BYTES of a password, so longer ones are refused rather than silently truncated
 const passwordRules = (field, label = 'Password') =>
@@ -8,7 +10,9 @@ const passwordRules = (field, label = 'Password') =>
 
 export const registerBody = [
   body('name').isString().withMessage('Name is required').bail().trim().isLength({ min: 2, max: 80 }).withMessage('Name must be 2 to 80 characters'),
-  body('email').isString().withMessage('Email is required').bail().trim().isEmail().withMessage('Please enter a valid email address').isLength({ max: 254 }).withMessage('Email is too long'),
+  body('email').isString().withMessage('Email is required').bail().trim().isEmail().withMessage('Please enter a valid email address').isLength({ max: 254 }).withMessage('Email is too long')
+    // The mailer refuses addresses with quotes, commas, brackets etc. Refusing them HERE (a rule about the text only) keeps "cannot be emailed" from ever depending on an account
+    .bail().custom(isPlainEmail).withMessage('Please enter a valid email address'),
   passwordRules('password'),
 ];
 
@@ -19,9 +23,24 @@ export const loginBody = [
 
 export const profileBody = [
   body('name').optional().isString().trim().isLength({ min: 2, max: 80 }).withMessage('Name must be 2 to 80 characters'),
-  body('phone').optional({ values: 'falsy' }).isString().trim().matches(/^[0-9+()\-\s.]{6,30}$/).withMessage('Please enter a valid phone number'),
+  body('phone').optional({ values: 'falsy' }).isString().trim().custom(isValidPhone).withMessage(PHONE_MESSAGE),
   body('address').optional({ values: 'falsy' }).isString().trim().isLength({ max: 300 }).withMessage('Address is too long (max 300 characters)'),
   body('city').optional({ values: 'falsy' }).isString().trim().isLength({ max: 80 }).withMessage('City is too long (max 80 characters)'),
+];
+
+export const forgotPasswordBody = [
+  body('email').isString().withMessage('Email is required').bail().trim().isEmail().withMessage('Please enter a valid email address').isLength({ max: 254 }).withMessage('Email is too long'),
+];
+
+export const resendVerificationBody = forgotPasswordBody;
+
+export const verifyEmailBody = [
+  body('token').isString().withMessage('This verification link is not valid').bail().isLength({ min: 20, max: 200 }).withMessage('This verification link is not valid'),
+];
+
+export const resetPasswordBody = [
+  body('token').isString().withMessage('This reset link is not valid').bail().isLength({ min: 20, max: 200 }).withMessage('This reset link is not valid'),
+  passwordRules('password'),
 ];
 
 export const passwordBody = [

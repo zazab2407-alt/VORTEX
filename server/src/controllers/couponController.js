@@ -1,13 +1,13 @@
 import { Coupon, Order } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { escapeRegex } from '../utils/productQuery.js';
+import { escapeRegex, pageMeta } from '../utils/productQuery.js';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 /** A date picked in the admin form means "valid through the end of that day". Blank clears the expiry. */
 const parseExpiry = (v) => (!v ? null : DATE_ONLY.test(v) ? new Date(`${v}T23:59:59.999Z`) : new Date(v));
 
-const stateOf = (c, now = new Date()) => {
+export const stateOf = (c, now = new Date()) => {
   if (!c.isActive) return 'inactive';
   if (c.expiresAt && c.expiresAt < now) return 'expired';
   if (c.usageLimit != null && c.usedCount >= c.usageLimit) return 'exhausted';
@@ -30,14 +30,39 @@ export function serializeCoupon(doc, orderCount = 0) {
 const orderCountFor = async (code) => Order.countDocuments({ couponCode: code });
 const find = async (id) => { const c = await Coupon.findById(id); if (!c) throw ApiError.notFound('Coupon not found'); return c; };
 
+const COUPON_PAGE_MAX = 500;
+const notExpired = (now) => ({ $or: [{ expiresAt: null }, { expiresAt: { $gte: now } }] });
+
+/** The same rules as stateOf() above, written as a database filter so that status filtering covers every coupon, not a window.
+ *  Order of precedence matches stateOf: inactive, then expired, then exhausted, then active. */
+export function stateFilter(state, now = new Date()) {
+  const hasUsesLeft = { $or: [{ usageLimit: null }, { $expr: { $lt: ['$usedCount', '$usageLimit'] } }] };
+  const exhausted = { usageLimit: { $ne: null }, $expr: { $gte: ['$usedCount', '$usageLimit'] } };
+  switch (state) {
+    case 'inactive': return { isActive: false };
+    case 'expired': return { isActive: true, expiresAt: { $lt: now } };
+    case 'exhausted': return { isActive: true, $and: [notExpired(now), exhausted] };
+    case 'active': return { isActive: true, $and: [notExpired(now), hasUsesLeft] };
+    default: return {};
+  }
+}
+
 export const listCoupons = asyncHandler(async (req, res) => {
   const { q, status } = req.query;
-  const filter = q ? { code: new RegExp(escapeRegex(String(q).trim()), 'i') } : {};
-  const coupons = await Coupon.find(filter).sort({ createdAt: -1, _id: -1 }).limit(500).lean();
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(COUPON_PAGE_MAX, Math.max(1, parseInt(req.query.limit, 10) || COUPON_PAGE_MAX));
+  const clauses = [];
+  if (q) clauses.push({ code: new RegExp(escapeRegex(String(q).trim()), 'i') });
+  if (status) clauses.push(stateFilter(status));
+  const filter = clauses.length ? { $and: clauses } : {};
+  const [coupons, total] = await Promise.all([
+    Coupon.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Coupon.countDocuments(filter),
+  ]);
   const counts = await Order.aggregate([{ $match: { couponCode: { $in: coupons.map((c) => c.code) } } }, { $group: { _id: '$couponCode', n: { $sum: 1 } } }]);
   const byCode = new Map(counts.map((r) => [r._id, r.n]));
-  const rows = coupons.map((c) => serializeCoupon(c, byCode.get(c.code) ?? 0)).filter((c) => !status || c.state === status);
-  res.json({ success: true, data: rows });
+  const rows = coupons.map((c) => serializeCoupon(c, byCode.get(c.code) ?? 0));
+  res.json({ success: true, data: rows, meta: pageMeta({ page, limit }, total) });
 });
 
 export const getCoupon = asyncHandler(async (req, res) => {

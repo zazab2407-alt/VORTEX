@@ -2,7 +2,9 @@ import { Order } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { serializeOrder, serializeOrderSummary } from '../utils/serializers.js';
-import { cancelOrder, createOrder, notifyOrderCreated } from '../services/orderService.js';
+import { pageMeta, parsePaging } from '../utils/productQuery.js';
+import { cancelOrder, createOrder, queueOrderNotification } from '../services/orderService.js';
+import { isEmailConfigured } from '../services/mailer.js';
 
 const NOT_FOUND = 'We could not find an order matching those details';
 
@@ -17,13 +19,30 @@ export const create = asyncHandler(async (req, res) => {
     idempotencyKey,
   };
   const { order, duplicate } = await createOrder(input, req.user);
-  const emailSent = duplicate ? false : await notifyOrderCreated(order); // true only if the mail server accepted the message
-  res.status(duplicate ? 200 : 201).json({ success: true, data: { order: serializeOrder(order), emailSent, duplicate } });
+  // The confirmation email is sent in the background: the order exists, so mail trouble must never delay or fail this response.
+  //   emailStatus: 'queued' (being sent now) | 'sent' | 'failed' | 'not_configured' (the last three are what was recorded).
+  // `emailSent` is kept for older clients and is true only when delivery is KNOWN to have succeeded (a repeated request).
+  // A repeated request never sends again: it reports what was recorded.
+  let emailStatus;
+  if (duplicate) emailStatus = order.confirmationEmail ?? 'queued';
+  else {
+    emailStatus = isEmailConfigured() ? 'queued' : 'not_configured';
+    queueOrderNotification(order);
+  }
+  res.status(duplicate ? 200 : 201).json({ success: true, data: { order: serializeOrder(order), emailSent: emailStatus === 'sent', emailStatus, duplicate } });
 });
 
+export const ORDERS_PER_PAGE = 10;
+
+/** The caller's own orders, newest first, one page at a time. A page past the end answers with the last page. */
 export const mine = asyncHandler(async (req, res) => {
-  const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(50).lean();
-  res.json({ success: true, data: orders.map(serializeOrderSummary) });
+  const owned = { user: req.user._id }; // never anything from the request
+  const asked = parsePaging({ page: req.query.page, limit: req.query.limit ?? ORDERS_PER_PAGE });
+  const total = await Order.countDocuments(owned);
+  const page = Math.min(asked.page, Math.max(1, Math.ceil(total / asked.limit)));
+  const paging = { page, limit: asked.limit, skip: (page - 1) * asked.limit };
+  const orders = await Order.find(owned).sort({ createdAt: -1, _id: -1 }).skip(paging.skip).limit(paging.limit).lean();
+  res.json({ success: true, data: orders.map(serializeOrderSummary), meta: pageMeta(paging, total) });
 });
 
 const findOwn = async (req) => {
@@ -39,9 +58,10 @@ export const cancelMine = asyncHandler(async (req, res) => {
   res.json({ success: true, data: serializeOrder(await cancelOrder(order._id, { by: req.user._id })) });
 });
 
-/** Guest tracking: the order number AND the email used at checkout must both match. Failures are all the same generic 404. */
+/** Guest tracking: the order number AND the email used at checkout must both match, and only genuine guest orders (no account) qualify.
+ *  Registered customers' orders need sign-in on the account routes; knowing their number and email is never enough. Failures are all the same generic 404. */
 const findByLookup = async ({ orderNumber, email }) => {
-  const order = await Order.findOne({ orderNumber, 'customer.email': email.trim().toLowerCase() });
+  const order = await Order.findOne({ orderNumber, user: null, 'customer.email': email.trim().toLowerCase() });
   if (!order) throw ApiError.notFound(NOT_FOUND);
   return order;
 };

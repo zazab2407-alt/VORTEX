@@ -1,9 +1,9 @@
 import { body, param, query } from 'express-validator';
 import { ORDER_STATUSES } from '../models/Order.js';
 import { OBJECT_ID } from '../utils/objectId.js';
+import { PHONE_MESSAGE, isValidPhone } from './phone.js';
 
 const ORDER_NUMBER = /^VTX-\d{6}-[A-Z2-9]{8}$/;
-const PHONE = /^[0-9+()\-\s.]{6,30}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const itemRules = [
@@ -21,8 +21,7 @@ export const createOrderBody = [
   ...itemRules,
   body('customer.fullName').isString().withMessage('Full name is required').bail().trim().isLength({ min: 2, max: 100 }).withMessage('Full name must be 2 to 100 characters'),
   body('customer.email').isString().withMessage('Email is required').bail().trim().isEmail().withMessage('Please enter a valid email address').isLength({ max: 254 }).withMessage('Email is too long'),
-  body('customer.phone').isString().withMessage('Phone number is required').bail().trim().matches(PHONE).withMessage('Please enter a valid phone number')
-    .bail().custom((v) => (v.match(/\d/g) ?? []).length >= 6).withMessage('Please enter a valid phone number'),
+  body('customer.phone').isString().withMessage('Phone number is required').bail().trim().custom(isValidPhone).withMessage(PHONE_MESSAGE),
   body('shippingAddress.city').isString().withMessage('City is required').bail().trim().isLength({ min: 2, max: 80 }).withMessage('City must be 2 to 80 characters'),
   body('shippingAddress.address').isString().withMessage('Shipping address is required').bail().trim().isLength({ min: 5, max: 300 }).withMessage('Please enter your full shipping address (5 to 300 characters)'),
   body('shippingAddress.notes').optional({ values: 'falsy' }).isString().trim().isLength({ max: 500 }).withMessage('Notes are too long (max 500 characters)'),
@@ -48,4 +47,19 @@ export const adminOrderQuery = [
 export const statusBody = [
   body('status').isIn(ORDER_STATUSES).withMessage(`status must be one of: ${ORDER_STATUSES.join(', ')}`),
   body('note').optional({ values: 'falsy' }).isString().trim().isLength({ max: 300 }).withMessage('Note is too long (max 300 characters)'),
+];
+
+/** Money must be a JSON number with at most 2 decimals, positive, and within a sane range. Strings are refused. */
+const money = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1000000 && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
+const KEY = /^[A-Za-z0-9_-]{16,64}$/;
+
+export const collectBody = [
+  body('amount').custom(money).withMessage('Amount must be a positive number with at most 2 decimals'),
+  body('idempotencyKey').isString().matches(KEY).withMessage('Invalid submission key'),
+];
+
+export const refundBody = [
+  body('amount').custom(money).withMessage('Refund amount must be a positive number with at most 2 decimals'),
+  body('reason').isString().withMessage('A refund reason is required').bail().trim().isLength({ min: 3, max: 300 }).withMessage('The refund reason must be 3 to 300 characters'),
+  body('idempotencyKey').isString().matches(KEY).withMessage('Invalid submission key'),
 ];

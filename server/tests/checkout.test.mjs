@@ -205,21 +205,66 @@ describe('Cart quote, checkout and stock', { skip }, () => {
     });
   });
 
-  describe('confirmation email honesty', () => {
-    test('SMTP not configured: order succeeds, emailSent is false and recorded as not_configured', async () => {
-      const r = await post(t.orderBody([await t.line(...FLUX)])); assert.equal(r.body.data.emailSent, false);
+  describe('confirmation email: sent in the background, recorded honestly', () => {
+    let settle;
+    before(async () => {
+      ({ settleNotifications: settle } = await import('../src/services/orderService.js'));
+      await setStock(...FLUX, 50); // these tests place several orders of this variant; keep later tests independent of how many
+    });
+    test('SMTP not configured: order succeeds, nothing is claimed as sent, recorded as not_configured', async () => {
+      const r = await post(t.orderBody([await t.line(...FLUX)]));
+      assert.deepEqual([r.status, r.body.data.emailSent, r.body.data.emailStatus], [201, false, 'not_configured']);
+      await settle();
       assert.equal((await models.Order.findById(r.body.data.order.id)).confirmationEmail, 'not_configured');
     });
-    test('SMTP configured: emailSent is true only when the server accepted it; failures do not fail the order', async () => {
+    test('SMTP configured: the response is "queued" and the recorded result becomes sent', async () => {
       const { setTransportForTests } = await import('../src/services/mailer.js');
       const sent = []; setTransportForTests({ sendMail: async (m) => { sent.push(m); } });
-      let r = await post(t.orderBody([await t.line(...FLUX)])); assert.equal(r.body.data.emailSent, true); assert.equal(sent[0].to, 'guest@example.com');
-      assert.equal((await models.Order.findById(r.body.data.order.id)).confirmationEmail, 'sent');
-      const orig = console.error; console.error = () => {};
+      try {
+        const r = await post(t.orderBody([await t.line(...FLUX)]));
+        assert.deepEqual([r.status, r.body.data.emailStatus, r.body.data.emailSent], [201, 'queued', false], 'delivery is not known yet when the order is answered');
+        await settle();
+        assert.equal(sent.length, 1); assert.equal(sent[0].to, 'guest@example.com');
+        assert.equal((await models.Order.findById(r.body.data.order.id)).confirmationEmail, 'sent');
+      } finally { setTransportForTests(null); }
+    });
+    test('a mail server that throws never fails the order, and the failure is recorded', async () => {
+      const { setTransportForTests } = await import('../src/services/mailer.js');
       setTransportForTests({ sendMail: async () => { throw new Error('boom'); } });
-      r = await post(t.orderBody([await t.line(...FLUX)])); console.error = orig;
-      assert.equal(r.status, 201); assert.equal(r.body.data.emailSent, false); assert.equal((await models.Order.findById(r.body.data.order.id)).confirmationEmail, 'failed');
-      setTransportForTests(null);
+      const orig = console.error; console.error = () => {};
+      try {
+        const r = await post(t.orderBody([await t.line(...FLUX)]));
+        assert.equal(r.status, 201); assert.equal(r.body.data.emailSent, false);
+        await settle();
+        assert.equal((await models.Order.findById(r.body.data.order.id)).confirmationEmail, 'failed');
+      } finally { console.error = orig; setTransportForTests(null); }
+    });
+    test('a SLOW mail server does not delay the checkout response', async () => {
+      const { setTransportForTests } = await import('../src/services/mailer.js');
+      let release; const gate = new Promise((res) => { release = res; });
+      const sent = []; setTransportForTests({ sendMail: async (m) => { await gate; sent.push(m); } });
+      try {
+        const started = Date.now();
+        const r = await post(t.orderBody([await t.line(...FLUX)]));
+        assert.equal(r.status, 201); assert.equal(r.body.data.emailStatus, 'queued');
+        assert.ok(Date.now() - started < 3000, 'the response arrived while the mail server was still "busy"');
+        assert.equal(sent.length, 0, 'the mail has not been delivered yet');
+        release(); await settle();
+        assert.equal(sent.length, 1); assert.equal((await models.Order.findById(r.body.data.order.id)).confirmationEmail, 'sent');
+      } finally { release(); setTransportForTests(null); }
+    });
+    test('a failure while recording the email result is swallowed (no unhandled rejection, order untouched)', async () => {
+      const { setTransportForTests } = await import('../src/services/mailer.js');
+      setTransportForTests({ sendMail: async () => { /* accepted */ } });
+      const unhandled = []; const onRej = (e) => unhandled.push(e); process.on('unhandledRejection', onRej);
+      const realUpdate = models.Order.updateOne; const orig = console.error; console.error = () => {};
+      models.Order.updateOne = async (...a) => { if (a[1]?.confirmationEmail) throw new Error('db down'); return realUpdate.apply(models.Order, a); };
+      try {
+        const r = await post(t.orderBody([await t.line(...FLUX)]));
+        assert.equal(r.status, 201);
+        await settle(); await new Promise((res) => { setImmediate(res); });
+        assert.deepEqual(unhandled, []); assert.equal(await models.Order.countDocuments({ _id: r.body.data.order.id }), 1);
+      } finally { models.Order.updateOne = realUpdate; console.error = orig; process.off('unhandledRejection', onRej); setTransportForTests(null); }
     });
   });
 

@@ -1,16 +1,19 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LogOut, Package } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { LogOut, Package } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useAsync } from '../hooks/useAsync';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useLogout } from '../hooks/useLogout';
 import { authService } from '../services/auth';
 import { ApiClientError } from '../services/http';
 import { formatPrice } from '../utils/format';
 import Field from '../components/Field';
 import ErrorState from '../components/ErrorState';
+import Pagination from '../components/Pagination';
 import StatusBadge from '../components/StatusBadge';
+import { tabsForRole } from '../utils/shopperAccess';
 
 type Tab = 'profile' | 'orders' | 'password';
 const TABS: { id: Tab; label: string }[] = [{ id: 'profile', label: 'Profile' }, { id: 'orders', label: 'My orders' }, { id: 'password', label: 'Password' }];
@@ -44,10 +47,11 @@ function ProfileTab() {
 }
 
 function OrdersTab() {
-  const { data, loading, error, reload } = useAsync((s) => authService.myOrders(s), []);
+  const [page, setPage] = useState(1);
+  const { data, loading, error, reload } = useAsync((s) => authService.myOrders(page, s), [page]);
   if (error) return <ErrorState error={error} onRetry={reload} compact title="We could not load your orders" />;
   if (loading) return <div className="space-y-3">{[0, 1].map((i) => <div key={i} className="h-24 animate-pulse bg-neutral-100" />)}</div>;
-  if (!data?.length) {
+  if (!data?.items.length) {
     return (
       <div className="flex flex-col items-center py-12 text-center">
         <Package size={56} className="text-neutral-300" />
@@ -58,8 +62,9 @@ function OrdersTab() {
     );
   }
   return (
+    <>
     <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
-      {data.map((o) => (
+      {data.items.map((o) => (
         <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div>
             <Link to={`/orders/${o.orderNumber}`} className="font-semibold hover:text-brand">{o.orderNumber}</Link>
@@ -70,6 +75,8 @@ function OrdersTab() {
         </li>
       ))}
     </ul>
+    <Pagination meta={data.meta} onChange={setPage} />
+    </>
   );
 }
 
@@ -110,9 +117,8 @@ function PasswordTab() {
 
 export default function Account() {
   useDocumentTitle('My account');
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const { toast } = useToast();
+  const { user } = useAuth();
+  const { signOut, signingOut } = useLogout('/');
   const [tab, setTab] = useState<Tab>('profile');
   if (!user) return null;
 
@@ -124,12 +130,11 @@ export default function Account() {
           <h1 className="text-5xl font-extrabold sm:text-6xl">Hi, {user.name.split(' ')[0]}</h1>
         </div>
         <div className="flex flex-wrap gap-3">
-          {user.role === 'admin' && <Link to="/admin" className="btn btn-primary !px-5 !py-3"><LayoutDashboard size={18} /> Admin dashboard</Link>}
-          <button className="btn btn-outline !px-5 !py-3" onClick={async () => { await logout(); toast('You have been logged out'); navigate('/'); }}><LogOut size={18} /> Log out</button>
+          <button className="btn btn-outline !px-5 !py-3" disabled={signingOut} onClick={() => void signOut()}><LogOut size={18} /> {signingOut ? 'Logging out...' : 'Log out'}</button>
         </div>
       </div>
       <div role="tablist" aria-label="Account sections" className="mb-8 flex gap-2 overflow-x-auto">
-        {TABS.map((t) => (
+        {tabsForRole(TABS, user.role).map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
             className={`whitespace-nowrap border px-5 py-2.5 font-display text-lg font-bold uppercase tracking-wider transition-colors ${tab === t.id ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-300 hover:border-neutral-950'}`}>{t.label}</button>
         ))}

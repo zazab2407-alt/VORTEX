@@ -2,9 +2,9 @@ import { body, param, query } from 'express-validator';
 import { COLLECTIONS, MAX_LIMIT, SORTS } from '../utils/productQuery.js';
 import { GENDERS } from '../models/Product.js';
 import { OBJECT_ID, isObjectId } from '../utils/objectId.js';
+import { IMAGE_URL_MESSAGE, imageUrlCheck } from './imageUrl.js';
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
-const IMAGE_URL = /^(https?:\/\/\S+|\/(?:uploads|images)\/\S+)$/i; // /images/ = the locally hosted catalogue photos (client/public/images)
 
 export const productListQuery = [
   query('page').optional().isInt({ min: 1, max: 100000 }).withMessage('page must be a positive whole number').toInt(),
@@ -29,7 +29,10 @@ export const idOrSlugParam = [param('idOrSlug').isString().trim().isLength({ min
 export const idParam = [param('id').matches(OBJECT_ID).withMessage('Invalid id')];
 export const relatedQuery = [query('limit').optional().isInt({ min: 1, max: 12 }).withMessage('limit must be between 1 and 12').toInt()];
 
-const unique = (label) => (arr) => new Set(arr).size === arr.length || Promise.reject(new Error(`${label} must not contain duplicates`));
+/** Compares trimmed, lower-cased values, so ' M', 'M' and 'm' are the same size. */
+const norm = (v) => String(v ?? '').trim().toLowerCase();
+const unique = (label) => (arr) => new Set(arr.map(norm)).size === arr.length || Promise.reject(new Error(`${label} must not contain duplicates`));
+const trimStrings = (arr) => (Array.isArray(arr) ? arr.map((s) => (typeof s === 'string' ? s.trim() : s)) : arr);
 
 /** `partial` = PATCH-style update: every field optional, but whatever is sent must be valid. */
 export function productBody({ partial = false } = {}) {
@@ -37,16 +40,17 @@ export function productBody({ partial = false } = {}) {
   return [
     f(body('name')).bail().isString().trim().isLength({ min: 2, max: 120 }).withMessage('Name must be 2 to 120 characters'),
     f(body('description')).bail().isString().trim().isLength({ min: 10, max: 2000 }).withMessage('Description must be 10 to 2000 characters'),
-    f(body('price')).bail().isFloat({ min: 0, max: 100000 }).withMessage('Price must be a number from 0 to 100000').toFloat(),
-    body('salePrice').optional({ values: 'null' }).isFloat({ min: 0, max: 100000 }).withMessage('Sale price must be a number from 0 to 100000').toFloat(),
+    body('sizeGuide').optional({ values: 'null' }).isString().trim().isLength({ max: 2000 }).withMessage('Size guide must be at most 2000 characters'),
+    f(body('price')).bail().isFloat({ gt: 0, max: 100000 }).withMessage('Price must be greater than 0 and at most 100000').toFloat(),
+    body('salePrice').optional({ values: 'null' }).isFloat({ gt: 0, max: 100000 }).withMessage('Sale price must be greater than 0 and at most 100000').toFloat(),
     f(body('images')).bail().isArray({ min: 1, max: 10 }).withMessage('Provide 1 to 10 images'),
-    body('images.*').optional().isString().trim().matches(IMAGE_URL).withMessage('Each image must be an http(s) URL or an /uploads/ or /images/ path').isLength({ max: 500 }),
+    body('images.*').optional().isString().trim().custom(imageUrlCheck).withMessage(IMAGE_URL_MESSAGE),
     f(body('category')).bail().matches(OBJECT_ID).withMessage('category must be a valid category id'),
     f(body('gender')).bail().isIn(GENDERS).withMessage(`Gender must be one of: ${GENDERS.join(', ')}`),
-    f(body('sizes')).bail().isArray({ min: 1, max: 12 }).withMessage('Provide 1 to 12 sizes').bail().custom(unique('sizes')),
+    f(body('sizes')).customSanitizer(trimStrings).bail().isArray({ min: 1, max: 12 }).withMessage('Provide 1 to 12 sizes').bail().custom(unique('sizes')),
     body('sizes.*').optional().isString().trim().isLength({ min: 1, max: 12 }).withMessage('Each size must be 1 to 12 characters'),
     f(body('colors')).bail().isArray({ min: 1, max: 20 }).withMessage('Provide 1 to 20 colours')
-      .bail().custom((arr) => new Set(arr.map((c) => c?.name)).size === arr.length).withMessage('Colour names must be unique'),
+      .bail().custom((arr) => new Set(arr.map((c) => norm(c?.name))).size === arr.length).withMessage('Colour names must be unique (upper and lower case count as the same)'),
     body('colors.*.name').optional().isString().trim().isLength({ min: 1, max: 30 }).withMessage('Each colour needs a name'),
     body('colors.*.hex').optional().matches(HEX).withMessage('Colour hex must look like #FF5A1F'),
     body('variants').optional().isArray({ max: 300 }).withMessage('variants must be a list'),
@@ -55,11 +59,29 @@ export function productBody({ partial = false } = {}) {
     body('variants.*.stock').optional().isInt({ min: 0, max: 100000 }).withMessage('Stock must be a whole number of 0 or more').toInt(),
     body('isFeatured').optional().isBoolean().withMessage('isFeatured must be true or false').toBoolean(),
     body('isActive').optional().isBoolean().withMessage('isActive must be true or false').toBoolean(),
+    // Only read by updates: the details revision the form started from, and stock edits to apply in the SAME atomic write.
+    body('expectedRevision').optional().isInt({ min: 0 }).withMessage('expectedRevision must be a whole number of 0 or more').toInt(),
+    body('stockChanges').optional().isArray({ max: 240 }).withMessage('stockChanges must be a list'),
+    body('stockChanges.*.size').optional().isString().trim().notEmpty().withMessage('size is required'),
+    body('stockChanges.*.color').optional().isString().trim().notEmpty().withMessage('color is required'),
+    body('stockChanges.*.stock').optional().isInt({ min: 0, max: 100000 }).withMessage('Stock must be a whole number of 0 or more').toInt(),
+    body('stockChanges.*.expectedStock').optional().isInt({ min: 0 }).withMessage('expectedStock (the stock you saw before editing) is required').toInt(),
   ];
 }
 
+/** One row ({ size, color, stock, expectedStock }) or several ({ changes: [...] }); both are handled as a list. */
+const asChangeList = (req, _res, next) => {
+  if (req.body?.changes === undefined) {
+    const { size, color, stock, expectedStock } = req.body ?? {};
+    req.body = { changes: [{ size, color, stock, expectedStock }] };
+  }
+  next();
+};
 export const stockBody = [
-  body('size').isString().trim().notEmpty().withMessage('size is required'),
-  body('color').isString().trim().notEmpty().withMessage('color is required'),
-  body('stock').isInt({ min: 0, max: 100000 }).withMessage('Stock must be a whole number of 0 or more').toInt(),
+  asChangeList,
+  body('changes').isArray({ min: 1, max: 240 }).withMessage('changes must be a list of stock changes'),
+  body('changes.*.size').isString().trim().notEmpty().withMessage('size is required'),
+  body('changes.*.color').isString().trim().notEmpty().withMessage('color is required'),
+  body('changes.*.stock').isInt({ min: 0, max: 100000 }).withMessage('Stock must be a whole number of 0 or more').toInt(),
+  body('changes.*.expectedStock').isInt({ min: 0 }).withMessage('expectedStock (the stock you saw before editing) is required').toInt(),
 ];

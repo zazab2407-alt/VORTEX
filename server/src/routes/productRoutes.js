@@ -8,6 +8,7 @@ const router = Router();
 
 // Public
 router.get('/', productListQuery, validate, ctrl.list);
+router.get('/price-range', ctrl.priceRange); // must stay above /:idOrSlug
 router.get('/:idOrSlug/related', idOrSlugParam, relatedQuery, validate, ctrl.related);
 router.get('/:idOrSlug', idOrSlugParam, validate, ctrl.getOne);
 

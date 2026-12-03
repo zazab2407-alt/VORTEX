@@ -543,3 +543,120 @@ No change to coupon business rules. A used coupon still keeps its code; the rena
 
 - Dependencies deliberately NOT upgraded (major versions, no security reason): React 19, lucide-react 1.x, Express 5, Mongoose 9, express-rate-limit 8, dotenv 18, bcryptjs 3. Mongoose 8.24.8 has a newer patch (8.24.11) available.
 - Environment note: the local replica set (`mongod` on port 27020, data in `C:\data\vortex-rs`) had stopped (the machine apparently restarted) and was started again; it must be running for the database tests.
+
+---
+
+## 2026-11-26 — Issues #27–#30 (local, UNCOMMITTED) and README corrections
+
+The changes below exist only in the working tree of `F:\vortex`. Nothing has been committed, pushed, merged or reviewed by the owner. HEAD is `1141469aec33c3322b3d382d26ba248d3644d5e9` on branch `project-sync/full-project`. Test results are from this session (2026-11-26) unless marked **historical**.
+
+### Issue #27 — Wishlist 50-item limit
+
+- Status: MODIFIED (uncommitted). File: `F:\vortex\client\src\services\api.ts`.
+- Cause: `productService.byIds` cut the saved IDs to 50 and the server caps each page at 50 (`MAX_LIMIT` in `server/src/utils/productQuery.js`). The Wishlist cleanup then removed any saved product that was not returned.
+- Change: IDs are split into requests of at most 50 and the results are combined. The truncation is removed.
+- Verification: a standalone harness outside the repository (system temp folder) ran the real `api.ts` with a stub `apiGet`: **9/9 checks passed**. Covered: 51 IDs → 2 requests (50 + 1), 100 IDs → 2 requests, invalid IDs filtered and never sent, combined results, cleanup behaviour, the original code losing the 51st product (bug reproduced), and a failed chunk rejecting the whole call. The Wishlist cleanup was replicated in the harness; the React component was not executed. Not browser-tested.
+
+### Issue #28 — Mobile header (Account and Wishlist hidden below 640px)
+
+- Status: MODIFIED (uncommitted). File: `F:\vortex\client\src\components\Navbar.tsx`.
+- Change: Wishlist, Account and Cart visible on all widths; Search hidden in the header below 640px and reached from the mobile drawer, which opens the existing search bar; a close (X) button in the search bar below 640px; icons 36px (32px below 360px); logo scaled to 75% below 360px so it does not touch the icons; search input `min-w-0` so the row no longer overflows at 320px. Desktop classes unchanged.
+- Verification: headless Chrome, measured in the live page. Logo centred at 320, 375 and 425px with no overlap; Wishlist, Account and Cart pass hit-testing at 320px. **26/26 checks passed at 320px** (after two fixes), and **6/6 drawer checks passed at 375px**. The earlier 375/425/640 measurements were re-checked after the 320px fix and were unchanged. Visual (screenshot) review was not possible. The 320px touch targets are 32px, below the 44px guideline.
+
+### Issue #29 — Checkout summary and submit button too far down on mobile
+
+- Status: MODIFIED (uncommitted). File: `F:\vortex\client\src\pages\Checkout.tsx`.
+- Cause: on screens below `lg` the order summary and its Place order button come after all form sections, with no sticky element.
+- Change: the form has `id="checkout-form"`; below `lg` a fixed bottom bar shows the total and a Place order button linked to the form with the HTML `form` attribute, using the same `disabled` and submitting state; the inline button is hidden below `lg`; bottom padding and a safe-area inset are added below `lg`; below 360px the bar's total and button are smaller; the form grid is one column below `lg` (this also removed a 1px horizontal overflow at 320px, caused by the single column being sized to its widest content). Desktop unchanged.
+- Verification: headless Chrome with a **test-only API stub** (outside the repository) served the quote and the order endpoint. **23/23 checks passed** at 320, 375, 425 and 1280px, including: validation via the bar, one order request with the form values, the submitting state ("Placing your order..." and disabled), recovery after a failed order, no field under the bar at the end of the page, and desktop summary and button positions unchanged (261px and 871px). The safe-area inset (`env(safe-area-inset-bottom)`) evaluates to 0 because `index.html` does not set `viewport-fit=cover`; that file was not changed. Real devices not tested. A successful order against the real API was not tested.
+
+### Issue #30 — Reveal animations could leave content hidden
+
+- Status: MODIFIED (uncommitted). File: `F:\vortex\client\src\components\Reveal.tsx`.
+- Cause: every `Reveal` starts at `opacity-0` and is shown only by an `IntersectionObserver` callback. If the observer is missing, throws, or never fires, the content stays hidden. Also, `new IntersectionObserver` inside an effect with no error boundary unmounted the whole app when the observer was missing.
+- Change: content starts visible when the observer is missing or `prefers-reduced-motion` is set; the constructor is wrapped in try/catch; the observer still drives the normal fade-in (0.7s, unchanged); a fallback check measures each element's position one second after mount and on scroll/resize, so a silent observer cannot disable it; all observers, timers, animation frames and listeners are removed on unmount.
+- Verification: headless Chrome with injected observer variants (outside the repository): **20/20 checks passed**. Covered: missing observer, constructor throws, observer never fires (on-screen content revealed by the timer; below-fold content revealed by scrolling), one initial callback then silent, reduced motion (no observer created), normal scroll (below-fold hidden on load, revealed as scrolled past), and cleanup on unmount (no live observers; listener count back to baseline). Real old or restricted browsers not tested.
+
+### Verification summary for this session (2026-11-26)
+
+- `npx tsc -b`: exit 0 (run after the Issue #30 change).
+- Client `npm test`: 47 passed, 0 failed (run after the Issue #30 change).
+- `npm run build`: exit 0 (run after the Issue #30 change).
+- Not run this session: server `npm test`, replica-set tests, `npm run check:images` (needs internet), `npm audit`, any seed or database command.
+
+### README corrections (uncommitted)
+
+- Status: MODIFIED. File: `F:\vortex\README.md`.
+- Changes: React Router version corrected to 7.18.6 (verified in `client/package-lock.json`); seed guard described accurately (the `npm run seed` CLI accepts only `vortex_playground`; the shared `seedCatalog` function also accepts `vortex_test_<name>`); client test command and the 47-test file added; folder tree corrected (`client/tests/`, `client/src/App.tsx`, `server/src/index.js`, `server/src/app.js`, `server/scripts/`); Node.js 20 or newer documented as the recommended version from the handoff, with a note that neither `package.json` declares `engines` and there is no `.nvmrc`.
+
+### Corrections to earlier entries (history not rewritten)
+
+- **2026-11-22 "admin screens not compiled":** superseded. `npm run build` (which runs `tsc -b`) exited 0 on 2026-11-24 (see that entry) and again on 2026-11-26. The screens compile; they have **not** been run in a browser.
+- **2026-11-24 stress entry, "uncommitted changes" in `Coupon.js`, `couponController.js` and `orderService.js`:** as of 2026-11-26 `git status` shows none of these files modified relative to HEAD. Whether they are committed, or whether the earlier failing race run happened before a change was saved, is **unverified**; no Git history was inspected.
+- **Phase 7:** not changed by this entry. The last explicit statement (2026-11-22) is that Phase 7 is incomplete.
+
+### Not done
+
+- No Issue #23 (React Error Boundary) work. It remains outstanding.
+- Nothing committed, pushed, merged, reset, checked out or stashed. The `.tmp-*` files in the repository root and `server/` were not touched.
+
+## 2026-11-27 — Issue #23 React Error Boundary (local, UNCOMMITTED, not pushed)
+
+The changes below exist only in the working tree of `F:\vortex`. **They are uncommitted local changes and have not been pushed to GitHub.** HEAD is `9348ff4` on branch `project-sync/full-project`, the same commit as `origin/project-sync/full-project`. Issue #23 was formally accepted by the owner after the verification below.
+
+### Issue #23 — React Error Boundary
+
+- Status: IMPLEMENTED, VERIFIED and ACCEPTED by the owner. UNCOMMITTED. Files, with their `git status --short` state on 2026-11-27:
+  - `client/src/components/ErrorBoundary.tsx`: untracked (new file).
+  - `client/src/utils/errorBoundary.ts`: untracked (new file).
+  - `client/tests/errorBoundary.test.mjs`: untracked (new file).
+  - `client/src/main.tsx`: modified.
+  - `client/src/components/Layout.tsx`: modified.
+- Cause: no Error Boundary existed in `client/src`. An error thrown while rendering (or in a lifecycle or effect, or a failed lazy chunk) unmounted the whole React tree and left a blank page. `ErrorState` only covers failed API requests, not render errors.
+- Change:
+  - Outermost boundary: `main.tsx` wraps `<App />` (inside `React.StrictMode`), so it also covers every provider. Its fallback imports no router or context; "Back to Store" is a plain `<a href="/">`.
+  - Route boundary: `Layout.tsx` wraps only `<Outlet />` in `<ErrorBoundary scope="route" resetKey={pathname}>`, with "Back to Store" as a router `Link`. Navbar, AnnouncementBar, Footer and CartDrawer stay outside it. A change of `location.pathname` resets the boundary.
+  - Fallback: "Something went wrong", Try Again, Reload Page and Back to Store. Technical details (error and component stack) are shown only when `import.meta.env.DEV` is true; production shows fixed text and never the raw error message. Chunk-load errors (a failed lazy import, for example after a deploy) get a reload-oriented message and Reload Page as the primary button.
+  - Logging: `console.error` in `componentDidCatch` with a `[VORTEX] <scope> error boundary caught` heading and the component stack. No monitoring service, network request or reporting endpoint.
+  - Recovery and safety: no automatic reload (Reload Page only reloads on a click, so no reload loop is possible); Try Again clears the error and keeps the route; cart and wishlist data are never cleared or read. `useLocalStorage.ts` was not changed.
+  - `errorBoundary.ts` holds the JSX-free logic so the plain Node test runner can import it.
+- Deliberate limitation (not an unfinished part of Issue #23): the admin routes (`/admin/*`) are not rendered inside `Layout`, so they rely on the outermost boundary. A crash inside an admin route shows the full-page fallback instead of keeping the admin layout.
+- Not changed, separate issue: shape validation in `useLocalStorage.ts`. Corrupt `vortex_cart` or `vortex_wishlist` data still makes the providers throw. The outermost boundary now shows a fallback instead of a blank page, but Try Again and Reload Page cannot recover until the saved data is cleared.
+
+### Verification (Issue #23)
+
+- Client `npm test`: **78/78 passed**, 0 failed, 0 skipped (the earlier 47 tests plus 31 new tests in `client/tests/errorBoundary.test.mjs`).
+- `tsc -b`: **exit code 0** (run as the first step of `npm run build`).
+- `npm run build`: **exit code 0**.
+- Headless Chrome: **60/60 checks passed**, 30 against a production build and 30 against the Vite development server, at a desktop viewport and at a 375px mobile viewport. The harness was temporary, lived outside the repository (system temp folder) and has been deleted. It ran the real `client/src` with a stub API. Covered: a provider crash (corrupt saved cart) shows the full-page fallback; a page crash (malformed product data) shows the route fallback with Navbar and Footer visible; Try Again with the cause still present and after it is fixed; route navigation resets the boundary; Reload Page reloads once with no loop; a blocked admin chunk shows the reload message and recovers; production hides raw errors; development shows details; no horizontal overflow at 375px; a control page without the boundary shows a blank screen for the same crash.
+- Limits: Chrome only (no Firefox, Safari or real devices). Screenshots were taken but not reviewed visually; layout was checked by measurement. The harness used its own Vite configuration and a stub API, so its bundle is not byte-identical to `npm run build`.
+- Not run: server tests (no backend change), the database-backed suites (`MONGO_TEST_URI` is not set).
+
+### Documentation changes (this entry)
+
+- `handoff/CHANGELOG.md`: this entry appended; no earlier entry edited.
+- `handoff/VORTEX_NEW_CHAT_HANDOFF.md`: section 0 (Group C added, status note added, the Issue #23 line updated), section 10 (client test result), section 11 (Issue #23 bullet) and section 13 (item 6).
+- Both documentation files are also uncommitted.
+
+### Corrections to earlier entries (history not rewritten)
+
+- **2026-11-26 entry above (Issues #27 to #30 and README, "UNCOMMITTED", HEAD `1141469`):** superseded for the commit state. On 2026-11-27 HEAD is `9348ff4`, `git status` shows no modification to those files, and `origin/project-sync/full-project` points at the same commit. The entry is kept as the record of that work.
+- **2026-11-26 entry, "Not done: No Issue #23 work. It remains outstanding.":** superseded by this entry.
+
+### Not done
+
+- Nothing committed, pushed, merged, reset, checked out or stashed. Nothing staged.
+- The `.tmp-*` files in the repository root and `server/` were not touched.
+
+## 2026-11-27 — Issue #23 committed locally (NOT pushed)
+
+Follow-up to the Issue #23 entry above, which describes the state before this commit (it says "UNCOMMITTED"; kept unchanged as history).
+
+- Commit: `29720e1` (full hash `29720e161885a62d7c73423441b624231f218d56`) on branch `project-sync/full-project`.
+- Commit message: `Add outermost and route-level React Error Boundaries (Issue #23)`
+- Author: `Zeyad Tharwat <227698418+zazab2407-alt@users.noreply.github.com>`.
+- Contents, exactly 7 files (421 insertions, 11 deletions): `client/src/components/ErrorBoundary.tsx`, `client/src/utils/errorBoundary.ts`, `client/src/components/Layout.tsx`, `client/src/main.tsx`, `client/tests/errorBoundary.test.mjs`, `handoff/CHANGELOG.md`, `handoff/VORTEX_NEW_CHAT_HANDOFF.md`.
+- **Not pushed to GitHub.** The local branch is 1 commit ahead of `origin/project-sync/full-project`, which is still at `9348ff4` (checked with `git ls-remote`).
+- History: the commit was first created as `d84c2d9` and then amended locally into `29720e1` (same 7 files; the author email changed from the `YOUR_EMAIL` placeholder to the GitHub noreply address). `d84c2d9` was never pushed and remains only in the local reflog. The two documentation files inside the commit were written before it existed, so their text says "uncommitted"; the handoff file was updated after the commit to say committed locally.
+- Documentation-only follow-up: no application code, tests or configuration changed, and no tests or builds were re-run for this entry. The test and browser results in the Issue #23 entry above still apply to the committed code.
+- The 14 untracked `.tmp-*` files were not touched.

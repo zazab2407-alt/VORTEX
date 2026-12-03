@@ -49,8 +49,17 @@ couponSchema.methods.discountFor = function discountFor(subtotal) {
  */
 couponSchema.statics.redeem = function redeem(id, options = {}) {
   const { code, ...rest } = options;
+  const now = new Date();
   return this.findOneAndUpdate(
-    { _id: id, ...(code !== undefined && { code }), isActive: true, $or: [{ usageLimit: null }, { $expr: { $lt: ['$usedCount', '$usageLimit'] } }] },
+    {
+      _id: id, ...(code !== undefined && { code }), isActive: true,
+      // Usage limit AND expiry are both re-checked here, in the same atomic write. The quote's check is not enough: a coupon can
+      // expire between the quote and the redemption. Same boundary as validity (expired means expiresAt < now).
+      $and: [
+        { $or: [{ usageLimit: null }, { $expr: { $lt: ['$usedCount', '$usageLimit'] } }] },
+        { $or: [{ expiresAt: null }, { expiresAt: { $gte: now } }] },
+      ],
+    },
     { $inc: { usedCount: 1 }, $set: { everRedeemed: true } },
     { new: true, ...rest }
   );
