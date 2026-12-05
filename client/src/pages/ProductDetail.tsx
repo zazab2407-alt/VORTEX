@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronDown, Heart, RotateCcw, ShoppingBag, Truck } from 'lucide-react';
 import { productService } from '../services/api';
@@ -15,6 +15,8 @@ import { useShopConfig } from '../hooks/useShopConfig';
 import { ADMIN_SHOPPING_NOTICE, canShop } from '../utils/shopperAccess';
 import { freeShippingLabel } from '../utils/storeText';
 import Img from '../components/Img';
+import { isApprovedPhoto, productImage } from '../utils/productImage';
+import { changed, chooseColor, chooseSize, nextRadioValue, reconcile, rovingTabStop } from '../utils/optionPicker';
 import Rating from '../components/Rating';
 import QuantitySelector from '../components/QuantitySelector';
 import ProductGrid from '../components/ProductGrid';
@@ -49,9 +51,10 @@ export default function ProductDetail() {
   const [color, setColor] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [attempted, setAttempted] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null); // why a selection was cleared (announced to screen readers)
 
   useEffect(() => {
-    setImg(0); setColor(null); setQty(1); setAttempted(false);
+    setImg(0); setColor(null); setQty(1); setAttempted(false); setNotice(null);
     setSize(product && product.sizes.length === 1 ? product.sizes[0] : null);
   }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useDocumentTitle(product?.name);
@@ -62,6 +65,13 @@ export default function ProductDetail() {
 
   const stock = useMemo(() => (product && size && color ? product.stock[variantKey(size, color)] ?? 0 : null), [product, size, color]);
   useEffect(() => { if (stock !== null && qty > Math.max(stock, 1)) setQty(Math.max(stock, 1)); }, [stock, qty]);
+  // If the product data changes under the customer (refreshed stock, edited product) a selected size or colour that is no longer
+  // available is cleared, so Add to cart is never offered for something that cannot be bought. See utils/optionPicker.ts.
+  useEffect(() => {
+    if (!product) return;
+    const r = reconcile({ size, color }, (s, c) => product.stock[variantKey(s, c)] ?? 0, product.sizes, product.colors.map((c) => c.name));
+    if (changed({ size, color }, r)) { setSize(r.size); setColor(r.color); setNotice(r.notice); }
+  }, [product, size, color]);
 
   if (loading) return <div className="container-x grid animate-pulse gap-10 py-10 lg:grid-cols-2"><div className="aspect-[4/5] bg-neutral-200" /><div className="space-y-4"><div className="h-10 w-2/3 bg-neutral-200" /><div className="h-6 w-1/4 bg-neutral-200" /><div className="h-40 bg-neutral-200" /></div></div>;
   if (error) return <div className="container-x"><ErrorState error={error} onRetry={reload} /></div>;
@@ -72,6 +82,21 @@ export default function ProductDetail() {
   const price = p.salePrice ?? p.price;
   const sizeAvailable = (s: string) => (color ? (p.stock[variantKey(s, color)] ?? 0) > 0 : p.colors.some((c) => (p.stock[variantKey(s, c.name)] ?? 0) > 0));
   const colorAvailable = (c: string) => (size ? (p.stock[variantKey(size, c)] ?? 0) > 0 : p.sizes.some((s) => (p.stock[variantKey(s, c)] ?? 0) > 0));
+  const stockOf = (s: string, c: string) => p.stock[variantKey(s, c)] ?? 0;
+  const pickColor = (c: string) => { const r = chooseColor({ size, color }, c, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };
+  const pickSize = (s: string) => { const r = chooseSize({ size, color }, s, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };
+  const colorNames = p.colors.map((c) => c.name);
+  const colorStop = rovingTabStop(colorNames, colorNames.map(colorAvailable), color);
+  const sizeStop = rovingTabStop(p.sizes, p.sizes.map(sizeAvailable), size);
+  // Radio-group keyboard model: arrows move AND select, Home/End jump, unavailable options are skipped. Only one radio per group is in the Tab order.
+  const radioKeys = (values: string[], enabled: boolean[], select: (v: string) => void) => (e: KeyboardEvent<HTMLDivElement>) => {
+    const from = (e.target as HTMLElement).closest<HTMLElement>('[role="radio"]')?.dataset.value ?? null;
+    const next = nextRadioValue(values, enabled, from, e.key);
+    if (next === null) return;
+    e.preventDefault();
+    select(next);
+    Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')).find((b) => b.dataset.value === next)?.focus();
+  };
 
   const addToCart = () => {
     setAttempted(true);
@@ -86,6 +111,8 @@ export default function ProductDetail() {
     : stock === 0 ? 'Out of stock' : stock <= 3 ? `Only ${stock} left in stock` : 'In stock';
   const stockColor = stock === 0 ? 'text-red-600' : stock !== null && stock <= 3 ? 'text-brand' : stock === null ? 'text-neutral-500' : 'text-green-700';
 
+  // Only approved products show their stored photos. Everyone else gets one placeholder (see utils/productImage.ts).
+  const gallery: (string | undefined)[] = isApprovedPhoto(p.slug) ? p.images : [undefined];
   return (
     <div className="container-x py-6 lg:py-10">
       <nav className="mb-5 text-xs text-neutral-500" aria-label="Breadcrumb">
@@ -95,15 +122,15 @@ export default function ProductDetail() {
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
         <div className="flex flex-col-reverse gap-3 self-start sm:flex-row lg:sticky lg:top-28">
           <div className="flex gap-3 sm:flex-col">
-            {p.images.map((src, i) => (
+            {gallery.map((src, i) => (
               <button key={i} onClick={() => setImg(i)} aria-label={`View image ${i + 1}`}
                 className={`aspect-square w-20 overflow-hidden border-2 bg-neutral-100 transition-colors ${i === img ? 'border-brand' : 'border-transparent hover:border-neutral-400'}`}>
-                <Img src={src} alt="" className="h-full w-full object-cover" />
+                <Img {...productImage(p.slug, src)} alt="" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
           <div className="group relative flex-1 overflow-hidden bg-neutral-100">
-            <Img key={img} src={p.images[img]} alt={p.name} loading="eager" className="aspect-[4/5] w-full animate-fade-in object-cover transition-transform duration-700 group-hover:scale-105" />
+            <Img key={img} {...productImage(p.slug, gallery[img])} alt={p.name} loading="eager" className="aspect-[4/5] w-full animate-fade-in object-cover transition-transform duration-700 group-hover:scale-105" />
             <div className="absolute left-4 top-4 flex flex-col gap-1.5">
               {p.isNew && <span className="bg-neutral-950 px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">New</span>}
               {off > 0 && <span className="bg-brand px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">-{off}%</span>}
@@ -126,12 +153,12 @@ export default function ProductDetail() {
               <h2 className="font-display text-xl font-bold uppercase tracking-wide">Colour: <span className="font-sans text-base font-normal normal-case">{color ?? 'Select'}</span></h2>
               {attempted && !color && <span className="text-sm font-medium text-red-600">Required</span>}
             </div>
-            <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Colour">
+            <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Colour" onKeyDown={radioKeys(colorNames, colorNames.map(colorAvailable), pickColor)}>
               {p.colors.map((c) => {
                 const ok = colorAvailable(c.name);
                 return (
                   <button key={c.name} role="radio" aria-checked={color === c.name} aria-label={c.name} title={ok ? c.name : `${c.name} (unavailable)`}
-                    onClick={() => setColor(c.name)} disabled={!ok}
+                    onClick={() => pickColor(c.name)} disabled={!ok} data-value={c.name} tabIndex={c.name === colorStop ? 0 : -1}
                     className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 transition-all disabled:cursor-not-allowed disabled:opacity-35 ${color === c.name ? 'border-brand' : 'border-neutral-300 hover:border-neutral-950'}`}>
                     <span className="h-8 w-8 rounded-full border border-black/10" style={{ background: c.hex }} />
                     {!ok && <span className="absolute h-0.5 w-9 rotate-45 bg-neutral-500" />}
@@ -147,11 +174,11 @@ export default function ProductDetail() {
                 <h2 className="font-display text-xl font-bold uppercase tracking-wide">Size: <span className="font-sans text-base font-normal normal-case">{size ?? 'Select'}</span></h2>
                 {attempted && !size && <span className="text-sm font-medium text-red-600">Required</span>}
               </div>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Size" onKeyDown={radioKeys(p.sizes, p.sizes.map(sizeAvailable), pickSize)}>
                 {p.sizes.map((s) => {
                   const ok = sizeAvailable(s);
                   return (
-                    <button key={s} role="radio" aria-checked={size === s} disabled={!ok} onClick={() => setSize(s)}
+                    <button key={s} role="radio" aria-checked={size === s} disabled={!ok} onClick={() => pickSize(s)} data-value={s} tabIndex={s === sizeStop ? 0 : -1}
                       className={`h-11 min-w-14 border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:text-neutral-300 disabled:line-through ${size === s ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-300 hover:border-neutral-950'}`}>
                       {s}
                     </button>
@@ -162,6 +189,7 @@ export default function ProductDetail() {
           )}
 
           <p className={`mt-4 text-sm font-semibold ${stockColor}`} aria-live="polite">{stockLabel}</p>
+          {notice && <p role="status" className="mt-2 text-sm font-medium text-amber-700">{notice}</p>}
 
           {shopper ? (
           <div className="mt-5 flex flex-wrap items-center gap-3">

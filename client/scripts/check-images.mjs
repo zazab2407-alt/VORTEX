@@ -44,7 +44,69 @@ export async function generatedReferences(root) {
   const catalog = await load('server/src/seed/catalog.js');
   for (const c of catalog.CATEGORIES) add(c.image, `server/src/seed/catalog.js (category "${c.name}")`);
   for (const p of catalog.PRODUCTS) add(catalog.productImages(p), `server/src/seed/catalog.js (product "${p.name}")`);
+  const { productFallbackSrc } = await load('client/src/utils/productFallback.ts');
+  for (const p of catalog.PRODUCTS) {
+    const fallback = productFallbackSrc(catalog.slugOf(p.name));
+    if (!fallback) throw new Error(`No fallback path can be built for product "${p.name}" (slug "${catalog.slugOf(p.name)}")`);
+    add(fallback, `client/src/utils/productFallback.ts (fallback for "${p.name}")`);
+  }
   return refs;
+}
+
+/**
+ * Every product must have exactly one fallback image: present, a real WebP file, and nothing in the folder
+ * that belongs to no product. Returns a list of problems (empty when all is well).
+ */
+export async function checkFallbacks(root = REPO_ROOT) {
+  const catalog = await import(pathToFileURL(join(root, 'server/src/seed/catalog.js')).href);
+  const { productFallbackSrc } = await import(pathToFileURL(join(root, 'client/src/utils/productFallback.ts')).href);
+  const dir = join(root, 'client/public/images/products/fallback');
+  const problems = [];
+  const expected = new Set();
+  for (const p of catalog.PRODUCTS) {
+    const slug = catalog.slugOf(p.name);
+    const file = `${slug}.webp`;
+    if (expected.has(file)) problems.push(`Two products share the fallback "${file}"`);
+    expected.add(file);
+    if (productFallbackSrc(slug) !== `/images/products/fallback/${file}`) problems.push(`Fallback path for "${p.name}" is not /images/products/fallback/${file}`);
+    const path = join(dir, file);
+    if (!existsSync(path)) { problems.push(`Missing fallback for "${p.name}": ${file}`); continue; }
+    const bytes = readFileSync(path);
+    const isWebp = bytes.length > 1024 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+    if (!isWebp) problems.push(`Fallback for "${p.name}" (${file}) is not a valid WebP file`);
+  }
+  const present = existsSync(dir) ? readdirSync(dir) : [];
+  for (const name of present) if (!expected.has(name)) problems.push(`Fallback "${name}" belongs to no product`);
+  return { expected: expected.size, problems };
+}
+
+/**
+ * Every entry of VERIFIED_PHOTOS (client/src/utils/productImage.ts) must be backed by: a catalogue slug, the exact path
+ * /images/products/demo/<slug>.webp (the only product path the server's LOCAL_IMAGE validator accepts), a real WebP file,
+ * and a source + licence record in server/src/seed/demoImages.json. Returns { count, problems }.
+ */
+export async function checkVerifiedPhotos(root = REPO_ROOT, photos = undefined) {
+  const { loadTsx } = await import('../tests/helpers/loadTsx.mjs');
+  const { VERIFIED_PHOTOS } = loadTsx('utils/productImage.ts');
+  const catalog = await import(pathToFileURL(join(root, 'server/src/seed/catalog.js')).href);
+  const slugs = new Set(catalog.PRODUCTS.map((p) => catalog.slugOf(p.name)));
+  const ledger = JSON.parse(readFileSync(join(root, 'server/src/seed/demoImages.json'), 'utf8')).records ?? [];
+  const problems = [];
+  const entries = Object.entries(photos ?? VERIFIED_PHOTOS);
+  for (const [slug, path] of entries) {
+    if (!slugs.has(slug)) problems.push(`Verified photo for "${slug}": no such product in the catalogue`);
+    if (path !== `/images/products/demo/${slug}.webp`) problems.push(`Verified photo for "${slug}" must be /images/products/demo/${slug}.webp, not ${path}`);
+    const file = join(root, 'client/public', path);
+    if (!existsSync(file)) problems.push(`Verified photo for "${slug}": file ${path} does not exist`);
+    else {
+      const bytes = readFileSync(file);
+      if (!(bytes.length > 1024 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP')) problems.push(`Verified photo for "${slug}" is not a valid WebP file`);
+    }
+    const record = ledger.find((r) => r.file === path);
+    if (!record) problems.push(`Verified photo for "${slug}": no licence record for ${path} in server/src/seed/demoImages.json`);
+    else for (const field of ['sourcePage', 'licence', 'artist']) if (!String(record[field] ?? '').trim()) problems.push(`Licence record for ${path} has no "${field}"`);
+  }
+  return { count: entries.length, problems };
 }
 
 function existsExactCase(publicDir, path) {
@@ -79,10 +141,15 @@ async function main() {
     return 1;
   }
   for (const { path, sources } of missing) console.error(`MISSING  ${path}\n         used by: ${sources.join(', ')}`);
-  console.log(missing.length
-    ? `\n${missing.length} of ${checked} local images are missing from client/public.`
-    : `All ${checked} local image references exist in client/public.`);
-  return missing.length ? 1 : 0;
+  const fallbacks = await checkFallbacks();
+  for (const problem of fallbacks.problems) console.error(`FALLBACK ${problem}`);
+  const verified = await checkVerifiedPhotos();
+  for (const problem of verified.problems) console.error(`VERIFIED ${problem}`);
+  const bad = missing.length + fallbacks.problems.length + verified.problems.length;
+  console.log(bad
+    ? `\n${missing.length} of ${checked} local images are missing from client/public, ${fallbacks.problems.length} fallback problem(s), ${verified.problems.length} verified-photo problem(s).`
+    : `All ${checked} local image references exist in client/public, all ${fallbacks.expected} product fallbacks are valid, ${verified.count} verified photo(s) fully documented.`);
+  return bad ? 1 : 0;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

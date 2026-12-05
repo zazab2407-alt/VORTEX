@@ -2,6 +2,7 @@ import { config } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import app from './app.js';
 import { isEmailConfigured, verifySmtp } from './services/mailer.js';
+import { drainNotifications } from './services/orderService.js';
 import { backfillProductVisibility } from './services/categoryVisibility.js';
 
 async function main() {
@@ -19,7 +20,8 @@ async function main() {
   }
   const shutdown = (signal) => {
     console.log(`\n[api] ${signal} received, shutting down...`);
-    server.close(async () => { await disconnectDB(); process.exit(0); });
+    // Confirmation emails are sent in the background: let the ones already queued finish (and be recorded on their orders) before the database closes
+    server.close(async () => { await drainNotifications(); await disconnectDB(); process.exit(0); });
     setTimeout(() => process.exit(1), 10_000).unref();
   };
   process.on('SIGINT', () => shutdown('SIGINT'));

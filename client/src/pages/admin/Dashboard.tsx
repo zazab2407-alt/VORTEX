@@ -7,6 +7,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { formatPrice } from '../../utils/format';
 import ErrorState from '../../components/ErrorState';
 import Img from '../../components/Img';
+import { productImage } from '../../utils/productImage';
 
 export default function Dashboard() {
   useDocumentTitle('Admin dashboard');
@@ -82,7 +83,7 @@ export default function Dashboard() {
               {data.bestSellers.map((p, i) => (
                 <li key={p.id} className="flex items-center gap-3 py-3">
                   <span className="w-5 font-display text-xl font-bold text-neutral-400">{i + 1}</span>
-                  <Img src={p.image} alt="" className="h-12 w-10 shrink-0 object-cover" />
+                  <Img {...productImage(p.slug, p.image)} alt="" className="h-12 w-10 shrink-0 object-cover" />
                   <Link to={`/product/${p.slug}`} className="min-w-0 flex-1 truncate text-sm font-semibold hover:text-brand">{p.name}</Link>
                   <span className="text-sm text-neutral-500">{p.sold} sold</span>
                 </li>

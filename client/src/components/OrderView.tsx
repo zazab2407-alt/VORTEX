@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import type { Order, OrderStatus } from '../types';
 import { formatPrice } from '../utils/format';
 import Img from './Img';
+import { productImage } from '../utils/productImage';
 import StatusBadge from './StatusBadge';
 
 const STEPS: OrderStatus[] = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'];
@@ -60,7 +61,7 @@ export default function OrderView({ order: o, onCancel, cancelling, compact }: P
         <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
           {o.items.map((i, idx) => (
             <li key={`${i.productId}-${i.size}-${i.color}-${idx}`} className="flex gap-4 py-4">
-              <div className="h-24 w-20 shrink-0 overflow-hidden bg-neutral-100"><Img src={i.image} alt={i.name} className="h-full w-full object-cover" /></div>
+              <div className="h-24 w-20 shrink-0 overflow-hidden bg-neutral-100"><Img {...productImage(i.slug, i.image)} alt={i.name} className="h-full w-full object-cover" /></div>
               <div className="min-w-0 flex-1">
                 {i.slug ? <Link to={`/product/${i.slug}`} className="font-semibold hover:text-brand">{i.name}</Link> : <p className="font-semibold">{i.name}</p>}
                 <p className="text-sm text-neutral-500">{i.color} / {i.size}</p>

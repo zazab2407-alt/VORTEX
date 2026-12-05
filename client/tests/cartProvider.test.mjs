@@ -270,7 +270,7 @@ describe('source wiring: logout, checkout, confirmation page and quote requests'
   test('Checkout verifies the signed-in account still matches this cart BEFORE creating the order', () => {
     const submit = checkout.slice(checkout.indexOf('const submit = async'));
     const check = submit.indexOf('authService.me()');
-    const create = submit.indexOf('orderService.create(');
+    const create = submit.indexOf('sendCheckout('); // the one place an order request is sent (it calls orderService.create)
     assert.ok(check !== -1 && create !== -1 && check < create, 'session check first');
     assert.match(submit, /scopeFor\(session\?\.id\) !== scope/);
     assert.match(submit, /Your account changed in another tab/);

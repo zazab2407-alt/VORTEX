@@ -8,6 +8,7 @@ import { useCartQuote } from '../hooks/useCartQuote';
 import { cartService } from '../services/shop';
 import { formatPrice } from '../utils/format';
 import Img from '../components/Img';
+import { productImage } from '../utils/productImage';
 import QuantitySelector from '../components/QuantitySelector';
 import ErrorState from '../components/ErrorState';
 
@@ -65,7 +66,7 @@ export default function Cart() {
               return (
                 <li key={i.key} className="flex gap-4 py-5 sm:gap-6">
                   <Link to={`/product/${i.slug}`} className="h-32 w-28 shrink-0 overflow-hidden bg-neutral-100 sm:h-40 sm:w-32">
-                    <Img src={q?.image ?? i.image} alt={i.name} className="h-full w-full object-cover" />
+                    <Img {...productImage(q?.slug ?? i.slug, q?.image ?? i.image)} alt={i.name} className="h-full w-full object-cover" />
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex justify-between gap-3">

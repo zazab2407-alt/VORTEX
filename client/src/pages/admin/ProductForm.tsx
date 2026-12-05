@@ -14,6 +14,7 @@ import type { ColorOption, Gender } from '../../types';
 import Field from '../../components/Field';
 import ErrorState from '../../components/ErrorState';
 import Img from '../../components/Img';
+import { productImage } from '../../utils/productImage';
 
 interface FormState {
   name: string; description: string; sizeGuide: string; price: string; salePrice: string; category: string; gender: Gender;
@@ -62,6 +63,8 @@ export default function ProductForm() {
   }, [product.data]);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
+  // The product being edited, so its thumbnails follow the same photo rules as the storefront. New products have no slug yet.
+  const slug = product.data?.slug;
   const toggleSize = (s: string) => set('sizes', form.sizes.includes(s) ? form.sizes.filter((x) => x !== s) : [...form.sizes, s]);
   const toggleColor = (c: ColorOption) => set('colors', form.colors.some((x) => x.name === c.name) ? form.colors.filter((x) => x.name !== c.name) : [...form.colors, c]);
   const addSize = () => {
@@ -217,7 +220,7 @@ export default function ProductForm() {
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {form.images.map((url, i) => (
             <div key={url} className="group relative aspect-[4/5] bg-neutral-100">
-              <Img src={url} alt={`Product image ${i + 1}`} className="h-full w-full object-cover" />
+              <Img {...productImage(slug, url)} alt={`Product image ${i + 1}`} className="h-full w-full object-cover" />
               {i === 0 && <span className="absolute left-1.5 top-1.5 bg-brand px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Cover</span>}
               <button type="button" aria-label={`Remove image ${i + 1}`} onClick={() => set('images', form.images.filter((u) => u !== url))} className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center bg-neutral-950/80 text-white hover:bg-red-600"><X size={14} /></button>
               {i > 0 && <button type="button" aria-label={`Make image ${i + 1} the cover`} onClick={() => set('images', [url, ...form.images.filter((u) => u !== url)])} className="absolute bottom-1.5 left-1.5 flex h-7 items-center gap-1 bg-white/90 px-2 text-[11px] font-semibold hover:bg-white"><Star size={12} /> Cover</button>}

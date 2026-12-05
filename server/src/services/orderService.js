@@ -205,6 +205,15 @@ export function queueOrderNotification(order) {
 }
 /** Resolves when every queued confirmation email has finished (success or not). Used by tests and graceful shutdown. */
 export const settleNotifications = () => Promise.allSettled([...pendingNotifications]);
+/**
+ * For graceful shutdown: waits for queued confirmation emails to finish (and be recorded on their orders), but never longer than
+ * `maxMs`, so a mail server that hangs cannot keep the process alive. Resolves true when everything finished in time.
+ */
+export async function drainNotifications(maxMs = 8000) {
+  let timer;
+  const gaveUp = new Promise((resolve) => { timer = setTimeout(() => resolve(false), maxMs); });
+  try { return await Promise.race([settleNotifications().then(() => true), gaveUp]); } finally { clearTimeout(timer); }
+}
 
 /**
  * Cancels an order exactly once. The status flip is one atomic conditional update, so if two cancels race only one wins,

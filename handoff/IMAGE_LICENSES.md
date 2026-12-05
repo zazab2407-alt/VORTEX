@@ -1,12 +1,34 @@
 # Image licences and sources
 
-All photos are demo content, hosted locally under `client/public/images/`. Nothing is hotlinked.
+## Current storefront status (read this first)
 
-Each photo was downloaded from Wikimedia Commons. Its licence was read from the Commons API before download, and only CC0, public-domain and CC BY (attribution) licences were accepted. Share-alike and non-commercial licences were excluded.
+- **5 product photos are approved** after a visual check against the product. They are shown as they are: `aura-seamless-sports-bra`, `flux-high-waist-leggings`, `elevate-longline-bra`, `grip-training-gloves`, `hydra-shaker-bottle`.
+- **35 products show their own placeholder** (`client/public/images/products/fallback/<slug>.webp`). Their stored photos are **not shown**, because a visual check found they do not match the product (for example a shoe for a bag, a treadmill for a jacket, a child for a running jacket). The files are kept on disk and nothing was deleted.
+- **No replacement photos have been obtained yet.** The placeholders are temporary illustrations, not photographs.
+- Earlier wording in this file said each product uses a matching photo. That was not true for those 35 products and is withdrawn.
 
-Attribution (CC BY) is recorded here. A credit notice on the storefront is not yet in place.
+What decides which photo a product shows is `client/src/utils/productImage.ts`:
 
-Photos: 46 product photos (photo-01..46), 10 storefront photos. Each product uses one photo; see server/src/seed/demoPhotos.js.
+- `APPROVED_PRODUCT_PHOTOS` lists the five products above, whose stored photo (from the database) is shown. Each was checked by eye against the product.
+- `VERIFIED_PHOTOS` is a registry of photos served from `client/public/images/products/demo/<slug>.webp`, independent of what MongoDB stores. **It is empty today.** An entry is allowed only with the file present, a visual check, and a source and licence record for that exact file in `server/src/seed/demoImages.json`. `npm run check:images` and the tests fail otherwise.
+
+The database is not updated by this code. The sync script `server/scripts/sync-product-images.mjs` is prepared (it now uses the path `products/demo/<slug>.webp`, which the server's image validator accepts) but has **not** been run.
+
+## Open licence obligations (not yet met)
+
+- **Attribution is required and not displayed.** All five approved photos are CC BY 2.0 (photo-01 by Nenad Stojkovic; photo-05, 07, 10 and 45 by Shixart1985). CC BY requires crediting the author and linking the licence. The table below records this, but nothing on the storefront shows it. Add a credits notice (or replace these photos) before going live.
+- **People in photos.** Some photos show identifiable people. The Creative Commons licence on a photo does not by itself prove the person agreed to commercial use of their image. This has not been checked for any photo.
+- **Archived Unsplash images.** 16 files in `client/public/images/products/<slug>/` (core-duffel-bag, current-swim-shorts, hydra-shaker-bottle, pacific-swim-cap, riptide-training-swim-trunks, tide-racerback-swimsuit) were committed as retired "previously banned" images. They have no source or licence record, are not used by the storefront, and must not be used until one exists.
+
+## Source of the photos on disk
+
+All photos are demo content, hosted locally under `client/public/images/`. Nothing is hotlinked by the photo mappings.
+
+The table below comes from `server/src/seed/demoImages.json`, which records the Commons source page, author and licence of each file. The ledger holds only CC0, public-domain and CC BY 2.0/4.0 licences (33 CC BY 2.0, 7 CC BY 4.0, 13 CC0, 3 public domain); no share-alike or non-commercial licence appears in it. Those details were taken from Commons metadata by an earlier session. They have not been re-verified file by file against the Commons pages in this review, and the ledger's `originalPixels` field is broken (it reads "undefinedxundefined" in all 56 records), so do not rely on it.
+
+Attribution (CC BY) is recorded in the table. A credit notice on the storefront is not yet in place (see "Open licence obligations").
+
+Photos: 46 product photos (photo-01..46) and 10 storefront photos. `server/src/seed/demoPhotos.js` still maps one photo to each product, but those mappings were made without checking the photo against the product. The storefront shows the stored photo for only the five approved products; the other 35 show a placeholder. Photos 06, 22, 26, 27, 38 and 40 are not mapped to any product.
 
 | Local file | Photographer | Source page | Licence |
 |---|---|---|---|

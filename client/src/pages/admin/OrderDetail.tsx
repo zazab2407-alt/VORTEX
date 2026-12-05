@@ -12,6 +12,7 @@ import ErrorState from '../../components/ErrorState';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import StatusBadge from '../../components/StatusBadge';
 import Img from '../../components/Img';
+import { productImage } from '../../utils/productImage';
 import { OrderProgress } from '../../components/OrderView';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -147,7 +148,7 @@ export default function OrderDetail() {
         <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
           {o.items.map((i, idx) => (
             <li key={idx} className="flex gap-4 py-3">
-              <div className="h-20 w-16 shrink-0 overflow-hidden bg-neutral-100"><Img src={i.image} alt={i.name} className="h-full w-full object-cover" /></div>
+              <div className="h-20 w-16 shrink-0 overflow-hidden bg-neutral-100"><Img {...productImage(i.slug, i.image)} alt={i.name} className="h-full w-full object-cover" /></div>
               <div className="min-w-0 flex-1 text-sm"><p className="font-semibold">{i.name}</p><p className="text-neutral-500">{i.color} / {i.size}</p><p className="text-neutral-500">{i.quantity} &times; {formatPrice(i.unitPrice)}</p></div>
               <p className="font-bold">{formatPrice(i.lineTotal)}</p>
             </li>

@@ -10,9 +10,11 @@ import { ApiClientError } from '../services/http';
 import { ACCOUNT_DEACTIVATED_MESSAGE, authService } from '../services/auth';
 import { lastOrder, orderService } from '../services/shop';
 import { clearScope, scopeFor } from '../utils/cartScope';
+import { makeKeyKeeper, sendCheckout } from '../utils/checkoutKey';
 import { formatPrice } from '../utils/format';
 import Field from '../components/Field';
 import Img from '../components/Img';
+import { productImage } from '../utils/productImage';
 import ErrorState from '../components/ErrorState';
 
 const PHONE = /^[0-9+()\-\s.]{6,30}$/;
@@ -31,8 +33,6 @@ function validate(f: Form) {
   return e;
 }
 
-/** One key per checkout visit: a retry or double click can only ever create a single order. */
-const newKey = () => `co_${Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 
 export default function Checkout() {
   useDocumentTitle('Checkout');
@@ -52,7 +52,9 @@ export default function Checkout() {
   // An order that finishes after that still belongs to the account that placed it and must never steer the new account's screen.
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const key = useRef(newKey());
+  // One idempotency key per DISTINCT order: a retry or double click of the same order reuses it (so only one order can exist), but
+  // after a failed attempt a changed cart or form gets a fresh key (see utils/checkoutKey.ts).
+  const keys = useRef(makeKeyKeeper());
   const prefilled = useRef(false);
   // Element id to focus once React has rendered the feedback it refers to (server field error or 409 alert)
   const focusAfterRender = useRef<string | null>(null);
@@ -123,12 +125,13 @@ export default function Checkout() {
         inFlight.current = false; setSubmitting(false);
         return;
       }
-      const res = await orderService.create({
+      const order = {
         items: items.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })), couponCode,
         customer: { fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim() },
         shippingAddress: { address: form.address.trim(), city: form.city.trim(), ...(form.notes.trim() && { notes: form.notes.trim() }) },
-        paymentMethod: 'cod', idempotencyKey: key.current,
-      });
+        paymentMethod: 'cod' as const,
+      };
+      const res = await sendCheckout(keys.current, orderService.create, order);
       if (!alive.current) {
         // The account changed while the order was being placed. The order is real and belongs to the account that sent it: empty THAT
         // account's saved cart (this page's own state is gone), and show nothing of it to whoever is signed in now.
@@ -210,9 +213,9 @@ export default function Checkout() {
           <h2 id="summary" className="mb-5 text-3xl font-extrabold">Order summary</h2>
           {error && <ErrorState error={error} onRetry={reload} compact title="We could not check your cart" />}
           <ul className="divide-y divide-neutral-300">
-            {(lines.length ? lines : items.map((i) => ({ productId: i.productId, size: i.size, color: i.color, quantity: i.quantity, name: i.name, image: i.image, unitPrice: i.unitPrice, lineTotal: i.unitPrice * i.quantity, status: 'ok' as const, available: i.maxStock }))).map((l) => (
+            {(lines.length ? lines : items.map((i) => ({ productId: i.productId, slug: i.slug, size: i.size, color: i.color, quantity: i.quantity, name: i.name, image: i.image, unitPrice: i.unitPrice, lineTotal: i.unitPrice * i.quantity, status: 'ok' as const, available: i.maxStock }))).map((l) => (
               <li key={`${l.productId}-${l.size}-${l.color}`} className="flex gap-3 py-3">
-                <div className="h-16 w-14 shrink-0 overflow-hidden bg-neutral-200"><Img src={l.image} alt={l.name} className="h-full w-full object-cover" /></div>
+                <div className="h-16 w-14 shrink-0 overflow-hidden bg-neutral-200"><Img {...productImage(l.slug, l.image)} alt={l.name} className="h-full w-full object-cover" /></div>
                 <div className="min-w-0 flex-1 text-sm"><p className="truncate font-semibold">{l.name}</p><p className="text-neutral-500">{l.color} / {l.size} &times; {l.quantity}</p>{l.status !== 'ok' && <p className="font-semibold text-red-600">{l.message}</p>}</div>
                 <p className="text-sm font-bold">{formatPrice(l.lineTotal ?? 0)}</p>
               </li>

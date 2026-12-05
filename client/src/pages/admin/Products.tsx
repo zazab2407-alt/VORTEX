@@ -11,6 +11,7 @@ import ErrorState from '../../components/ErrorState';
 import Pagination from '../../components/Pagination';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Img from '../../components/Img';
+import { productImage } from '../../utils/productImage';
 
 const LOW_STOCK = 10;
 
@@ -63,7 +64,7 @@ export default function Products() {
                   const low = (p.totalStock ?? 0) <= LOW_STOCK;
                   return (
                     <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
-                      <Img src={p.images[0]} alt="" className="h-20 w-16 shrink-0 object-cover" />
+                      <Img {...productImage(p.slug, p.images[0])} alt="" className="h-20 w-16 shrink-0 object-cover" />
                       <div className="min-w-0 flex-1 basis-48">
                         <p className="truncate font-semibold">{p.name}</p>
                         <p className="text-xs capitalize text-neutral-500">{p.category} &middot; {p.gender}</p>

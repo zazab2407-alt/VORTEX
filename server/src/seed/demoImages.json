@@ -3,6 +3,363 @@
   "records": [
     {
       "kind": "product-photo",
+      "photo": "apex-performance-tee",
+      "file": "/images/products/demo/apex-performance-tee.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "apex-performance-tee"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "surge-training-shorts",
+      "file": "/images/products/demo/surge-training-shorts.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "surge-training-shorts"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "drift-oversized-tee",
+      "file": "/images/products/demo/drift-oversized-tee.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "drift-oversized-tee"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "dryline-swim-towel",
+      "file": "/images/products/demo/dryline-swim-towel.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "dryline-swim-towel"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "ease-mobility-shorts",
+      "file": "/images/products/demo/ease-mobility-shorts.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "ease-mobility-shorts"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "flow-studio-jumpsuit",
+      "file": "/images/products/demo/flow-studio-jumpsuit.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "flow-studio-jumpsuit"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "lumen-reflective-vest",
+      "file": "/images/products/demo/lumen-reflective-vest.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "lumen-reflective-vest"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "pose-lightweight-joggers",
+      "file": "/images/products/demo/pose-lightweight-joggers.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "pose-lightweight-joggers"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "serene-yoga-top",
+      "file": "/images/products/demo/serene-yoga-top.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "serene-yoga-top"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "stride-singlet",
+      "file": "/images/products/demo/stride-singlet.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "stride-singlet"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "trail-runner-belt",
+      "file": "/images/products/demo/trail-runner-belt.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "trail-runner-belt"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "stretch-band-set",
+      "file": "/images/products/demo/stretch-band-set.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "stretch-band-set"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "calm-oversized-crewneck",
+      "file": "/images/products/demo/calm-oversized-crewneck.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "calm-oversized-crewneck"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "core-duffel-bag",
+      "file": "/images/products/demo/core-duffel-bag.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "core-duffel-bag"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "insight-running-socks-3-pack",
+      "file": "/images/products/demo/insight-running-socks-3-pack.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "insight-running-socks-3-pack"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "zephyr-running-jacket",
+      "file": "/images/products/demo/zephyr-running-jacket.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Resized to 1000x1250 (4:5) and converted to WebP.",
+      "usedBy": [
+        "zephyr-running-jacket"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "titan-compression-tank",
+      "file": "/images/products/demo/titan-compression-tank.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Cropped from a 5-product contact sheet, resized to 1000x1250 (4:5), converted to WebP.",
+      "usedBy": [
+        "titan-compression-tank"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "velocity-joggers",
+      "file": "/images/products/demo/velocity-joggers.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Cropped from a 5-product contact sheet, resized to 1000x1250 (4:5), converted to WebP.",
+      "usedBy": [
+        "velocity-joggers"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "stealth-windrunner-jacket",
+      "file": "/images/products/demo/stealth-windrunner-jacket.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Cropped from a 5-product contact sheet, resized to 1000x1250 (4:5), converted to WebP.",
+      "usedBy": [
+        "stealth-windrunner-jacket"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "pulse-cropped-hoodie",
+      "file": "/images/products/demo/pulse-cropped-hoodie.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Cropped from a 5-product contact sheet, resized to 1000x1250 (4:5), converted to WebP.",
+      "usedBy": [
+        "pulse-cropped-hoodie"
+      ]
+    },
+    {
+      "kind": "product-photo",
+      "photo": "vortex-pro-cap",
+      "file": "/images/products/demo/vortex-pro-cap.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "Cropped from a 5-product contact sheet, resized to 1000x1250 (4:5), converted to WebP.",
+      "usedBy": [
+        "vortex-pro-cap"
+      ]
+    },
+    {
+      "kind": "product-photo",
       "photo": "photo-01",
       "file": "/images/products/demo/photo-01.webp",
       "sourceTitle": "Woman doing squat workout in gym with barbell, back view.jpg",

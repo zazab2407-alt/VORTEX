@@ -4,8 +4,10 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { productService } from '../services/api';
 import { useAsync } from '../hooks/useAsync';
 import { useShopConfig } from '../hooks/useShopConfig';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import type { Gender, ProductFilters, SortOption } from '../types';
+import type { ProductFilters, SortOption } from '../types';
+import { COLLECTION_TITLES, SORT_VALUES, parseShopParams, shopTitle } from '../utils/shopParams';
 import FilterPanel from '../components/FilterPanel';
 import { priceScale } from '../utils/priceScale';
 import ProductGrid from '../components/ProductGrid';
@@ -13,13 +15,7 @@ import Pagination from '../components/Pagination';
 import ErrorState from '../components/ErrorState';
 
 const PAGE_SIZE = 12;
-const SORTS: { value: SortOption; label: string }[] = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'best', label: 'Best Selling' },
-  { value: 'price-asc', label: 'Price: Low to High' },
-  { value: 'price-desc', label: 'Price: High to Low' },
-];
-const COLLECTION_TITLES = { new: 'New Arrivals', best: 'Best Sellers', sale: 'Sale' } as const;
+const SORT_LABELS: Record<SortOption, string> = { newest: 'Newest', best: 'Best Selling', 'price-asc': 'Price: Low to High', 'price-desc': 'Price: High to Low' };
 
 export default function Shop() {
   const [params, setParams] = useSearchParams();
@@ -27,25 +23,23 @@ export default function Shop() {
   const latestParams = useRef(params);
   latestParams.current = params;
   const [drawer, setDrawer] = useState(false);
+  const drawerPanel = useRef<HTMLElement>(null);
+  // Filter drawer = a real dialog: focus moves in, Tab stays inside, Escape closes, the page behind does not scroll, focus returns to the Filters button.
+  useDialogFocus(drawer, drawerPanel, () => setDrawer(false));
+  // The drawer only exists below the lg breakpoint. If the window grows past it while open, close it, so the page is not left scroll-locked behind a hidden dialog.
+  useEffect(() => {
+    if (!drawer) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => { if (mq.matches) setDrawer(false); };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [drawer]);
   const gridTop = useRef<HTMLDivElement>(null);
   const { currencySymbol } = useShopConfig();
 
-  const filters: ProductFilters = useMemo(() => {
-    const num = (k: string) => (params.get(k) ? Number(params.get(k)) : undefined);
-    const col = params.get('collection');
-    return {
-      q: params.get('q') ?? undefined,
-      category: params.get('category') ?? undefined,
-      gender: (params.get('gender') as Gender) ?? undefined,
-      size: params.get('size') ?? undefined,
-      color: params.get('color') ?? undefined,
-      minPrice: num('minPrice'),
-      maxPrice: num('maxPrice'),
-      collection: col === 'new' || col === 'best' || col === 'sale' ? col : undefined,
-      sort: (params.get('sort') as SortOption) ?? 'newest',
-      page: Math.max(1, num('page') ?? 1),
-    };
-  }, [params]);
+  // The URL is untrusted input: malformed numbers, unknown sort/gender/collection values and "undefined"-style leftovers are dropped here
+  // (see utils/shopParams.ts), so they never reach the API or the page title.
+  const filters: ProductFilters = useMemo(() => parseShopParams(params), [params]);
 
   const [searchText, setSearchText] = useState(filters.q ?? '');
   useEffect(() => setSearchText(filters.q ?? ''), [filters.q]);
@@ -82,9 +76,7 @@ export default function Shop() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta, items]);
 
-  const title = filters.collection ? COLLECTION_TITLES[filters.collection]
-    : filters.gender ? `${filters.gender === 'men' ? "Men's" : "Women's"} Gear`
-    : filters.q ? `Results for "${filters.q}"` : 'All Products';
+  const title = shopTitle(filters);
   useDocumentTitle(title);
 
   const total = meta?.total ?? 0;
@@ -117,7 +109,7 @@ export default function Shop() {
         <label className="flex items-center gap-2 text-sm">
           <span className="sr-only sm:not-sr-only">Sort by</span>
           <select value={filters.sort} onChange={(e) => patch({ sort: e.target.value as SortOption })} className="input !w-auto cursor-pointer pr-8">
-            {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            {SORT_VALUES.map((value) => <option key={value} value={value}>{SORT_LABELS[value]}</option>)}
           </select>
         </label>
       </div>
@@ -155,7 +147,7 @@ export default function Shop() {
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
           <div className="absolute inset-0 animate-fade-in bg-black/60" onClick={() => setDrawer(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[88%] max-w-sm animate-slide-right flex-col bg-white">
+          <aside ref={drawerPanel} className="absolute inset-y-0 left-0 flex w-[88%] max-w-sm animate-slide-right flex-col bg-white">
             <div className="flex items-center justify-between border-b border-neutral-200 p-4">
               <h2 className="text-2xl font-extrabold">Filters</h2>
               <button onClick={() => setDrawer(false)} aria-label="Close filters"><X size={24} /></button>

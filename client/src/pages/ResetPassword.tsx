@@ -1,14 +1,25 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { authService } from '../services/auth';
 import { ApiClientError } from '../services/http';
+import { readResetToken, withoutHash } from '../utils/resetToken';
 import Field from '../components/Field';
 
 export default function ResetPassword() {
   useDocumentTitle('Reset password');
-  const token = new URLSearchParams(useLocation().hash.slice(1)).get('token') ?? '';
+  const location = useLocation();
+  const navigate = useNavigate();
+  // The token is read from the URL once and kept in memory only. As soon as it is read, the hash is REPLACED (not pushed) with
+  // a hash-free URL, so it does not stay in the address bar, the history entry, a copied link or any later navigation.
+  const [token, setToken] = useState(() => readResetToken(location.hash));
+  useEffect(() => {
+    if (!location.hash) return;
+    const fresh = readResetToken(location.hash); // a new link pasted into this same tab only changes the hash
+    if (fresh) setToken(fresh);
+    navigate(withoutHash(location), { replace: true });
+  }, [location.hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const { refreshSession } = useAuth();
   const [form, setForm] = useState({ password: '', confirm: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});

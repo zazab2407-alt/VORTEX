@@ -7,8 +7,11 @@ import type { CartQuote } from '../types';
 /**
  * Asks the server what the current cart costs (prices, stock, coupon, shipping, total) whenever the cart or coupon changes.
  * Quantities above available stock are trimmed automatically, and a coupon that stopped being valid is removed with a message.
+ *
+ * `applyChanges: false` makes it READ-ONLY (used by the cart drawer, which can be open on top of the cart page): the quote is
+ * fetched and returned, but the cart is not edited and no toast is shown, so two copies of this hook never fight or repeat a message.
  */
-export function useCartQuote() {
+export function useCartQuote({ applyChanges = true }: { applyChanges?: boolean } = {}) {
   const { items, couponCode, setCoupon, syncFromQuote } = useCart();
   const { toast } = useToast();
   const [quote, setQuote] = useState<CartQuote | null>(null);
@@ -26,9 +29,11 @@ export function useCartQuote() {
         const q = await cartService.quote(items, couponCode, ctrl.signal);
         if (ctrl.signal.aborted) return;
         setQuote(q); setError(null);
-        const trimmed = syncFromQuote(q.lines);
-        if (trimmed.length) toast(`Quantity reduced to the stock available for ${trimmed.join(', ')}`, 'error');
-        if (q.coupon && !q.coupon.valid) { toast(q.coupon.error ?? 'Your coupon was removed', 'error'); setCoupon(null); }
+        if (applyChanges) {
+          const trimmed = syncFromQuote(q.lines);
+          if (trimmed.length) toast(`Quantity reduced to the stock available for ${trimmed.join(', ')}`, 'error');
+          if (q.coupon && !q.coupon.valid) { toast(q.coupon.error ?? 'Your coupon was removed', 'error'); setCoupon(null); }
+        }
       } catch (e) {
         if (!ctrl.signal.aborted) setError(e as Error);
       } finally {

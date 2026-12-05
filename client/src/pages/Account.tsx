@@ -133,17 +133,18 @@ export default function Account() {
           <button className="btn btn-outline !px-5 !py-3" disabled={signingOut} onClick={() => void signOut()}><LogOut size={18} /> {signingOut ? 'Logging out...' : 'Log out'}</button>
         </div>
       </div>
-      <div role="tablist" aria-label="Account sections" className="mb-8 flex gap-2 overflow-x-auto">
+      {/* Plain toggle buttons, not ARIA tabs: the full tab pattern needs arrow-key navigation and roving focus, and nothing here needs it. */}
+        <div role="group" aria-label="Account sections" className="mb-8 flex gap-2 overflow-x-auto">
         {tabsForRole(TABS, user.role).map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}
             className={`whitespace-nowrap border px-5 py-2.5 font-display text-lg font-bold uppercase tracking-wider transition-colors ${tab === t.id ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-300 hover:border-neutral-950'}`}>{t.label}</button>
         ))}
       </div>
-      <div role="tabpanel">
+      <section aria-label={TABS.find((t) => t.id === tab)?.label}>
         {tab === 'profile' && <ProfileTab />}
         {tab === 'orders' && <OrdersTab />}
         {tab === 'password' && <PasswordTab />}
-      </div>
+      </section>
     </div>
   );
 }

@@ -14,7 +14,7 @@ export default function Wishlist() {
   useDocumentTitle('Wishlist');
   const { ids, retain } = useWishlist();
   const { status, unavailable, reload: reloadList } = useWishlistState();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { data, loading, error, reload } = useAsync((s) => productService.byIds(ids, s), [ids.join(',')]);
 
   // Hide saved products that are not available right now (this does not delete them from the account)
@@ -25,7 +25,9 @@ export default function Wishlist() {
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // "Nothing saved yet" is only shown when nothing at all is saved; saved-but-unavailable products get their own message
-  const view = wishlistView({ signedIn: !!user, status, shown: ids.length, unavailable });
+  // While the first "who is signed in?" check is still running, `user` is null for EVERYONE. Showing "Sign in to save products"
+  // then would tell a signed-in customer they are logged out, so the page waits (skeleton) until the session is known.
+  const view = authLoading ? 'loading' : wishlistView({ signedIn: !!user, status, shown: ids.length, unavailable });
   const many = unavailable !== 1;
 
   return (
