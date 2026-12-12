@@ -24,11 +24,6 @@ export function readStored<T>(storage: StorageReader, key: string, initial: T, s
   }
 }
 
-/** A saved list of product ids (the wishlist). Anything that is not an array becomes []; non-string entries are dropped. Order is kept. */
-export function sanitizeIds(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
-}
-
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === 'string';
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

@@ -4,7 +4,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readStored, sanitizeIds, sanitizeCartItems, sanitizeCoupon, isCartItem } from '../src/utils/storageShape.ts';
+import { readStored, sanitizeCartItems, sanitizeCoupon, isCartItem } from '../src/utils/storageShape.ts';
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 const ID_A = '507f1f77bcf86cd799439011';
@@ -17,6 +17,19 @@ const line = (over = {}) => ({
 const without = (obj, field) => { const { [field]: _omitted, ...rest } = obj; return rest; };
 const fakeStorage = (data) => ({ getItem: (k) => (k in data ? data[k] : null) });
 const WRONG_TOP_LEVEL = [{}, 'x', 123, true, false, null, undefined];
+// A sample sanitizer for the readStored tests (the real ones are the cart and coupon sanitizers below).
+const onlyStrings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
+
+describe('dead code stays removed', () => {
+  test('storageShape no longer exports sanitizeIds (the wishlist lives on the server now)', async () => {
+    const mod = await import('../src/utils/storageShape.ts'); assert.equal('sanitizeIds' in mod, false);
+    assert.doesNotMatch(readFileSync(new URL('../src/utils/storageShape.ts', import.meta.url), 'utf8'), /sanitizeIds/);
+  });
+  test('routing no longer exports isCustomerOnlyPath / CUSTOMER_ONLY_ROOTS (nothing in the app used them)', async () => {
+    const mod = await import('../src/utils/routing.ts'); assert.equal('isCustomerOnlyPath' in mod, false);
+    assert.doesNotMatch(readFileSync(new URL('../src/utils/routing.ts', import.meta.url), 'utf8'), /isCustomerOnlyPath|CUSTOMER_ONLY_ROOTS/);
+  });
+});
 
 describe('readStored (missing, invalid and throwing storage)', () => {
   test('missing key returns the initial value', () => {
@@ -27,12 +40,12 @@ describe('readStored (missing, invalid and throwing storage)', () => {
   });
   test('invalid JSON returns the initial value', () => {
     for (const raw of ['{bad', '[1,', 'undefined', "{'a':1}", '[', 'NaN']) {
-      assert.deepEqual(readStored(fakeStorage({ k: raw }), 'k', ['init'], sanitizeIds), ['init'], raw);
+      assert.deepEqual(readStored(fakeStorage({ k: raw }), 'k', ['init'], onlyStrings), ['init'], raw);
     }
   });
   test('getItem throwing returns the initial value', () => {
     const boom = { getItem() { throw new Error('SecurityError'); } };
-    assert.deepEqual(readStored(boom, 'k', ['init'], sanitizeIds), ['init']);
+    assert.deepEqual(readStored(boom, 'k', ['init'], onlyStrings), ['init']);
     assert.equal(readStored(boom, 'k', null), null);
   });
   test('a throwing sanitizer returns the initial value instead of crashing', () => {
@@ -40,36 +53,14 @@ describe('readStored (missing, invalid and throwing storage)', () => {
     assert.deepEqual(readStored(fakeStorage({ k: '[1]' }), 'k', ['init'], bad), ['init']);
   });
   test('valid JSON is sanitized, not trusted', () => {
-    assert.deepEqual(readStored(fakeStorage({ k: '{"a":1}' }), 'k', ['init'], sanitizeIds), []);
-    assert.deepEqual(readStored(fakeStorage({ k: '["a",1,"b"]' }), 'k', ['init'], sanitizeIds), ['a', 'b']);
+    assert.deepEqual(readStored(fakeStorage({ k: '{"a":1}' }), 'k', ['init'], onlyStrings), []);
+    assert.deepEqual(readStored(fakeStorage({ k: '["a",1,"b"]' }), 'k', ['init'], onlyStrings), ['a', 'b']);
   });
   test('without a sanitizer the parsed value is returned as before', () => {
     assert.deepEqual(readStored(fakeStorage({ k: '{"a":1}' }), 'k', null), { a: 1 });
   });
   test('reads the requested key only', () => {
-    assert.deepEqual(readStored(fakeStorage({ other: '["x"]', k: '["y"]' }), 'k', [], sanitizeIds), ['y']);
-  });
-});
-
-describe('sanitizeIds (wishlist)', () => {
-  test('wrong top-level types become an empty list', () => {
-    for (const v of WRONG_TOP_LEVEL) assert.deepEqual(sanitizeIds(v), [], String(v));
-    assert.deepEqual(sanitizeIds({ length: 1, 0: 'a' }), []);
-  });
-  test('mixed values keep only strings, in their original order', () => {
-    assert.deepEqual(sanitizeIds([ID_B, null, 5, ID_A, {}, [ID_A], true, undefined, 'x']), [ID_B, ID_A, 'x']);
-  });
-  test('valid lists are preserved exactly, including order and duplicates', () => {
-    assert.deepEqual(sanitizeIds([ID_B, ID_A, ID_B]), [ID_B, ID_A, ID_B]);
-    assert.deepEqual(sanitizeIds([]), []);
-  });
-  test('does not judge whether a string is a real product id (the existing isValidId filter does that)', () => {
-    assert.deepEqual(sanitizeIds(['not-an-id']), ['not-an-id']);
-  });
-  test('does not mutate its input', () => {
-    const input = Object.freeze([ID_A, 5, ID_B]);
-    assert.deepEqual(sanitizeIds(input), [ID_A, ID_B]);
-    assert.deepEqual([...input], [ID_A, 5, ID_B]);
+    assert.deepEqual(readStored(fakeStorage({ other: '["x"]', k: '["y"]' }), 'k', [], onlyStrings), ['y']);
   });
 });
 

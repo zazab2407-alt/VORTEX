@@ -9,17 +9,22 @@ import { checkVerifiedPhotos } from '../scripts/check-images.mjs';
 
 const productImageFile = fileURLToPath(new URL('../src/utils/productImage.ts', import.meta.url));
 const productImageSource = readFileSync(productImageFile, 'utf8');
-const { productFallbackSrc } = loadTsx('utils/productFallback.ts');
+const fallbackModule = loadTsx('utils/productFallback.ts');
+const { productFallbackSrc } = fallbackModule;
 const real = loadTsx('utils/productImage.ts');
 
 /** Runs the real productImage.ts source with a different registry, so precedence can be tested before any photo is approved. */
-function withRegistry(registry) {
+function withRegistry(registry, extras = {}) {
   const declaration = /VERIFIED_PHOTOS: Readonly<Record<string, string>> = \{[\s\S]*?\n\};/;
+  const extraDeclaration = /VERIFIED_EXTRA_PHOTOS: Readonly<Record<string, readonly string\[\]>> = \{[\s\S]*?\n\};/;
   assert.ok(declaration.test(productImageSource), 'registry declaration changed; update this test');
-  const source = productImageSource.replace(declaration, `VERIFIED_PHOTOS: Readonly<Record<string, string>> = ${JSON.stringify(registry)};`);
+  assert.ok(extraDeclaration.test(productImageSource), 'extra registry declaration changed; update this test');
+  const source = productImageSource
+    .replace(declaration, `VERIFIED_PHOTOS: Readonly<Record<string, string>> = ${JSON.stringify(registry)};`)
+    .replace(extraDeclaration, `VERIFIED_EXTRA_PHOTOS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(extras)};`);
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
   const module = { exports: {} };
-  new Function('require', 'module', 'exports', outputText)((spec) => (spec === './productFallback' ? { productFallbackSrc } : null), module, module.exports);
+  new Function('require', 'module', 'exports', outputText)((spec) => (spec === './productFallback' ? fallbackModule : null), module, module.exports);
   return module.exports;
 }
 
@@ -63,8 +68,76 @@ describe('the real registry', () => {
 
   test('no photo is registered without a visual review: the registry only holds entries that pass check:images', async () => {
     const { count, problems } = await checkVerifiedPhotos();
-    assert.equal(count, Object.keys(real.VERIFIED_PHOTOS).length);
+    assert.equal(count, Object.keys(real.VERIFIED_PHOTOS).length + Object.values(real.VERIFIED_EXTRA_PHOTOS).flat().length);
     assert.deepEqual(problems, []);
+  });
+});
+
+describe('product gallery (primary photo first, then approved extras)', () => {
+  const primary = '/images/products/demo/core-duffel-bag.webp';
+  const back = '/images/products/demo/core-duffel-bag-back.webp';
+  const g = withRegistry({ 'core-duffel-bag': primary }, { 'core-duffel-bag': [back] });
+
+  test('a verified product shows its primary photo first, then its extras, all with the placeholder as fallback', () => {
+    const gallery = g.productGallery('core-duffel-bag', [STORED_WRONG]);
+    assert.deepEqual(gallery.map((s) => s.src), [primary, back]);
+    for (const s of gallery) assert.equal(s.fallbackSrc, productFallbackSrc('core-duffel-bag'));
+    assert.ok(!JSON.stringify(gallery).includes('photo-34'));
+  });
+
+  test('a verified product without extras shows exactly one image', () => {
+    const one = withRegistry({ 'core-duffel-bag': primary });
+    assert.deepEqual(one.productGallery('core-duffel-bag', [STORED_WRONG]).map((s) => s.src), [primary]);
+  });
+
+  test('an unverified, unapproved product shows one placeholder and never its stored photos', () => {
+    const gallery = real.productGallery('pacific-swim-cap', [STORED_WRONG, '/images/products/demo/photo-10.webp']);
+    assert.deepEqual(gallery.map((s) => s.src), [productFallbackSrc('pacific-swim-cap')]);
+  });
+
+  test('an approved product shows each of its stored photos', () => {
+    const gallery = real.productGallery('grip-training-gloves', ['/images/products/demo/a.webp', '/images/products/demo/b.webp']);
+    assert.deepEqual(gallery.map((s) => s.src), ['/images/products/demo/a.webp', '/images/products/demo/b.webp']);
+  });
+
+  test('the real registry: every verified product gallery starts with its primary photo', () => {
+    for (const [slug, path] of Object.entries(real.VERIFIED_PHOTOS)) assert.equal(real.productGallery(slug, [])[0].src, path);
+  });
+});
+
+describe('server copy of the registry (used by order emails)', () => {
+  test('matches the client registry exactly (primary and extra photos)', async () => {
+    const server = await import('../../server/src/seed/verifiedPhotos.js');
+    assert.deepEqual({ ...server.VERIFIED_PHOTOS }, { ...real.VERIFIED_PHOTOS });
+    assert.deepEqual({ ...server.VERIFIED_EXTRA_PHOTOS }, { ...real.VERIFIED_EXTRA_PHOTOS });
+  });
+
+  test('verifiedPhotoFor never returns inherited keys', async () => {
+    const server = await import('../../server/src/seed/verifiedPhotos.js');
+    assert.equal(server.verifiedPhotoFor('constructor'), undefined);
+    assert.equal(server.verifiedPhotoFor('__proto__'), undefined);
+    assert.equal(server.verifiedPhotoFor('core-duffel-bag'), '/images/products/demo/core-duffel-bag.webp');
+  });
+
+  test('the server approved lists match the review ledger and the client approved list', async () => {
+    const ledger = JSON.parse(readFileSync(fileURLToPath(new URL('../../server/src/seed/fallbackLedger.json', import.meta.url)), 'utf8')).records;
+    const approvedInLedger = ledger.filter((r) => r.status === 'approved').map((r) => r.slug).sort();
+    const server = await import('../../server/src/seed/verifiedPhotos.js');
+    assert.deepEqual([...server.REVIEWED_BASE_SLUGS].sort(), approvedInLedger);
+    assert.deepEqual([...server.APPROVED_STORED_SLUGS].sort(), [...real.APPROVED_PRODUCT_PHOTOS].sort());
+  });
+});
+
+describe('extra photos follow the same documentation rules; numbered names are rejected', () => {
+  const run = async (extras) => (await checkVerifiedPhotos(undefined, undefined, extras)).problems.join(' | ');
+
+  test('a numbered extra (a placeholder, not an approved photo) is rejected', async () => assert.match(await run({ 'core-duffel-bag': ['/images/products/demo/core-duffel-bag2.webp'] }), /descriptive-name/));
+  test('a descriptive extra without its file or licence record is rejected', async () => assert.match(await run({ 'core-duffel-bag': ['/images/products/demo/core-duffel-bag-back.webp'] }), /does not exist/));
+  test('the registry as shipped has exactly one extra photo: the orange Hydra shaker (orange is a catalogue colour)', async () => {
+    assert.deepEqual({ ...real.VERIFIED_EXTRA_PHOTOS }, { 'hydra-shaker-bottle': ['/images/products/demo/hydra-shaker-bottle-orange.webp'] });
+    const { PRODUCTS, slugOf } = await import('../../server/src/seed/catalog.js');
+    const hydra = PRODUCTS.find((p) => slugOf(p.name) === 'hydra-shaker-bottle');
+    assert.ok(hydra.colors.some((c) => c.name === 'Orange'));
   });
 });
 

@@ -1,5 +1,28 @@
 # Image licences and sources
 
+## Update 2026-12-07 (supersedes the counts below where they differ)
+
+Current state of the 40 products, from the registries and `npm run check:images`:
+
+- **21 products** show a verified AI-generated photo from `client/public/images/products/demo/<slug>.webp` (`VERIFIED_PHOTOS`). Each has a record in `server/src/seed/demoImages.json` with its source, licence note and the product it is used by.
+- **3 products** show an approved real photo from `client/public/images/products/fallback/<slug>.webp` (`current-swim-shorts`, `pace-running-tights`, `hydra-shaker-bottle`). The owner confirmed these are AI-generated. They are documented in `server/src/seed/fallbackLedger.json` (status `approved`, source, licence note, hash, review date). The generator tool is **not recorded** and no generator terms are claimed here: the owner must confirm the generator's commercial-use terms.
+- **4 products** show their approved stored photo (`APPROVED_PRODUCT_PHOTOS`).
+- **12 products** show their original VORTEX placeholder (`client/public/images/products/placeholders/<slug>.webp`, 1000x1250, "Product photo coming soon"): `momentum-tech-hoodie`, `nova-training-shorts`, `sprint-split-shorts`, `aero-half-zip-pullover`, `lotus-wide-leg-pants`, `grounding-yoga-mat`, `pacific-swim-cap` (no photo yet) and five owner photos rejected on review: `cadence-crop-tee` (pink, catalogue has white and olive), `balance-pilates-bodysuit` (sage green, catalogue has black and navy), `lagoon-two-piece-set` (teal full-length leggings, catalogue has navy and sand), `riptide-training-swim-trunks` (navy with teal stripes, catalogue has black, orange and grey), `tide-racerback-swimsuit` (large wave emblem and TIDE logotype that look like a third-party brand mark).
+- **Extra photo:** `/images/products/demo/hydra-shaker-bottle-orange.webp` (orange is a catalogue colour of Hydra Shaker Bottle) is shown after the primary black photo in the gallery. It was copied unchanged from `products/products/ai/hydra-shaker-bottle.webp` and recorded in `demoImages.json` under the existing owner-confirmed ChatGPT / OpenAI record format (it comes from the owner's `ai` folder, the batch covered by the owner's 2026-12-05 confirmation; its individual generation record is not kept).
+- **Numbered files** (`<slug>2.webp`, `<slug>3.webp`) in the fallback folder are the owner's placeholders. They are never shown as product photos, never approved, and are not changed.
+- **Stealth Windrunner Jacket** keeps the existing client image (with reflective details). The different version in `products/products/ai` was not used.
+- A photo that is new or changed in `fallback` stays unreviewed (the placeholder is shown) until it is looked at and recorded in the ledger; a changed hash alone never approves it. The check runs only when `npm run check:images` / `npm test` / `npm run build` is run.
+- Audit copies of the files that were replaced or restored are in `products/_review` (`restored/`, `fallbackLedger.before-2026-12-07.json`, `demoImages.before-2026-12-07.json`).
+
+Email hero: `/images/email/hero.jpg` is a 1200x720 JPEG re-encoded from `/images/site/hero.webp` (Andrea Piacquadio, CC0, see the hero row above) by `server/scripts/build-email-assets.mjs`.
+
+## Owner decision on image licensing
+
+- **2026-12-05:** the project owner confirmed commercial use of the 21 AI-generated product images (ChatGPT / OpenAI image generation, under the OpenAI Terms of Use). The developer did not verify those terms independently; re-check them if they change.
+- **2026-12-07:** the project owner stated that all VORTEX images are licensed for use and approved keeping the current images and using them commercially. No image was replaced or deleted.
+- `server/tests/seed.test.mjs` accepts exactly two kinds of record: an allow-listed open licence with a Wikimedia Commons source page, or the OpenAI Terms of Use entry that carries the owner's dated confirmation, the OpenAI terms URL and the generation note. Any record without a licence and source fails the test.
+
+
 ## Current storefront status (read this first)
 
 - **5 product photos are approved** after a visual check against the product. They are shown as they are: `aura-seamless-sports-bra`, `flux-high-waist-leggings`, `elevate-longline-bra`, `grip-training-gloves`, `hydra-shaker-bottle`.

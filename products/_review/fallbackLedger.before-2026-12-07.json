@@ -1,0 +1,285 @@
+{
+  "_about": "Visual review of every product's fallback image (client/public/images/products/fallback). 'placeholder' is the branded generated placeholder; the same placeholder is kept in client/public/images/products/placeholders/<slug>.webp (placeholderSha256). The storefront shows the placeholder whenever the real photo is not approved. A real photo is shown only when its status is 'approved' AND its hash matches sha256 AND a source and licence are recorded.",
+  "records": [
+    {
+      "slug": "aero-half-zip-pullover",
+      "sha256": "59082a0bff8daadab7db56772af4d42b49108f1264b365f2966f588eac703346",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "59082a0bff8daadab7db56772af4d42b49108f1264b365f2966f588eac703346"
+    },
+    {
+      "slug": "apex-performance-tee",
+      "sha256": "d332d13f3ccace00f0dcd7fc80e0510e4fb430baf5a66bae72c4e4e6c71f2d70",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "d332d13f3ccace00f0dcd7fc80e0510e4fb430baf5a66bae72c4e4e6c71f2d70"
+    },
+    {
+      "slug": "aura-seamless-sports-bra",
+      "sha256": "a80ac0bbd91e8a05e572f22b1fb18b1d57893e502d2d7faae764bc594016f429",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "a80ac0bbd91e8a05e572f22b1fb18b1d57893e502d2d7faae764bc594016f429"
+    },
+    {
+      "slug": "balance-pilates-bodysuit",
+      "sha256": "34761b5521976c046565a115345b03d8436a16892e57c235192054049d3adf12",
+      "status": "blocked",
+      "reason": "Real photo of a sage-green bodysuit. The catalogue offers black and navy only, so it does not show this product.",
+      "placeholderSha256": "81eee8edee6d04fa3b47e05f222c7d858f20dd8dc5f2a8bf36642610b0c1ae05"
+    },
+    {
+      "slug": "cadence-crop-tee",
+      "sha256": "2a6ba2d15f321c59eb90436b3de9530d3b4c63e6a2c8d02a829e299658584181",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "2a6ba2d15f321c59eb90436b3de9530d3b4c63e6a2c8d02a829e299658584181"
+    },
+    {
+      "slug": "calm-oversized-crewneck",
+      "sha256": "ed766be0f94aeb292d336cc4181d5189120f97c9b6d8648a7ea3444f69332a03",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "ed766be0f94aeb292d336cc4181d5189120f97c9b6d8648a7ea3444f69332a03"
+    },
+    {
+      "slug": "core-duffel-bag",
+      "sha256": "f9c115dfc8c098a1485211a723afd5a963839b24c30ee1cab390f2619be1cf01",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "f9c115dfc8c098a1485211a723afd5a963839b24c30ee1cab390f2619be1cf01"
+    },
+    {
+      "slug": "current-swim-shorts",
+      "sha256": "f2f1ed3a23c477dc91e51a3c104acd4f76879639b676a7d7e485cbea05e83b41",
+      "status": "pending",
+      "reason": "Real photo of navy shorts that match the catalogue. No source or licence recorded yet.",
+      "placeholderSha256": "457141daeb148a8b766379e6e9155e9b17dc45c567e3efeb940151f12906fbff"
+    },
+    {
+      "slug": "drift-oversized-tee",
+      "sha256": "e5164c81be08098d1284f0eb57eba04697421b356388f4a8181daf89cd262b5f",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "e5164c81be08098d1284f0eb57eba04697421b356388f4a8181daf89cd262b5f"
+    },
+    {
+      "slug": "dryline-swim-towel",
+      "sha256": "ec93a5bb16a27bc6c27ae8fc291c8983222c27e83eec3a00ed30aac032c7b78e",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "ec93a5bb16a27bc6c27ae8fc291c8983222c27e83eec3a00ed30aac032c7b78e"
+    },
+    {
+      "slug": "ease-mobility-shorts",
+      "sha256": "95657db787aa4299cc54628737ddb1de0115bb7f550c95ce7e0976aed5a0f1d2",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "95657db787aa4299cc54628737ddb1de0115bb7f550c95ce7e0976aed5a0f1d2"
+    },
+    {
+      "slug": "elevate-longline-bra",
+      "sha256": "a762e3983ff6a0e8d6a43a3f444b0a96bf69775d1c8916805de1e98534606263",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "a762e3983ff6a0e8d6a43a3f444b0a96bf69775d1c8916805de1e98534606263"
+    },
+    {
+      "slug": "flow-studio-jumpsuit",
+      "sha256": "bf75fb9447c7d5e33a5d2e164069c4f1f8605a6b2d3bcbfff258dc8b92630978",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "bf75fb9447c7d5e33a5d2e164069c4f1f8605a6b2d3bcbfff258dc8b92630978"
+    },
+    {
+      "slug": "flux-high-waist-leggings",
+      "sha256": "2f95f494f3a679bd173618c8c2dbf18764804a506f4ff45cd4126997df6302fc",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "2f95f494f3a679bd173618c8c2dbf18764804a506f4ff45cd4126997df6302fc"
+    },
+    {
+      "slug": "grip-training-gloves",
+      "sha256": "fd7b20df1ce38b5108c203de21ce327489d1e569d12357fc9a9b3cfcf9feb693",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "fd7b20df1ce38b5108c203de21ce327489d1e569d12357fc9a9b3cfcf9feb693"
+    },
+    {
+      "slug": "grounding-yoga-mat",
+      "sha256": "e681eb7d3a635dabec13f2e9c8619464c2c5d50f0105b519d8cef098832cdf83",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "e681eb7d3a635dabec13f2e9c8619464c2c5d50f0105b519d8cef098832cdf83"
+    },
+    {
+      "slug": "hydra-shaker-bottle",
+      "sha256": "a42b55037f5767b587f9837d51437a4fd3acec3eb4dd6a2966845a66fe35c759",
+      "status": "pending",
+      "reason": "Real photo of a black shaker. The catalogue offers orange, black and white. No source or licence recorded yet.",
+      "placeholderSha256": "e43af3abdc5d4dfc1362f68b6c4a6dc31f39303034bc2402ac692bb73194097d"
+    },
+    {
+      "slug": "insight-running-socks-3-pack",
+      "sha256": "1d794d8d37f4d5b7548916483af39fdab040e55dabdad792ef1946ca4527dfef",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "1d794d8d37f4d5b7548916483af39fdab040e55dabdad792ef1946ca4527dfef"
+    },
+    {
+      "slug": "lagoon-two-piece-set",
+      "sha256": "8823c71bbdb10b3bcf2ed89482da55d9110f723ffd42352d6293200480e4f6ac",
+      "status": "blocked",
+      "reason": "Real photo of a teal set. The catalogue offers navy and sand only.",
+      "placeholderSha256": "ccbdcc8be421a1fff0edfc255131d0f0d96ee8eebafb2485d18814464f6f0986"
+    },
+    {
+      "slug": "lotus-wide-leg-pants",
+      "sha256": "35c38c120f76e583ca1f69a35f025e9c0e136ae6773e25a054b5abb80cc32b0e",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "35c38c120f76e583ca1f69a35f025e9c0e136ae6773e25a054b5abb80cc32b0e"
+    },
+    {
+      "slug": "lumen-reflective-vest",
+      "sha256": "080338a328e3943a2c1f343291c037228c22158deb6425f08c257e709b202ab2",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "080338a328e3943a2c1f343291c037228c22158deb6425f08c257e709b202ab2"
+    },
+    {
+      "slug": "momentum-tech-hoodie",
+      "sha256": "b76fb0fc05aae8ba42d0878e5805119c312f9e01694ced715a3c1df5b85343ca",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "b76fb0fc05aae8ba42d0878e5805119c312f9e01694ced715a3c1df5b85343ca"
+    },
+    {
+      "slug": "nova-training-shorts",
+      "sha256": "b3c9818f21d040b223841a765b4df3fd80854a4ffd75322afdefa98462a43b3b",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "b3c9818f21d040b223841a765b4df3fd80854a4ffd75322afdefa98462a43b3b"
+    },
+    {
+      "slug": "pace-running-tights",
+      "sha256": "74cafc9b32b507c0d147283c88667532b36753d5212002320fc1010f9668fca1",
+      "status": "pending",
+      "reason": "Real photo of black running tights that match the catalogue. No source or licence recorded yet.",
+      "placeholderSha256": "9271f2fc21bf6fcce168a5beefa6d7d8d7d656f9979b7a60a225e2364bdb61e3"
+    },
+    {
+      "slug": "pacific-swim-cap",
+      "sha256": "df6dd30be04374414178ce84a6b4d7bfce3689bcb19563b7739642eae3befd05",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "df6dd30be04374414178ce84a6b4d7bfce3689bcb19563b7739642eae3befd05"
+    },
+    {
+      "slug": "pose-lightweight-joggers",
+      "sha256": "66afcf4a6d8f20e624ff77fd2eac0a42b246bc07e05194f3dc939f7a0086fc4e",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "66afcf4a6d8f20e624ff77fd2eac0a42b246bc07e05194f3dc939f7a0086fc4e"
+    },
+    {
+      "slug": "pulse-cropped-hoodie",
+      "sha256": "ad42dd260c97c253c7ee23f2faaddd5b991d93665f38789fd7a79771cdf94795",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "ad42dd260c97c253c7ee23f2faaddd5b991d93665f38789fd7a79771cdf94795"
+    },
+    {
+      "slug": "riptide-training-swim-trunks",
+      "sha256": "4d17e5dfc8e9e090ebe5c64e3615d68cc420edc71baa6756bcd0d7a873d04163",
+      "status": "blocked",
+      "reason": "Real photo of navy trunks with blue stripes. The catalogue offers black, orange and grey only.",
+      "placeholderSha256": "78a419224ce64dab53aef4e8cf423f5792f0287e3e3f1b8ab72c61f17d1b1ded"
+    },
+    {
+      "slug": "serene-yoga-top",
+      "sha256": "c90fb7f34abbe604709a884fc22d3487e323393936b0386446ff55d99e26afb5",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "c90fb7f34abbe604709a884fc22d3487e323393936b0386446ff55d99e26afb5"
+    },
+    {
+      "slug": "sprint-split-shorts",
+      "sha256": "64eae8c49a97973f52c33629178152fb2d8a31a1f65cb05b93fbb0b3ae8b7142",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "64eae8c49a97973f52c33629178152fb2d8a31a1f65cb05b93fbb0b3ae8b7142"
+    },
+    {
+      "slug": "stealth-windrunner-jacket",
+      "sha256": "5cc5f97faa8fd7e156e41ec622f14642bf85693640de09fc3ed883c5e84129e2",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "5cc5f97faa8fd7e156e41ec622f14642bf85693640de09fc3ed883c5e84129e2"
+    },
+    {
+      "slug": "stretch-band-set",
+      "sha256": "99f5d5ed4c24b045a1832218e548d07764706cca0423398b97eade274a3efd37",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "99f5d5ed4c24b045a1832218e548d07764706cca0423398b97eade274a3efd37"
+    },
+    {
+      "slug": "stride-singlet",
+      "sha256": "ea42c5eb07081c1fc8a35b7cbf20d2399f97c623c9262aa3e4df8869f3bd4c7e",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "ea42c5eb07081c1fc8a35b7cbf20d2399f97c623c9262aa3e4df8869f3bd4c7e"
+    },
+    {
+      "slug": "surge-training-shorts",
+      "sha256": "f6458757c2bad9e68db72dd482468669d62481fe5a38742176189955b9fa93ff",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "f6458757c2bad9e68db72dd482468669d62481fe5a38742176189955b9fa93ff"
+    },
+    {
+      "slug": "tide-racerback-swimsuit",
+      "sha256": "3733c0e7477cfe304907b8e4622f58550838269f8133b2f12e3bef19877c0010",
+      "status": "blocked",
+      "reason": "Shows a wave emblem with the word TIDE, which looks like a third-party brand mark. Not cleared for use.",
+      "placeholderSha256": "3c66060bdbcea1ee83b9db3b6e0da4fe890f56fca4390446ab82e78c305f23bd"
+    },
+    {
+      "slug": "titan-compression-tank",
+      "sha256": "f4373c70b7c736afc47002beb3629bdb9af1c4a81f5983c603afd37471d6e192",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "f4373c70b7c736afc47002beb3629bdb9af1c4a81f5983c603afd37471d6e192"
+    },
+    {
+      "slug": "trail-runner-belt",
+      "sha256": "97ada1e5b395a298f6e3e8c1022b33319ebaf268619dad27cfb54e892081c85d",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "97ada1e5b395a298f6e3e8c1022b33319ebaf268619dad27cfb54e892081c85d"
+    },
+    {
+      "slug": "velocity-joggers",
+      "sha256": "aa8a7ebb4ed0c73b4d53723dbc23317b27779e24e3a2648131fc0f888ed251c9",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "aa8a7ebb4ed0c73b4d53723dbc23317b27779e24e3a2648131fc0f888ed251c9"
+    },
+    {
+      "slug": "vortex-pro-cap",
+      "sha256": "00fb67f0bdfc2205e5630e884e9b876fca4bed2f25de41eeeba0fe4928da18dc",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "00fb67f0bdfc2205e5630e884e9b876fca4bed2f25de41eeeba0fe4928da18dc"
+    },
+    {
+      "slug": "zephyr-running-jacket",
+      "sha256": "db42fb3c196a3ceed032d5156e9ca4bdc93b657d26e64458c8af0adf78a5b908",
+      "status": "placeholder",
+      "reason": "Generated branded placeholder (build-fallbacks.mjs).",
+      "placeholderSha256": "db42fb3c196a3ceed032d5156e9ca4bdc93b657d26e64458c8af0adf78a5b908"
+    }
+  ]
+}

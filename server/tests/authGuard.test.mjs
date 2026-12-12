@@ -15,7 +15,7 @@ const ID = '64b7f0f0f0f0f0f0f0f0f0f0';
 const ADMIN_ROUTES = [
   ['POST', '/products'], ['PUT', `/products/${ID}`], ['PATCH', `/products/${ID}`], ['PATCH', `/products/${ID}/stock`], ['DELETE', `/products/${ID}`],
   ['POST', '/categories'], ['PUT', `/categories/${ID}`], ['PATCH', `/categories/${ID}`], ['DELETE', `/categories/${ID}`],
-  ['GET', '/admin/stats'], ['GET', '/admin/products'], ['GET', `/admin/products/${ID}`], ['GET', '/admin/categories'], ['POST', '/admin/uploads'],
+  ['GET', '/admin/stats'], ['GET', '/admin/products'], ['GET', `/admin/products/${ID}`], ['GET', '/admin/categories'], ['POST', '/admin/uploads'], ['DELETE', '/admin/uploads'],
 ];
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 

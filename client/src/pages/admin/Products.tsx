@@ -38,7 +38,7 @@ export default function Products() {
   const remove = async () => {
     if (!toDelete) return;
     setBusy(true);
-    try { await adminService.deleteProduct(toDelete.id); toast(`"${toDelete.name}" deleted`); setToDelete(null); reload(); }
+    try { await adminService.deleteProduct(toDelete.id); toast(`"${toDelete.name}" removed from the store`); setToDelete(null); reload(); }
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   };
 
@@ -83,7 +83,7 @@ export default function Products() {
                         <button className={icon} aria-label={p.isFeatured ? `Remove ${p.name} from Best Sellers` : `Feature ${p.name} in Best Sellers`} aria-pressed={!!p.isFeatured} onClick={() => change(p, { isFeatured: !p.isFeatured }, p.isFeatured ? 'Removed from Best Sellers' : 'Featured in Best Sellers')}><Star size={16} className={p.isFeatured ? 'fill-brand text-brand' : ''} /></button>
                         <button className={icon} aria-label={p.isActive === false ? `Show ${p.name} in store` : `Hide ${p.name} from store`} onClick={() => change(p, { isActive: p.isActive === false }, p.isActive === false ? 'Now visible in the store' : 'Hidden from the store')}>{p.isActive === false ? <EyeOff size={16} /> : <Eye size={16} />}</button>
                         <Link to={`/admin/products/${p.id}`} className={icon} aria-label={`Edit ${p.name}`}><Pencil size={16} /></Link>
-                        <button className={`${icon} hover:!border-red-600 hover:text-red-600`} aria-label={`Delete ${p.name}`} onClick={() => setToDelete(p)}><Trash2 size={16} /></button>
+                        <button className={`${icon} hover:!border-red-600 hover:text-red-600`} aria-label={`Remove ${p.name} from the store`} onClick={() => setToDelete(p)}><Trash2 size={16} /></button>
                       </div>
                     </li>
                   );
@@ -93,7 +93,7 @@ export default function Products() {
         </div>
       )}
       {data && !loading && <Pagination meta={data.meta} onChange={(n) => setParams({ ...(q ? { q } : {}), ...(n > 1 ? { page: String(n) } : {}) })} />}
-      <ConfirmDialog open={!!toDelete} title="Delete product?" message={`"${toDelete?.name}" and its reviews will be permanently deleted. Past orders keep their own copy of the details.`} busy={busy} onConfirm={remove} onCancel={() => setToDelete(null)} />
+      <ConfirmDialog open={!!toDelete} title="Remove product from the store?" message={`"${toDelete?.name}" will be removed from the store. Its past orders, reviews and photos are kept, as the server does not erase products.`} confirmLabel="Remove" busy={busy} onConfirm={remove} onCancel={() => setToDelete(null)} />
     </div>
   );
 }

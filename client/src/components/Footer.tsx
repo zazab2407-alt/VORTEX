@@ -32,7 +32,7 @@ export default function Footer() {
         <div>
           <h3 className={col}>Categories</h3>
           {(categories ?? []).map((c) => (
-            <Link key={c.id} className={link} to={`/shop?category=${encodeURIComponent(c.name)}`}>{c.name}</Link>
+            <Link key={c.id} className={link} to={`/shop?category=${encodeURIComponent(c.slug)}`}>{c.name}</Link>
           ))}
         </div>
         <div>

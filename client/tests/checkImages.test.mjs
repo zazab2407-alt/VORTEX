@@ -62,3 +62,24 @@ test('every image this project refers to exists, including the ones built by cod
   assert.deepEqual(missing, []);
   assert.ok(checked > 40, `only ${checked} references were found`);
 });
+
+test('makes no assumption about the catalogue size: 1, 3, 40 and 250 references all pass when the files exist', () => {
+  for (const n of [1, 3, 40, 250]) {
+    const files = { 'client/src/a.ts': Array.from({ length: n }, (_, i) => `export const I${i} = '/images/site/img-${i}.webp';`).join('\n') };
+    for (let i = 0; i < n; i++) files[`client/public/images/site/img-${i}.webp`] = 'x';
+    withFixture(files, (root) => { const r = findMissing(join(root, 'client/public'), literalReferences(root)); assert.equal(r.checked, n, `${n} references`); assert.deepEqual(r.missing, []); });
+  }
+});
+
+test('a missing file is reported no matter how many references there are', () => {
+  const n = 250; const files = { 'client/src/a.ts': Array.from({ length: n }, (_, i) => `export const I${i} = '/images/site/img-${i}.webp';`).join('\n') };
+  for (let i = 0; i < n - 1; i++) files[`client/public/images/site/img-${i}.webp`] = 'x'; // the last one is missing
+  withFixture(files, (root) => { const r = findMissing(join(root, 'client/public'), literalReferences(root)); assert.equal(r.missing.length, 1); assert.equal(r.missing[0].path, `/images/site/img-${n - 1}.webp`); });
+});
+
+test('the script has no hard-coded count threshold, and documents what it needs', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../scripts/check-images.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /checked\s*[<>]=?\s*\d+/, 'no "checked > N" style assumption');
+  assert.match(src, /Prerequisites/); assert.match(src, /Node\.js 22\.18/); assert.match(src, /server\/ must be present with its dependencies installed/); assert.match(src, /no database, network access or environment file/i);
+});

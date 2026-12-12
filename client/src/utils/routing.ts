@@ -36,11 +36,6 @@ const opensAdminArea = (target: string): boolean => {
   }
 };
 
-/** Customer-only pages (purchase flows and account data). Guests may still use cart and checkout; admins never may. */
-const CUSTOMER_ONLY_ROOTS = ['/account', '/cart', '/checkout', '/wishlist', '/orders', '/order-confirmation'];
-export const isCustomerOnlyPath = (pathname: string): boolean =>
-  CUSTOMER_ONLY_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
-
 /** Where a signed-in user of this role must be instead of the requested path, or null when they may stay. */
 export function resolveRoute({ role, loading, pathname }: { role: Role | null | undefined; loading: boolean; pathname: string }): Decision {
   if (loading) return WAIT;

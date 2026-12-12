@@ -2,14 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0a" />
     <title>VORTEX | Premium Sportswear</title>
     <meta name="description" content="Shop VORTEX sportswear for training, running and everyday wear." />
+    <!-- Fallbacks for the moment before the app starts. They are relative on purpose: no production domain is written here.
+         The app (components/Seo.tsx) replaces them with absolute URLs built from VITE_SITE_URL or the address the page is served from,
+         and removes the canonical link on pages that must not be indexed. -->
+    <link rel="canonical" href="/" />
     <meta property="og:site_name" content="VORTEX" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="VORTEX | Premium Sportswear" />
     <meta property="og:description" content="Shop VORTEX sportswear for training, running and everyday wear." />
+    <meta property="og:image" content="/images/site/hero.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>

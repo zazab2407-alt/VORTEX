@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { config } from '../config/env.js';
 import { isPlainEmail } from '../config/settings.js';
 import { formatMoney } from '../utils/currency.js';
+import { orderLink, renderAccountExists, renderContact, renderOrderConfirmation, renderPasswordReset, renderVerification } from './emailTemplates.js';
 
 let transport = null;
 let testTransport = null;
@@ -31,14 +32,14 @@ function getTransport() {
   return transport;
 }
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => formatMoney(n);
 /** One line, no header-injection characters. */
 const oneLine = (s, max = 200) => String(s ?? '').replace(/[\r\n\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 /** Log the error CODE only: provider messages can echo account names or server details. Never log credentials or message bodies. */
 const why = (err) => err?.code || err?.responseCode || (err?.message === 'timeout' ? 'timeout' : 'error');
 
-export function buildConfirmationEmail(order) {
+export function buildConfirmationEmail(order, opts = {}) {
+  const orderUrl = opts.orderUrl ?? orderLink(order);
   const lines = order.items.map((i) => `${i.quantity} x ${i.name} (${i.size} / ${i.color})  ${money(i.lineTotal)}`);
   const totals = [`Subtotal: ${money(order.subtotal)}`, order.discount > 0 ? `Discount${order.couponCode ? ` (${order.couponCode})` : ''}: -${money(order.discount)}` : null, `Shipping: ${order.shippingCost === 0 ? 'Free' : money(order.shippingCost)}`, `Total: ${money(order.total)}`].filter(Boolean);
   const text = [
@@ -46,8 +47,9 @@ export function buildConfirmationEmail(order) {
     'Payment: Cash on Delivery. Please pay the courier when your order arrives.',
     `Shipping to: ${order.shippingAddress.address}, ${order.shippingAddress.city}`, '',
     'You can track your order any time with your order number and this email address.',
+    `View your order: ${orderUrl}`,
   ].join('\n');
-  const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><h2>Thank you for your order, ${esc(order.customer.fullName)}!</h2><p>Order number: <strong>${esc(order.orderNumber)}</strong></p><ul>${order.items.map((i) => `<li>${i.quantity} x ${esc(i.name)} (${esc(i.size)} / ${esc(i.color)}) - ${money(i.lineTotal)}</li>`).join('')}</ul><p>${totals.map(esc).join('<br>')}</p><p>Payment: Cash on Delivery. Please pay the courier when your order arrives.</p><p>Shipping to: ${esc(order.shippingAddress.address)}, ${esc(order.shippingAddress.city)}</p></div>`;
+  const html = renderOrderConfirmation(order, { ...opts, orderUrl });
   return { subject: `Your ${config.store.name} order ${order.orderNumber}`, text, html };
 }
 
@@ -56,14 +58,24 @@ async function deliver(mail, { timeoutMs, label }) {
   const t = getTransport();
   if (!t) return { sent: false, reason: 'not_configured' };
   let timer;
+  const pending = t.sendMail({ from: config.smtp.from, ...mail });
+  let timedOut = false;
   try {
     await Promise.race([
-      t.sendMail({ from: config.smtp.from, ...mail }),
-      new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), timeoutMs); }),
+      pending,
+      new Promise((_, rej) => { timer = setTimeout(() => { timedOut = true; rej(new Error('timeout')); }, timeoutMs); }),
     ]);
     return { sent: true };
   } catch (err) {
     console.error(`[mail] ${label} not sent (${why(err)})`);
+    if (timedOut) {
+      // The SMTP request is NOT cancelled by our time limit: Nodemailer keeps going until its own connection/socket
+      // timeouts. The message may still be accepted, so log the real outcome instead of leaving it unknown.
+      pending.then(
+        () => console.warn(`[mail] ${label}: the server accepted the message AFTER our ${timeoutMs} ms limit, so it was delivered although reported as not sent`),
+        (late) => console.error(`[mail] ${label}: confirmed not sent after the time limit (${why(late)})`),
+      );
+    } else pending.catch(() => {});
     return { sent: false, reason: 'failed' };
   } finally { clearTimeout(timer); }
 }
@@ -72,7 +84,9 @@ async function deliver(mail, { timeoutMs, label }) {
  * Resolves { sent: true } ONLY after the mail server accepted the message. Never throws: an order must not fail
  * because email did. Callers should say "email sent" to the customer only when `sent` is true.
  */
-export async function sendOrderConfirmation(order, { timeoutMs = 5000 } = {}) {
+// Runs in the background (queueOrderNotification), so nobody waits on it: allow the transport's own timeouts (8 s connect + 8 s greeting,
+// 15 s socket) to decide instead of declaring failure at 5 s while the message may still be on its way.
+export async function sendOrderConfirmation(order, { timeoutMs = 30000 } = {}) {
   if (!getTransport()) return { sent: false, reason: 'not_configured' };
   // Refuse addresses with quotes, commas, brackets etc.: they are valid in theory but are how mail gets redirected to another domain
   if (!isPlainEmail(order.customer.email)) return { sent: false, reason: 'failed' };
@@ -84,7 +98,7 @@ export function buildPasswordResetEmail({ name, link, minutes }) {
     `Hello ${oneLine(name, 80)},`, '', `Someone asked to reset the password of your ${config.store.name} account. To choose a new password, open this link:`, '', link, '',
     `The link works once and expires in ${minutes} minutes. If you did not ask for it, ignore this email: your password stays the same.`,
   ].join('\n');
-  const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><p>Hello ${esc(oneLine(name, 80))},</p><p>Someone asked to reset the password of your ${esc(config.store.name)} account.</p><p><a href="${esc(link)}">Choose a new password</a></p><p>The link works once and expires in ${minutes} minutes. If you did not ask for it, ignore this email: your password stays the same.</p></div>`;
+  const html = renderPasswordReset({ name: oneLine(name, 80), link, minutes });
   return { subject: oneLine(`Reset your ${config.store.name} password`, 120), text, html };
 }
 
@@ -100,7 +114,7 @@ export function buildVerificationEmail({ name, link, hours }) {
     `Hello ${oneLine(name, 80)},`, '', `Thank you for creating a ${config.store.name} account. To finish, confirm that this email address is yours by opening this link:`, '', link, '',
     `The link works once and expires in ${hours} hours. You will not be able to log in until you have opened it. If you did not create this account, ignore this email: nothing will happen.`,
   ].join('\n');
-  const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><p>Hello ${esc(oneLine(name, 80))},</p><p>Thank you for creating a ${esc(config.store.name)} account. To finish, confirm that this email address is yours.</p><p><a href="${esc(link)}">Confirm my email address</a></p><p>The link works once and expires in ${hours} hours. You will not be able to log in until you have opened it. If you did not create this account, ignore this email: nothing will happen.</p></div>`;
+  const html = renderVerification({ name: oneLine(name, 80), link, hours });
   return { subject: oneLine(`Confirm your ${config.store.name} email address`, 120), text, html };
 }
 
@@ -120,7 +134,7 @@ export function buildAccountExistsEmail({ name, loginUrl, resetUrl }) {
     `Hello ${oneLine(name, 80)},`, '', `Someone tried to create a ${config.store.name} account with this email address, but you already have one.`, '',
     `Log in: ${loginUrl}`, `Forgot your password? ${resetUrl}`, '', 'If this was not you, ignore this email: your account has not been changed.',
   ].join('\n');
-  const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><p>Hello ${esc(oneLine(name, 80))},</p><p>Someone tried to create a ${esc(config.store.name)} account with this email address, but you already have one.</p><p><a href="${esc(loginUrl)}">Log in</a> &middot; <a href="${esc(resetUrl)}">Forgot your password?</a></p><p>If this was not you, ignore this email: your account has not been changed.</p></div>`;
+  const html = renderAccountExists({ name: oneLine(name, 80), loginUrl, resetUrl });
   return { subject: oneLine(`You already have a ${config.store.name} account`, 120), text, html };
 }
 
@@ -133,7 +147,7 @@ export async function sendAccountExistsEmail({ email, name }, links, { timeoutMs
 export function buildContactEmail({ name, email, topic, message }) {
   const n = oneLine(name, 80); const t = oneLine(topic, 40);
   const text = [`New message from the ${config.store.name} contact form`, '', `Name: ${n}`, `Email: ${email}`, `Topic: ${t}`, '', message].join('\n');
-  const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><h2>New contact form message</h2><p><strong>Name:</strong> ${esc(n)}<br><strong>Email:</strong> ${esc(email)}<br><strong>Topic:</strong> ${esc(t)}</p><p style="white-space:pre-wrap">${esc(message)}</p></div>`;
+  const html = renderContact({ name: n, email, topic: t, message });
   return { subject: oneLine(`[${config.store.name} contact] ${t}: ${n}`, 120), text, html };
 }
 

@@ -16,7 +16,7 @@ const APPROVED = ['aura-seamless-sports-bra', 'flux-high-waist-leggings', 'eleva
 const { PRODUCTS, slugOf } = await import('../../server/src/seed/catalog.js');
 const CATALOG_SLUGS = PRODUCTS.map((p) => slugOf(p.name));
 
-const placeholder = (slug) => `/images/products/fallback/${slug}.webp`;
+const placeholder = (slug) => `/images/products/placeholders/${slug}.webp`;
 
 describe('approval list', () => {
   test('exactly the five visually checked photos are approved', () => {
@@ -30,11 +30,15 @@ describe('approval list', () => {
 });
 
 describe('productImage: which image a product shows', () => {
-  test('an approved product shows its own photo, with its placeholder as the fallback', () => {
-    assert.deepEqual(productImage('hydra-shaker-bottle', '/images/products/demo/photo-10.webp'), {
-      src: '/images/products/demo/photo-10.webp',
-      fallbackSrc: placeholder('hydra-shaker-bottle'),
+  test('an approved product shows its own photo, with its placeholder as the fallback when that placeholder is reviewed', () => {
+    assert.deepEqual(productImage('grip-training-gloves', '/images/products/demo/photo-05.webp'), {
+      src: '/images/products/demo/photo-05.webp',
+      fallbackSrc: placeholder('grip-training-gloves'),
     });
+  });
+
+  test('a product whose own reviewed photo exists shows that photo instead of its stored photo, with its placeholder as the fallback', () => {
+    assert.deepEqual(productImage('hydra-shaker-bottle', '/images/products/demo/photo-10.webp'), { src: '/images/products/fallback/hydra-shaker-bottle.webp', fallbackSrc: placeholder('hydra-shaker-bottle') });
   });
 
   test('an unapproved product shows only its placeholder, even when a photo is stored', () => {
@@ -43,14 +47,16 @@ describe('productImage: which image a product shows', () => {
     assert.ok(!JSON.stringify(result).includes('photo-34'), 'the wrong photo must not be referenced at all');
   });
 
-  test('every product without an approved or verified photo (30) uses its own placeholder and never its stored photo', () => {
+  test('every product without an approved or verified photo shows its own placeholder, and its stored photo is never used', () => {
     const verified = Object.keys(VERIFIED_PHOTOS);
-    const others = CATALOG_SLUGS.filter((s) => !APPROVED.includes(s) && !verified.includes(s));
-    assert.equal(others.length, 40 - APPROVED.length - verified.length);
+    const reviewed = ['current-swim-shorts', 'hydra-shaker-bottle', 'pace-running-tights'];
+    const others = CATALOG_SLUGS.filter((s) => !APPROVED.includes(s) && !verified.includes(s) && !reviewed.includes(s));
+    assert.equal(others.length, 40 - new Set([...APPROVED, ...verified, ...reviewed]).size);
     for (const slug of others) {
       const r = productImage(slug, `/images/products/demo/some-photo-${slug}.webp`);
       assert.equal(r.src, placeholder(slug), slug);
       assert.equal(r.fallbackSrc, undefined, slug);
+      assert.ok(!JSON.stringify(r).includes('some-photo'), `${slug}: stored photo must not be referenced`);
     }
   });
 
@@ -67,12 +73,12 @@ describe('placeholders exist', () => {
   test('there is a placeholder file for every product in the catalogue (40)', () => {
     assert.equal(CATALOG_SLUGS.length, 40);
     for (const slug of CATALOG_SLUGS) {
-      const file = new URL(`fallback/${slug}.webp`, PUBLIC);
+      const file = new URL(`placeholders/${slug}.webp`, PUBLIC);
       assert.ok(existsSync(file), `missing placeholder for ${slug}`);
     }
   });
   test('productFallbackSrc points at the same file names the test checks', () => {
-    assert.equal(placeholder('vortex-pro-cap'), '/images/products/fallback/vortex-pro-cap.webp');
+    assert.equal(placeholder('vortex-pro-cap'), '/images/products/placeholders/vortex-pro-cap.webp');
   });
 });
 
@@ -95,10 +101,11 @@ describe('rendered storefront card', () => {
     assert.equal((html.match(/<img /g) || []).length, 1, 'only the placeholder is rendered, with no hover photo');
   });
 
-  test('an approved product renders its own photo', () => {
+  test('an approved product renders its own reviewed photo, not the stored one', () => {
     const html = renderToStaticMarkup(h(card, { product: product('hydra-shaker-bottle', ['/images/products/demo/photo-10.webp']) }));
-    assert.ok(html.includes('/images/products/demo/photo-10.webp'));
-    assert.equal((html.match(/<img /g) || []).length, 1, 'approved card renders its photo once');
+    assert.ok(html.includes('/images/products/fallback/hydra-shaker-bottle.webp'));
+    assert.ok(!html.includes('photo-10'));
+    assert.equal((html.match(/<img /g) || []).length, 2, 'the photo plus the hover placeholder (see productCardHover.test.mjs); never the stored second photo');
   });
 });
 
@@ -118,18 +125,21 @@ describe('every product image on the site goes through productImage', () => {
   for (const f of files) {
     test(`${f} uses productImage and never a raw product photo`, () => {
       const src = read(`../src/${f}`);
-      assert.match(src, /productImage\(/, 'uses productImage');
+      assert.match(src, /productImage\(|productGallery\(|productCover\(/, 'uses productImage, productGallery or productCover');
       assert.doesNotMatch(src, /fallbackSrc=\{productFallbackSrc/, 'no direct placeholder wiring left');
       assert.doesNotMatch(src, /<Img src=\{(?:i|l|p|q\??)\.image\b/, 'no raw product image as src');
       assert.doesNotMatch(src, /<Img src=\{p\.images\[0\]\}/, 'no raw stored cover photo as src');
     });
   }
-  test('ProductDetail shows only one thumbnail for an unapproved product', () => {
+  test('ProductDetail builds its gallery only through productGallery, never from raw stored photos', () => {
     const src = read('../src/pages/ProductDetail.tsx');
-    assert.match(src, /isApprovedPhoto\(p\.slug\) \? p\.images : \[undefined\]/);
+    assert.match(src, /productGallery\(p\.slug, p\.images\)/);
+    assert.doesNotMatch(src, /isApprovedPhoto\(p\.slug\) \? p\.images/, 'the gallery must not read stored photos directly');
+    assert.doesNotMatch(src, /productImage\(p\.slug, src\)/, 'thumbnails must use the gallery entries');
   });
-  test('the product card hover photo is limited to approved products', () => {
+  test('the product card hover image comes from productHoverImage (the product\'s own secondary picture or placeholder), never a raw stored array entry', () => {
     const src = read('../src/components/ProductCard.tsx');
-    assert.match(src, /p\.images\[1\] && isApprovedPhoto\(p\.slug\)/);
+    assert.doesNotMatch(src, /p\.images\[1\]/);
+    assert.match(src, /productHoverImage\(p\.slug, p\.images, cover\.src\)/);
   });
 });

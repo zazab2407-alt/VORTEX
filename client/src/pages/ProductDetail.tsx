@@ -15,7 +15,7 @@ import { useShopConfig } from '../hooks/useShopConfig';
 import { ADMIN_SHOPPING_NOTICE, canShop } from '../utils/shopperAccess';
 import { freeShippingLabel } from '../utils/storeText';
 import Img from '../components/Img';
-import { isApprovedPhoto, productImage } from '../utils/productImage';
+import { productGallery } from '../utils/productImage';
 import { changed, chooseColor, chooseSize, nextRadioValue, reconcile, rovingTabStop } from '../utils/optionPicker';
 import Rating from '../components/Rating';
 import QuantitySelector from '../components/QuantitySelector';
@@ -111,10 +111,10 @@ export default function ProductDetail() {
     : stock === 0 ? 'Out of stock' : stock <= 3 ? `Only ${stock} left in stock` : 'In stock';
   const stockColor = stock === 0 ? 'text-red-600' : stock !== null && stock <= 3 ? 'text-brand' : stock === null ? 'text-neutral-500' : 'text-green-700';
 
-  // Only approved products show their stored photos. Everyone else gets one placeholder (see utils/productImage.ts).
-  const gallery: (string | undefined)[] = isApprovedPhoto(p.slug) ? p.images : [undefined];
+  // Verified products show their primary photo (plus approved extras); approved products their stored photos; everyone else one placeholder (utils/productImage.ts).
+  const shots = productGallery(p.slug, p.images);
   return (
-    <div className="container-x py-6 lg:py-10">
+    <div className="container-x py-6 pb-28 lg:py-10">
       <nav className="mb-5 text-xs text-neutral-500" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand">Home</Link> / <Link to="/shop" className="hover:text-brand">Shop</Link> / <Link to={`/shop?category=${encodeURIComponent(p.category)}`} className="hover:text-brand">{p.category}</Link> / <span className="text-neutral-900">{p.name}</span>
       </nav>
@@ -122,15 +122,15 @@ export default function ProductDetail() {
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
         <div className="flex flex-col-reverse gap-3 self-start sm:flex-row lg:sticky lg:top-28">
           <div className="flex gap-3 sm:flex-col">
-            {gallery.map((src, i) => (
-              <button key={i} onClick={() => setImg(i)} aria-label={`View image ${i + 1}`}
-                className={`aspect-square w-20 overflow-hidden border-2 bg-neutral-100 transition-colors ${i === img ? 'border-brand' : 'border-transparent hover:border-neutral-400'}`}>
-                <Img {...productImage(p.slug, src)} alt="" className="h-full w-full object-cover" />
+            {shots.map((shot, i) => (
+              <button key={i} onClick={() => setImg(i)} aria-label={`View image ${i + 1}`} aria-current={i === img ? 'true' : undefined}
+                className={`aspect-square w-20 shrink-0 overflow-hidden border-2 bg-neutral-100 transition-colors ${i === img ? 'border-brand' : 'border-transparent hover:border-neutral-400'}`}>
+                <Img {...shot} alt="" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
           <div className="group relative flex-1 overflow-hidden bg-neutral-100">
-            <Img key={img} {...productImage(p.slug, gallery[img])} alt={p.name} loading="eager" className="aspect-[4/5] w-full animate-fade-in object-cover transition-transform duration-700 group-hover:scale-105" />
+            <Img key={img} {...shots[img]} alt={p.name} loading="eager" className="aspect-[4/5] w-full animate-[fade-in_.5s_ease-in-out_both] object-cover transition-transform duration-700 group-hover:scale-105" />
             <div className="absolute left-4 top-4 flex flex-col gap-1.5">
               {p.isNew && <span className="bg-neutral-950 px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">New</span>}
               {off > 0 && <span className="bg-brand px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">-{off}%</span>}
@@ -194,7 +194,7 @@ export default function ProductDetail() {
           {shopper ? (
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <QuantitySelector value={qty} max={Math.max(stock ?? 10, 1)} onChange={setQty} />
-            <button onClick={addToCart} disabled={stock === 0} className="btn btn-primary min-w-0 flex-1"><ShoppingBag size={20} /> {stock === 0 ? 'Out of stock' : 'Add to cart'}</button>
+            <button onClick={addToCart} disabled={stock === 0} className="btn btn-primary min-w-0 flex-1"><ShoppingBag size={20} /> {stock === 0 ? 'Out of stock' : size && color ? 'Add to cart' : 'Choose size & colour'}</button>
             <button onClick={() => wishlist.toggle(p.id)} aria-pressed={liked} aria-label={liked ? 'Remove from wishlist' : 'Add to wishlist'}
               className="flex h-[52px] w-[52px] items-center justify-center border-2 border-neutral-950 transition-colors hover:bg-neutral-100">
               <Heart size={22} className={liked ? 'fill-brand text-brand' : ''} />
@@ -238,11 +238,26 @@ export default function ProductDetail() {
       </section>
       )}
 
-      {!relError && (
-      <section className="mt-16">
-        <SectionHeading eyebrow="Complete the look" title="You may also like" linkTo="/shop" />
+      {!relError && !(relLoading === false && related?.length === 0) && (
+      <section className="mt-16" aria-labelledby="related-heading">
+        <div id="related-heading"><SectionHeading eyebrow="Complete the look" title="You may also like" linkTo="/shop" /></div>
         <ProductGrid products={related} loading={relLoading} />
       </section>
+      )}
+
+      {/* Mobile-only add-to-cart bar: the main button scrolls out of view on small screens. Uses the same addToCart and rules. */}
+      {shopper && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 px-4 pt-3 backdrop-blur lg:hidden" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{p.name}</p>
+              <p className="text-sm font-bold">{formatPrice(price)}</p>
+            </div>
+            <button onClick={addToCart} disabled={stock === 0} className="btn btn-primary min-w-0 flex-1 !py-3 !text-base">
+              {stock === 0 ? 'Out of stock' : size && color ? 'Add to cart' : 'Choose options'}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

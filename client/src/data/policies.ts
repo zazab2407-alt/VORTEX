@@ -1,13 +1,14 @@
 /**
- * Editable content for the FAQ, Privacy Policy and Returns & Refunds pages.
+ * Content for the FAQ, Privacy Policy and Returns & Refunds pages.
  *
- * RULES FOR EDITING:
- * - Text inside [PLACEHOLDER ...] is highlighted on the page. Replace it with the real business information
- *   before launch. Do not remove the brackets until the real text is in place.
- * - Only facts that the software actually does are stated as facts. Legal claims, delivery times, courier names,
- *   retention periods, refund methods and return conditions are placeholders on purpose.
- * - Business contact details (email, phone, address) are NOT written here. They come from the server settings
- *   (STORE_EMAIL, STORE_PHONE, STORE_ADDRESS) and are shown on the Contact page.
+ * RULES:
+ * - Only text that is confirmed (by the business or by the software's actual behaviour) belongs here. Never write a return
+ *   period, refund condition, delivery time, courier, retention period or legal claim until the business has approved it.
+ *   Those decisions are tracked as launch blockers in handoff/LAUNCH_POLICY_BLOCKERS.md, not as placeholder text here.
+ * - Customer-facing text must not contain drafting notes, unfilled markers, unfinished-task wording or statements that terms are not final.
+ *   tests/policyContent.test.mjs enforces this.
+ * - Business contact details (email, phone, address) are NOT written here. They come from the server settings and are
+ *   shown on the Contact page.
  */
 
 export interface PolicySection {
@@ -43,7 +44,7 @@ export const FAQ_DOC: PolicyDoc = {
       heading: 'Can I cancel my order?',
       paragraphs: [
         'Yes, while the order is pending or confirmed. Log in and open the order, or use Track Order with your order number and the email you used at checkout.',
-        'Once we start processing an order it can no longer be cancelled online. [PLACEHOLDER: what the customer should do if they want to cancel a processing order]',
+        'Once an order is being processed it can no longer be cancelled online.',
       ],
     },
     {
@@ -55,8 +56,7 @@ export const FAQ_DOC: PolicyDoc = {
     {
       heading: 'How does shipping work?',
       paragraphs: [
-        'The shipping cost is shown at checkout. Orders at or above the free-shipping threshold shown in the store ship free. The threshold is applied after any discount code.',
-        '[PLACEHOLDER: delivery areas, typical delivery times and courier]',
+        'The shipping cost is shown at checkout. Orders at or above the free-shipping threshold shown in the store ship free.',
       ],
     },
     {
@@ -75,7 +75,7 @@ export const FAQ_DOC: PolicyDoc = {
     {
       heading: 'I have another question.',
       paragraphs: [
-        'Please use the Contact page to send us a message. [PLACEHOLDER: expected reply time]',
+        'Please use the Contact page to send us a message.',
       ],
     },
   ],
@@ -84,14 +84,8 @@ export const FAQ_DOC: PolicyDoc = {
 export const PRIVACY_DOC: PolicyDoc = {
   eyebrow: 'Legal',
   title: 'Privacy policy',
-  intro: 'This page explains what personal information VORTEX handles and why. It is a draft until the business completes the placeholders below.',
+  intro: 'This page explains what personal information the VORTEX website handles.',
   sections: [
-    {
-      heading: 'Who we are',
-      paragraphs: [
-        '[PLACEHOLDER: legal name of the business, registered address and the contact for privacy questions]',
-      ],
-    },
     {
       heading: 'What information we collect',
       paragraphs: [
@@ -111,25 +105,7 @@ export const PRIVACY_DOC: PolicyDoc = {
     {
       heading: 'Advertising and analytics',
       paragraphs: [
-        'The website code does not include advertising or analytics scripts. [PLACEHOLDER: confirm this before launch and list any third-party tools added later]',
-      ],
-    },
-    {
-      heading: 'Why we use your information',
-      paragraphs: [
-        '[PLACEHOLDER: purposes for each type of information and the legal basis for each]',
-      ],
-    },
-    {
-      heading: 'Who we share information with',
-      paragraphs: [
-        '[PLACEHOLDER: couriers, email providers, hosting providers and any other recipients]',
-      ],
-    },
-    {
-      heading: 'How long we keep information',
-      paragraphs: [
-        '[PLACEHOLDER: retention periods for orders, accounts and contact messages]',
+        'This website does not load advertising or analytics scripts.',
       ],
     },
     {
@@ -138,25 +114,13 @@ export const PRIVACY_DOC: PolicyDoc = {
         'Passwords are stored as one-way hashes. Login uses an httpOnly cookie. Access to the admin area is limited to store administrators.',
       ],
     },
-    {
-      heading: 'Your rights and choices',
-      paragraphs: [
-        '[PLACEHOLDER: how customers can access, correct or delete their information and how to make a request]',
-      ],
-    },
-    {
-      heading: 'Changes to this policy',
-      paragraphs: [
-        '[PLACEHOLDER: how changes are announced and the date this policy was last updated]',
-      ],
-    },
   ],
 };
 
 export const RETURNS_DOC: PolicyDoc = {
   eyebrow: 'Help',
   title: 'Returns & refunds',
-  intro: 'How returns, cancellations and refunds work at VORTEX. The full terms are being finalised by the business.',
+  intro: 'How cancellations work at VORTEX, and how to contact us about returns and refunds.',
   sections: [
     {
       heading: 'Cancelling before delivery',
@@ -165,33 +129,9 @@ export const RETURNS_DOC: PolicyDoc = {
       ],
     },
     {
-      heading: 'Return window',
+      heading: 'Returns, refunds and damaged or incorrect items',
       paragraphs: [
-        '[PLACEHOLDER: number of days a customer has to request a return, or state that returns are not accepted]',
-      ],
-    },
-    {
-      heading: 'Which items can be returned',
-      paragraphs: [
-        '[PLACEHOLDER: eligibility conditions, such as condition of the item, tags and hygiene rules]',
-      ],
-    },
-    {
-      heading: 'How to request a return',
-      paragraphs: [
-        '[PLACEHOLDER: step-by-step process and the contact channel to use]',
-      ],
-    },
-    {
-      heading: 'Damaged or incorrect items',
-      paragraphs: [
-        '[PLACEHOLDER: what to do if an item arrives damaged or is not the one ordered, and any time limit]',
-      ],
-    },
-    {
-      heading: 'How refunds are paid',
-      paragraphs: [
-        '[PLACEHOLDER: refund method (for example cash or bank transfer), refund timing and any deductions]',
+        'For any question about a return, a refund, or an item that arrived damaged or is not the one you ordered, please contact us through the Contact page and include your order number.',
       ],
     },
   ],

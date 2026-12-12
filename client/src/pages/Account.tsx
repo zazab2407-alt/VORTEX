@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { LogOut, Package } from 'lucide-react';
+import { Heart, LogOut, Package, Truck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useAsync } from '../hooks/useAsync';
@@ -130,6 +130,8 @@ export default function Account() {
           <h1 className="text-5xl font-extrabold sm:text-6xl">Hi, {user.name.split(' ')[0]}</h1>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Link to="/wishlist" className="btn btn-outline !px-5 !py-3"><Heart size={18} /> Wishlist</Link>
+          <Link to="/track-order" className="btn btn-outline !px-5 !py-3"><Truck size={18} /> Track order</Link>
           <button className="btn btn-outline !px-5 !py-3" disabled={signingOut} onClick={() => void signOut()}><LogOut size={18} /> {signingOut ? 'Logging out...' : 'Log out'}</button>
         </div>
       </div>

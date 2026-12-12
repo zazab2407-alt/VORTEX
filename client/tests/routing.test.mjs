@@ -3,7 +3,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { resolveRoute, postLoginPath, isAdminPath, isCustomerOnlyPath, ADMIN_HOME, CUSTOMER_HOME } from '../src/utils/routing.ts';
+import { resolveRoute, postLoginPath, isAdminPath, ADMIN_HOME, CUSTOMER_HOME } from '../src/utils/routing.ts';
 
 const SRC = new URL('../src/', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, SRC), 'utf8');
@@ -18,10 +18,6 @@ describe('path classification', () => {
   test('admin area is /admin and everything below it, nothing else', () => {
     for (const p of ADMIN_PAGES) assert.equal(isAdminPath(p), true, p);
     for (const p of ['/', '/administrator', '/adminx', '/shop']) assert.equal(isAdminPath(p), false, p);
-  });
-  test('customer-only pages are recognised, with exact path boundaries', () => {
-    for (const p of CUSTOMER_ONLY) assert.equal(isCustomerOnlyPath(p), true, p);
-    for (const p of ['/shop', '/cartoon', '/accounts-help', '/checkouts', '/']) assert.equal(isCustomerOnlyPath(p), false, p);
   });
 });
 

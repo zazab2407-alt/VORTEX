@@ -16,6 +16,9 @@ export const setDescription = (content: string) => {
 };
 export const setNoIndex = (noindex: boolean) => setHeadTag('meta[name="robots"]', 'meta', noindex ? { name: 'robots', content: 'noindex' } : null);
 
+/** The default social-preview image: a real file in client/public (a test checks that it exists). */
+export const SHARE_IMAGE = '/images/site/hero.webp';
+
 /** Default metadata for the current route. Render it before the routes, so a page's own effects can refine it. */
 export default function Seo() {
   const { pathname } = useLocation();
@@ -25,6 +28,9 @@ export default function Seo() {
     setDescription(seo.description);
     setNoIndex(!seo.index);
     setHeadTag('link[rel="canonical"]', 'link', seo.index ? { rel: 'canonical', href: `${origin}${seo.path}` } : null);
+    // Social previews need ABSOLUTE urls. index.html only has relative fallbacks, so they are made absolute here from the real origin.
+    setHeadTag('meta[property="og:image"]', 'meta', { property: 'og:image', content: `${origin}${SHARE_IMAGE}` });
+    setHeadTag('meta[property="og:url"]', 'meta', seo.index ? { property: 'og:url', content: `${origin}${seo.path}` } : null);
   }, [pathname]);
   return null;
 }

@@ -98,10 +98,22 @@ describe('Seed script', { skip }, () => {
     const { PRODUCTS, slugOf } = await import('../src/seed/catalog.js');
     assert.equal(PRODUCTS.every((d) => PHOTO_BY_SLUG[slugOf(d.name)]), true, 'every product has a photo assignment');
     const photoFiles = demoImages.records.filter((r) => r.kind === 'product-photo');
-    assert.equal(photoFiles.length, 46, 'photo-01..46 are all recorded');
+    // 46 original photos + 21 verified photos added by commit 8e2a44e (see npm run check:images). Every one needs a licence record below.
+    assert.equal(photoFiles.length, 68, 'photo-01..46, the 21 verified photos and the extra orange Hydra photo are all recorded');
     for (const photo of new Set(Object.values(PHOTO_BY_SLUG))) assert.ok(photoFiles.some((r) => r.photo === photo), `${photo} has no licence record`);
     assert.equal(demoImages.records.filter((r) => r.kind === 'site').length, 10);
-    for (const r of demoImages.records) assert.ok(ALLOWED_LICENCES.has(r.licence) && r.sourcePage.startsWith('https://commons.wikimedia.org/'), `${r.file} source/licence`);
+    // Every record needs a documented licence AND source. Two kinds are accepted, nothing else:
+    //  1. an open licence from the allow-list with a Wikimedia Commons source page;
+    //  2. an AI-generated image under the OpenAI Terms of Use, accepted ONLY with the owner's recorded commercial-use confirmation (decision 2026-12-05, reaffirmed 2026-12-07; see handoff/IMAGE_LICENSES.md).
+    const OWNER_CONFIRMED = /^OpenAI Terms of Use \(commercial use confirmed by owner, \d{4}-\d{2}-\d{2}\)$/;
+    for (const r of demoImages.records) {
+      assert.ok(typeof r.file === 'string' && r.file.startsWith('/images/') && typeof r.licence === 'string' && r.licence.trim() && typeof r.sourcePage === 'string' && r.sourcePage.startsWith('https://'), `${r.file} has no documented source/licence`);
+      const commons = ALLOWED_LICENCES.has(r.licence) && r.sourcePage.startsWith('https://commons.wikimedia.org/');
+      const openai = OWNER_CONFIRMED.test(r.licence) && r.sourcePage === 'https://openai.com/policies/terms-of-use/' && r.licenceUrl === r.sourcePage
+        && /confirmed commercial use/.test(r.licenceText || '') && /Generated with ChatGPT/.test(r.artist || '');
+      assert.ok(commons || openai, `${r.file} source/licence`);
+    }
+    assert.equal(demoImages.records.filter((r) => OWNER_CONFIRMED.test(r.licence)).length, 21, 'exactly the 21 owner-confirmed AI images use the OpenAI terms');
   });
 
   test('seeded products have no rating and no review count', async () => {

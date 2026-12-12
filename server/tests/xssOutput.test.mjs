@@ -17,8 +17,11 @@ const PAYLOADS = [
   '</p><style>body{display:none}</style>',
   '<body onload=alert(1)>',
 ];
-// Anything that would be live HTML: an opening tag, or a quote that could break out of an attribute.
-const LIVE_HTML = /<\s*(script|img|svg|iframe|a|style|body)\b/i;
+// Live-tag census. The email templates have tags of their own (<a>, <img>, <style>, <body>), so "no <a> anywhere" can no longer be asserted.
+// What matters is that USER DATA adds none: an email built from a payload must contain exactly the same live tags as one built from harmless text.
+const LIVE_TAGS = ['script', 'img', 'svg', 'iframe', 'a', 'style', 'body'];
+const liveTags = (html) => Object.fromEntries(LIVE_TAGS.map((tag) => [tag, (html.match(new RegExp(`<\\s*${tag}\\b`, 'gi')) ?? []).length]));
+const hrefCount = (html) => (html.match(/href="/g) ?? []).length;
 
 const order = (over = {}) => ({
   orderNumber: 'VX-1', customer: { fullName: 'Guest', email: 'g@example.com', phone: '+20 100 000 0000' },
@@ -36,7 +39,8 @@ describe('Stored XSS / HTML injection through outgoing email (the only place the
         items: [{ name: payload, size: payload, color: payload, quantity: 1, lineTotal: 20 }],
         couponCode: payload, discount: 2,
       }));
-      assert.doesNotMatch(html, LIVE_HTML, 'no live tag may survive');
+      assert.deepEqual(liveTags(html), liveTags(buildConfirmationEmail(order()).html), 'the payload added no live tag: same tags as an ordinary order');
+      assert.equal(hrefCount(html), hrefCount(buildConfirmationEmail(order()).html), 'and no extra link');
       // The templates put user data only between tags, never inside an attribute, so an encoded < is what makes it inert.
       assert.ok(html.includes('&lt;'), 'angle brackets were encoded');
       assert.ok(!html.includes(payload), 'the raw payload never appears in the HTML part');
@@ -46,9 +50,12 @@ describe('Stored XSS / HTML injection through outgoing email (the only place the
 
     test(`password reset email escapes the name and the link: ${payload.slice(0, 28)}`, () => {
       const { html, text } = buildPasswordResetEmail({ name: payload, link: `https://shop.example/reset#${payload}`, minutes: 30 });
-      const ownAnchor = /<a href="[^"]*">Choose a new password<\/a>/;
-      assert.match(html, ownAnchor, 'the link is still one intact href attribute (a quote in it did not break out)');
-      assert.doesNotMatch(html.replace(ownAnchor, ''), LIVE_HTML, 'apart from the template\'s own link, no live tag may survive');
+      const baseline = buildPasswordResetEmail({ name: 'Guest', link: 'https://shop.example/reset#abc', minutes: 30 }).html;
+      const button = /<a href="([^"]*)" style="[^"]*">CHOOSE A NEW PASSWORD<\/a>/.exec(html);
+      assert.ok(button, 'the button is still one intact <a href="..."> (a quote in the link did not break out)');
+      assert.ok(!/[<>"]/.test(button[1]), 'the href holds an escaped URL');
+      assert.deepEqual(liveTags(html), liveTags(baseline), 'the payload added no live tag');
+      assert.equal(hrefCount(html), hrefCount(baseline), 'and no extra link or attribute');
       assert.ok(html.includes('&lt;') || html.includes('&quot;'), 'markup characters were encoded');
       assert.ok(!html.includes(payload), 'the raw payload never appears in the HTML part');
       assert.ok(text.includes(payload), 'the plain-text part keeps the text as typed');
@@ -56,7 +63,7 @@ describe('Stored XSS / HTML injection through outgoing email (the only place the
 
     test(`contact form email escapes name, topic and message: ${payload.slice(0, 28)}`, () => {
       const { html } = buildContactEmail({ name: payload, email: 'a@example.com', topic: payload, message: `hello ${payload} world` });
-      assert.doesNotMatch(html, LIVE_HTML);
+      assert.deepEqual(liveTags(html), liveTags(buildContactEmail({ name: 'Bob', email: 'a@example.com', topic: 'Help', message: 'hello world' }).html), 'the payload added no live tag');
       assert.ok(html.includes('&lt;'));
     });
   }

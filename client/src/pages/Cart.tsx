@@ -52,7 +52,7 @@ export default function Cart() {
   }
 
   return (
-    <div className="container-x py-8 lg:py-12">
+    <div className="container-x py-8 pb-28 lg:py-12">
       <h1 className="mb-8 text-5xl font-extrabold sm:text-6xl">Your cart</h1>
       {error && <div className="mb-6 border border-red-200 bg-red-50"><ErrorState error={error} onRetry={reload} compact title="We could not check your cart" /></div>}
       <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
@@ -140,6 +140,18 @@ export default function Cart() {
           <Link to="/shop" className="mt-3 block text-center text-sm font-semibold underline underline-offset-4">Continue shopping</Link>
         </aside>
       </div>
+
+      {/* Mobile only: the total and Checkout stay in reach while the summary is out of view. Same rule as the summary's button. */}
+      {quote && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-neutral-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.08)] lg:hidden">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Total</p>
+            <p className="font-display text-2xl font-bold">{formatPrice(quote.total)}</p>
+          </div>
+          <Link to="/checkout" aria-disabled={blocked} tabIndex={blocked ? -1 : undefined} onClick={(e) => blocked && e.preventDefault()}
+            className={`btn btn-primary shrink-0 ${blocked ? 'pointer-events-none opacity-50' : ''}`}>Checkout</Link>
+        </div>
+      )}
     </div>
   );
 }

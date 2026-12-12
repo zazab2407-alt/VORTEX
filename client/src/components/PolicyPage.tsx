@@ -1,48 +1,41 @@
+import { Link } from 'react-router-dom';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { PolicyDoc } from '../data/policies';
 
-const PLACEHOLDER = /(\[PLACEHOLDER[^\]]*\])/;
-
-/** Renders text, highlighting every [PLACEHOLDER ...] fragment so unfinished content is obvious. */
-function Text({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(PLACEHOLDER).map((part, i) =>
-        PLACEHOLDER.test(part) ? (
-          <mark key={i} className="bg-amber-200 px-1 font-semibold text-neutral-900">{part}</mark>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
-  );
-}
-
+/** Shared layout for the FAQ, Privacy and Returns pages. Content comes only from data/policies.ts, which holds approved text only. */
 export default function PolicyPage({ doc }: { doc: PolicyDoc }) {
   useDocumentTitle(doc.title);
-  const hasPlaceholders = doc.sections.some((s) => s.paragraphs.some((p) => PLACEHOLDER.test(p))) || PLACEHOLDER.test(doc.intro);
   return (
-    <div className="container-x py-8 lg:py-12">
-      <div className="mx-auto max-w-3xl">
-        <p className="font-display text-lg font-bold uppercase tracking-[0.25em] text-brand">{doc.eyebrow}</p>
-        <h1 className="mb-4 text-5xl font-extrabold sm:text-6xl">{doc.title}</h1>
-        <p className="mb-8 text-neutral-600"><Text text={doc.intro} /></p>
-        {hasPlaceholders && (
-          <p role="note" className="mb-10 border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Draft content. Highlighted [PLACEHOLDER] text must be replaced with the business's real information before launch.
-          </p>
-        )}
+    <div className="container-x py-10 lg:py-16">
+      <article className="mx-auto max-w-3xl">
+        <header className="mb-10 border-b border-neutral-200 pb-8">
+          <p className="font-display text-lg font-bold uppercase tracking-[0.25em] text-brand">{doc.eyebrow}</p>
+          <h1 className="mt-2 text-4xl font-extrabold leading-tight sm:text-6xl">{doc.title}</h1>
+          <p className="mt-5 text-base leading-relaxed text-neutral-600 sm:text-lg">{doc.intro}</p>
+        </header>
+
         <div className="space-y-10">
-          {doc.sections.map((s) => (
-            <section key={s.heading} aria-labelledby={`h-${s.heading.replace(/\W+/g, '-')}`}>
-              <h2 id={`h-${s.heading.replace(/\W+/g, '-')}`} className="mb-3 text-3xl font-extrabold">{s.heading}</h2>
-              <div className="space-y-3 leading-relaxed text-neutral-700">
-                {s.paragraphs.map((p, i) => <p key={i}><Text text={p} /></p>)}
-              </div>
-            </section>
-          ))}
+          {doc.sections.map((s) => {
+            const id = `policy-${s.heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+            return (
+              <section key={s.heading} aria-labelledby={id}>
+                <h2 id={id} className="mb-3 text-2xl font-extrabold leading-tight sm:text-3xl">{s.heading}</h2>
+                <div className="space-y-3 leading-relaxed text-neutral-700">
+                  {s.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+                </div>
+              </section>
+            );
+          })}
         </div>
-      </div>
+
+        <aside className="mt-14 flex flex-col gap-4 bg-neutral-100 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8" aria-label="Need more help">
+          <div>
+            <p className="font-display text-xl font-bold uppercase tracking-wide">Still need help?</p>
+            <p className="mt-1 text-sm text-neutral-600">Send us a message and we will get back to you.</p>
+          </div>
+          <Link to="/contact" className="btn btn-dark shrink-0">Contact us</Link>
+        </aside>
+      </article>
     </div>
   );
 }

@@ -227,7 +227,14 @@ export default function Checkout() {
             <div className="flex justify-between"><dt>Shipping</dt><dd className="font-semibold">{quote ? (quote.shipping === 0 ? 'Free' : formatPrice(quote.shipping)) : '-'}</dd></div>
             <div className="flex justify-between border-t border-neutral-300 pt-3 text-xl font-bold"><dt>Total</dt><dd>{quote ? formatPrice(quote.total) : '-'}</dd></div>
           </dl>
-          <button className="btn btn-primary mt-6 w-full max-lg:hidden" disabled={submitting || blocked}>{submitting ? 'Placing your order...' : <><Lock size={16} /> Place order{quote ? ` · ${formatPrice(quote.total)}` : ''}</>}</button>
+          <button className="btn btn-primary mt-6 w-full max-lg:hidden" disabled={submitting || blocked} aria-describedby={blockedReason ? 'checkout-desktop-reason' : undefined}>{submitting ? 'Placing your order...' : <><Lock size={16} /> Place order{quote ? ` · ${formatPrice(quote.total)}` : ''}</>}</button>
+          {blockedReason && !submitting && (
+            <p id="checkout-desktop-reason" role="status" className="mt-2 text-center text-xs text-neutral-700 max-lg:hidden">
+              {blockedReason === 'loading' && 'Calculating your total…'}
+              {blockedReason === 'error' && 'We could not check your cart. Try reloading the summary.'}
+              {blockedReason === 'issues' && 'Some items are unavailable. Review your cart to continue.'}
+            </p>
+          )}
           {quote?.hasIssues && <p className="mt-2 text-center text-xs text-red-600">Some items are unavailable. <Link to="/cart" className="underline">Review your cart</Link>.</p>}
           <p className="mt-3 text-center text-xs text-neutral-500">You pay the courier in cash on delivery. <Link to="/cart" className="underline">Edit cart</Link></p>
         </aside>

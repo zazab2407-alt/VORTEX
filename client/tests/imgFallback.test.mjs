@@ -78,13 +78,13 @@ describe('Img: primary image failure and fallback failure', () => {
 });
 
 describe('all 40 products: the image chain ends on the right fallback', () => {
-  test('every product resolves to its own fallback file, and no two products share one', () => {
+  test('every product resolves to its own placeholder, and no two products share one', () => {
     const seen = new Set();
     for (const p of PRODUCTS) {
       const slug = slugOf(p.name);
-      const expected = `/images/products/fallback/${slug}.webp`;
+      const expected = `/images/products/placeholders/${slug}.webp`;
       assert.equal(productFallbackSrc(slug), expected);
-      assert.ok(!seen.has(expected), `${slug} shares a fallback`);
+      assert.ok(!seen.has(expected), `${slug} shares a placeholder`);
       seen.add(expected);
     }
     assert.equal(seen.size, 40);
@@ -102,8 +102,8 @@ describe('all 40 products: the image chain ends on the right fallback', () => {
         m.fail();
       }
       assert.ok(isBlock(m.render()), `${slug} must end on the branded block`);
-      for (const src of shown) assert.ok(src === `/images/products/fallback/${slug}.webp` || src === '/images/products/demo/stored-photo.webp' || src === productImage(slug, null).src, `${slug} showed ${src}`);
-      assert.ok(shown.includes(`/images/products/fallback/${slug}.webp`), `${slug} never reached its own fallback`);
+      for (const src of shown) assert.ok(src === `/images/products/placeholders/${slug}.webp` || src === '/images/products/demo/stored-photo.webp' || src === productImage(slug, null).src, `${slug} showed ${src}`);
+      assert.ok(shown.includes(`/images/products/placeholders/${slug}.webp`), `${slug} never reached its placeholder`);
     }
   });
 });

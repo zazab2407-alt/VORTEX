@@ -18,6 +18,7 @@ router.get('/products', productListQuery, validate, ctrl.listAllProducts);
 router.get('/products/:id', idParam, validate, ctrl.getAnyProduct);
 router.get('/categories', ctrl.listAllCategories);
 router.post('/uploads', parseUpload, ctrl.uploadImage);
+router.delete('/uploads', ctrl.discardUpload); // removes an UNUSED uploaded image (an image any product or category uses is never deleted)
 
 router.get('/orders', adminOrderQuery, validate, ctrl.listOrders);
 router.get('/orders/:id', idParam, validate, ctrl.getOrder);

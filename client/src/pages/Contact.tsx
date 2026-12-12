@@ -65,7 +65,7 @@ export default function Contact() {
         <div>
           <p className="font-display text-lg font-bold uppercase tracking-[0.25em] text-brand">Get in touch</p>
           <h1 className="mb-4 text-5xl font-extrabold sm:text-6xl">Contact us</h1>
-          <p className="mb-8 text-neutral-600">Questions about an order, a product or a return? Send us a message. [PLACEHOLDER: expected reply time and opening hours]</p>
+          <p className="mb-8 text-neutral-600">Questions about an order, a product or a return? Send us a message.</p>
 
           {contactLines.length > 0 ? (
             <dl className="space-y-4">
@@ -76,18 +76,14 @@ export default function Contact() {
                 </div>
               ))}
             </dl>
-          ) : (
-            <p className="border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
-              Contact details are not published yet. [PLACEHOLDER: business email, phone and address, set in the server settings (STORE_EMAIL, STORE_PHONE, STORE_ADDRESS)]
-            </p>
-          )}
+          ) : null}
         </div>
 
         <div>
           {sent ? (
             <div role="status" className="border border-green-200 bg-green-50 p-6">
               <h2 className="mb-2 text-3xl font-extrabold">Thank you</h2>
-              <p className="text-green-900">Your message was sent. [PLACEHOLDER: what happens next]</p>
+              <p className="text-green-900">Your message was sent.</p>
               <button className="btn btn-dark mt-6" onClick={() => { setSent(false); setForm({ name: '', email: '', topic: 'order', message: '', website: '' }); }}>Send another message</button>
             </div>
           ) : !loaded ? (

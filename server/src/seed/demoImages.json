@@ -1267,6 +1267,23 @@
       "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
       "originalPixels": "undefinedxundefined",
       "modified": "Cropped and re-encoded as WebP."
+    },
+    {
+      "kind": "product-photo",
+      "photo": "hydra-shaker-bottle-orange",
+      "file": "/images/products/demo/hydra-shaker-bottle-orange.webp",
+      "sourceTitle": "AI-generated product image (ChatGPT / OpenAI image generation)",
+      "sourcePage": "https://openai.com/policies/terms-of-use/",
+      "artist": "Generated with ChatGPT by the VORTEX owner",
+      "artistFromMetadata": null,
+      "licence": "OpenAI Terms of Use (commercial use confirmed by owner, 2026-12-05)",
+      "licenceText": "Generated with ChatGPT. Not a photograph of a real product. Owner checked OpenAI's Terms of Use on 2026-12-05 and confirmed commercial use. The developer did not verify the terms independently. Re-check if the terms change. This file comes from the owner's products/ai folder (the batch the owner confirmed); its individual generation record is not kept.",
+      "licenceUrl": "https://openai.com/policies/terms-of-use/",
+      "originalPixels": "unknown",
+      "modified": "None. Copied unchanged (980x1225) from products/products/ai/hydra-shaker-bottle.webp. Orange is a catalogue colour of Hydra Shaker Bottle; shown after the primary black photo.",
+      "usedBy": [
+        "hydra-shaker-bottle"
+      ]
     }
   ]
 }

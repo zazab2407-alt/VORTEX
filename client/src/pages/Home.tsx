@@ -14,6 +14,8 @@ import SectionHeading from '../components/SectionHeading';
 import Reveal from '../components/Reveal';
 import Img from '../components/Img';
 import ErrorState from '../components/ErrorState';
+import FeaturedCategories from '../components/FeaturedCategories';
+import BrandStory from '../components/BrandStory';
 
 const ICONS = { zap: Zap, truck: Truck, return: RotateCcw, shield: ShieldCheck };
 
@@ -176,6 +178,7 @@ export default function Home() {
     <>
       <Hero />
       <Marquee />
+      <FeaturedCategories />
       {error ? (
         <section className="container-x"><ErrorState error={error} onRetry={reload} compact title="We could not load the shop" /></section>
       ) : (
@@ -187,6 +190,7 @@ export default function Home() {
         </>
       )}
       <Promo />
+      <BrandStory />
       <WhyUs />
       <InstagramGallery />
     </>
