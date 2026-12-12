@@ -3,7 +3,12 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { emailImageFor, UPLOADED_PHOTO } from '../src/seed/verifiedPhotos.js';
-import { renderOrderConfirmation } from '../src/services/emailTemplates.js';
+// config/env.js refuses to load without these, so they are set before the templates are imported (same as emailTemplates.test.mjs). No database is used.
+process.env.MONGO_URI = 'mongodb://127.0.0.1:1/unused';
+process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-123';
+process.env.NODE_ENV = 'test';
+process.env.CLIENT_URL = 'http://localhost:5173';
+const { renderOrderConfirmation } = await import('../src/services/emailTemplates.js');
 
 const UP = '/uploads/products/' + 'd'.repeat(32) + '.webp';
 const PUBLIC = 'https://store.vortex-shop.com';
