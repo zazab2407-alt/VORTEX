@@ -113,7 +113,7 @@ describe('Seed script', { skip }, () => {
         && /confirmed commercial use/.test(r.licenceText || '') && /Generated with ChatGPT/.test(r.artist || '');
       assert.ok(commons || openai, `${r.file} source/licence`);
     }
-    assert.equal(demoImages.records.filter((r) => OWNER_CONFIRMED.test(r.licence)).length, 21, 'exactly the 21 owner-confirmed AI images use the OpenAI terms');
+    assert.equal(demoImages.records.filter((r) => OWNER_CONFIRMED.test(r.licence)).length, 22, 'exactly the 22 owner-confirmed AI images (21 verified photos + the extra orange Hydra photo) use the OpenAI terms');
   });
 
   test('seeded products have no rating and no review count', async () => {
