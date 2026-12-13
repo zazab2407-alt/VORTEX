@@ -1,0 +1,9 @@
+warning: in the working copy of 'client/src/App.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/components/Img.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/pages/Shop.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/pages/admin/ProductForm.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/services/admin.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/services/http.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/types/index.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/utils/priceScale.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/src/controllers/productController.js', LF will be replaced by CRLF the next time Git touches it

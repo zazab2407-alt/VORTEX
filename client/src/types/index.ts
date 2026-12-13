@@ -20,7 +20,10 @@ export interface Product {
   stock: Record<string, number>;
   rating: number;
   reviewCount: number;
-  sold: number;
+  /** Admin responses only: the public product JSON does not reveal sales volume. */
+  sold?: number;
+  /** Admin responses only: counts admin edits of the details; sent back as `expectedRevision` so two admins cannot overwrite each other. */
+  revision?: number;
   totalStock?: number;
   categoryId?: string;
   isFeatured?: boolean;

@@ -6,8 +6,11 @@ const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api').re
 const CREDENTIALS: RequestCredentials = BASE.startsWith('http') ? 'include' : 'same-origin';
 
 /** Every failure (offline, timeout, server error, validation) becomes one of these, with a message safe to show. */
+/** One problem reported by the API. Conflict errors (409) also say which size/colour and what the stock really is now. */
+export interface FieldError { field: string; message: string; size?: string; color?: string; current?: number }
+
 export class ApiClientError extends Error {
-  constructor(message: string, public status: number, public fieldErrors?: { field: string; message: string }[], public retryAfterSeconds?: number | null) {
+  constructor(message: string, public status: number, public fieldErrors?: FieldError[], public retryAfterSeconds?: number | null) {
     super(message);
     this.name = 'ApiClientError';
   }
@@ -38,7 +41,7 @@ async function request<T>(method: Method, path: string, { params, body, signal, 
 
   try {
     const res = await fetch(url, { method, headers, body: payload, signal: timeout.signal, credentials: CREDENTIALS });
-    let json: { success?: boolean; data?: T; meta?: PageMeta; message?: string; errors?: { field: string; message: string }[] } | null = null;
+    let json: { success?: boolean; data?: T; meta?: PageMeta; message?: string; errors?: FieldError[] } | null = null;
     try { json = await res.json(); } catch { /* not JSON, e.g. a proxy error page */ }
 
     if (!res.ok || !json || json.success === false) {

@@ -4,6 +4,10 @@ import { apiGet, apiSend } from './http';
 export interface ProductInput {
   name: string; description: string; sizeGuide?: string | null; price: number; salePrice?: number | null; images: string[]; category: string; gender: Gender;
   sizes: string[]; colors: { name: string; hex: string }[]; variants?: { size: string; color: string; stock: number }[]; isFeatured: boolean; isActive: boolean;
+  /** Update only. The details `revision` the form was loaded with: if another admin saved since, nothing is written (409). */
+  expectedRevision?: number;
+  /** Update only. Stock edits applied in the SAME atomic write as the details; each row must still hold `expectedStock` (409 otherwise). */
+  stockChanges?: { size: string; color: string; stock: number; expectedStock: number }[];
 }
 export interface CategoryInput { name: string; description?: string; image?: string; isActive?: boolean }
 /** Rules only: the discount a shopper actually gets is always recalculated by the server at checkout. */
@@ -25,6 +29,8 @@ export const adminService = {
   async deleteProduct(id: string) { await apiSend('DELETE', `/products/${id}`); },
   /** All or nothing: answers 409 when any row no longer holds its `expectedStock`. */
   async setStock(id: string, changes: { size: string; color: string; stock: number; expectedStock: number }[]) { return (await apiSend<Product>('PATCH', `/products/${id}/stock`, { changes })).data; },
+  /** Removes an uploaded image nothing uses (e.g. from a cancelled form). The server refuses if any product or category uses it. */
+  async discardUpload(url: string) { return (await apiSend<{ deleted: boolean; inUse: boolean }>('DELETE', '/admin/uploads', { url })).data; },
   async uploadImage(file: File): Promise<{ url: string; width: number; height: number }> {
     const form = new FormData();
     form.append('image', file);

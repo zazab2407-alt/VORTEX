@@ -1,0 +1,18 @@
+✔ the price slider follows the highest price, including far above 150 (0.9098ms)
+✔ empty or unknown data uses a fallback range (0.1651ms)
+✔ a price already chosen stays inside the range (0.0821ms)
+✔ Tab wraps inside a dialog and brings lost focus back (0.0788ms)
+✔ slider starts at the API lowest price (cheapest real product), not $0 (0.5528ms)
+✔ a lowest price of 0 or an unknown lowest price keeps the $0 start (0.1034ms)
+✔ a lowest price that is not below the top (invalid or one-product shop) falls back to $0 rather than an empty slider (0.0633ms)
+✔ a fractional lowest price is rounded down so the cheapest product stays selectable (0.0555ms)
+✔ max and step are unchanged by the lowest price (0.097ms)
+✔ a bookmarked price below the real lowest is kept inside the slider (0.0657ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.5076

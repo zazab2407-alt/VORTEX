@@ -1,0 +1,23 @@
+PASS desktop gallery: three thumbnails (two uploads + one missing upload) thumbs=3
+PASS desktop gallery: main image is the first uploaded photo of THIS product src=/uploads/28f73b43a055d72262914977dbcc8934.webp
+PASS desktop gallery: selecting thumbnail 2 changes the main image src=/uploads/335c5d373a846cd891d0f7b80a37f0ff.webp
+PASS desktop gallery: thumbnail 2 is marked current 
+PASS desktop gallery: missing upload never shows a broken image (fallback image loaded, or the branded block) {"w":0,"complete":true,"src":null,"branded":true}
+PASS desktop gallery ownership: thumbnails are only this product's own stored images ["/uploads/28f73b43a055d72262914977dbcc8934.webp","/uploads/335c5d373a846cd891d0f7b80a37f0ff.webp"]
+PASS desktop refresh: product page reloads and selects image 1 again 
+PASS desktop related: section shows products other than the current one count=4 /product/apex-performance-tee /product/drift-oversized-tee /product/titan-compression-tank /product/flux-high-waist-leggings
+PASS desktop price range: filter shows the live minimum and maximum from the API "PRICE\n$14\n$300+\nMinMax"
+PASS mobile search: typing is debounced (no request per keystroke while typing) requests during typing=0
+PASS mobile search: exactly one real API search after typing settles count=1
+PASS mobile search: real result card for the test product is shown 
+PASS mobile search: product card image is this product's own image {"complete":true,"w":1000,"src":"/uploads/28f73b43a055d72262914977dbcc8934.webp"}
+PASS mobile search: empty result state is shown for a real no-match query 
+PASS mobile search: loading state is visible while the real request is in flight indicators=12
+PASS mobile search: an API failure shows an error message, not an empty-results state or a crash "RESULTS FOR \"FAILCHECK\"\n\nProducts unavailable\n\nFILTERS\nSort by\nNewest\nBest Selling\nPrice: Low to High\nPrice: High to Low\n\nWE COULD NOT LOAD PRODUCTS\n\nInjected f"
+PASS mobile navigation: result opens the product page 
+PASS mobile navigation: back returns to the same search http://localhost:5180/shop?q=verification
+PASS mobile keyboard: Enter in the header search submits to /shop?q= http://localhost:5180/shop?q=verification
+PASS mobile gallery: tapping thumbnail 2 changes the main image src=/uploads/335c5d373a846cd891d0f7b80a37f0ff.webp
+PASS mobile gallery: no sideways page overflow at 390px 
+
+SUMMARY 21/21 passed

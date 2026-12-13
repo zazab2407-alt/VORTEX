@@ -81,7 +81,7 @@ export default function Shop() {
 
   const total = meta?.total ?? 0;
   const { data: range } = useAsync((signal) => productService.priceRange(signal), []);
-  const price = priceScale(range?.max, [filters.minPrice, filters.maxPrice]);
+  const price = priceScale(range?.max, [filters.minPrice, filters.maxPrice], range?.min);
   const chips: { label: string; clear: Partial<ProductFilters> }[] = [
     filters.gender && { label: filters.gender, clear: { gender: undefined } },
     filters.category && { label: filters.category, clear: { category: undefined } },

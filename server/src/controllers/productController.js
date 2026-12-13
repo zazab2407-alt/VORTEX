@@ -46,7 +46,7 @@ export const related = asyncHandler(async (req, res) => {
   if (!base) throw ApiError.notFound('Product not found');
   const limit = req.query.limit ?? 4;
   const baseCat = base.category?._id;
-  const sameCategory = await Product.find({ _id: { $ne: base._id }, isActive: true, category: baseCat }) // base is visible, so its category is too
+  const sameCategory = await Product.find({ ...visible, _id: { $ne: base._id }, category: baseCat }) // same public rules as every shopper list: active, not deleted, category not hidden
     .populate(productPopulate).sort({ sold: -1, _id: 1 }).limit(limit).lean();
   let items = sameCategory;
   if (items.length < limit) {

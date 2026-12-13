@@ -1,5 +1,5 @@
-import { Fragment, lazy, Suspense, type ReactNode } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Fragment, lazy, Suspense, useState, type ReactNode } from 'react';
+import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { useShopSettings } from './hooks/useShopConfig';
 import { AuthProvider } from './context/AuthContext';
@@ -51,9 +51,10 @@ function ConfigGate({ children }: { children: ReactNode }) {
   return <Fragment key={`${config.currency}|${config.locale}`}>{children}</Fragment>;
 }
 
-export default function App() {
+/** Everything the app shows. It is the element of the router's single catch-all route, so the <Routes> below keep working as before. */
+function Root() {
   return (
-    <BrowserRouter>
+    <>
       <Seo />
       <ToastProvider>
         <AuthProvider>
@@ -103,6 +104,13 @@ export default function App() {
           </WishlistProvider>
         </AuthProvider>
       </ToastProvider>
-    </BrowserRouter>
+    </>
   );
+}
+
+export default function App() {
+  // A DATA router (not the BrowserRouter component): only it supports useBlocker, which stops in-app navigation (links and the Back button)
+  // away from a form with unsaved changes. Created once per mount, never at import time, so Node tests can import this file.
+  const [router] = useState(() => createBrowserRouter([{ path: '*', element: <Root /> }]));
+  return <RouterProvider router={router} />;
 }

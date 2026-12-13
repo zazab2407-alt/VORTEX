@@ -28,6 +28,35 @@ export const shouldShowWhole = (naturalWidth: number, naturalHeight: number, box
 const WHOLE_PHOTO_BACKGROUND = '#D4D4D4';
 
 /**
+ * The letterbox above and below a photo shown whole should look like the photo's own studio backdrop, not a flat grey with a visible
+ * seam. The photo's own top two pixel rows give the colour of the top half of the box and its bottom two rows the bottom half
+ * (the photo covers the middle, so the join is never seen). Falls back to the flat grey if the canvas cannot be read.
+ */
+export function wholePhotoBackground(img: HTMLImageElement): string {
+  try {
+    if (typeof document === 'undefined') return WHOLE_PHOTO_BACKGROUND;
+    const canvas = document.createElement('canvas');
+    canvas.width = 16;
+    canvas.height = 2;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return WHOLE_PHOTO_BACKGROUND;
+    // Canvas row 0 = the photo's own top two pixel rows, row 1 = its bottom two (not a blurred average of the whole photo).
+    const { naturalWidth: w, naturalHeight: h } = img;
+    ctx.drawImage(img, 0, 0, w, 2, 0, 0, 16, 1);
+    ctx.drawImage(img, 0, h - 2, w, 2, 0, 1, 16, 1);
+    const row = (y: number) => {
+      const px = ctx.getImageData(0, y, 16, 1).data;
+      let r = 0, g = 0, b = 0;
+      for (let i = 0; i < 16; i++) { r += px[i * 4]; g += px[i * 4 + 1]; b += px[i * 4 + 2]; }
+      return `rgb(${Math.round(r / 16)}, ${Math.round(g / 16)}, ${Math.round(b / 16)})`;
+    };
+    return `linear-gradient(to bottom, ${row(0)} 50%, ${row(1)} 50%)`;
+  } catch {
+    return WHOLE_PHOTO_BACKGROUND;
+  }
+}
+
+/**
  * Image with layered fallbacks so a dead URL never breaks the layout:
  * the photo, then `fallbackSrc` if given, then a plain branded block.
  */
@@ -63,7 +92,7 @@ export default function Img({ src, alt = '', className = '', fallbackSrc, style,
         const img = e.currentTarget;
         if (isProductPhotoSrc(current) && shouldShowWhole(img.naturalWidth, img.naturalHeight, img.clientWidth, img.clientHeight)) {
           img.style.objectFit = 'contain';
-          img.style.backgroundColor = WHOLE_PHOTO_BACKGROUND;
+          img.style.background = wholePhotoBackground(img);
           img.dataset.whole = 'true';
         }
         onLoad?.(e);

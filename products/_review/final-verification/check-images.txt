@@ -1,0 +1,7 @@
+
+> vortex-client@1.0.0 check:images
+> node scripts/check-images.mjs
+
+NUMBERED kept as owner placeholders, never shown as product photos: balance-pilates-bodysuit2.webp, current-swim-shorts2.webp, hydra-shaker-bottle2.webp, lagoon-two-piece-set2.webp, lagoon-two-piece-set3.webp, pace-running-tights2.webp, riptide-training-swim-trunks2.webp, tide-racerback-swimsuit2.webp
+Note: this check runs only when you run it (npm run check:images, npm test, npm run build); nothing watches the folder in the background.
+All 125 local image references exist in client/public, all 40 placeholders are valid, 22 approved photo(s) fully documented, 0 real photo(s) waiting for review (the placeholder is shown meanwhile).

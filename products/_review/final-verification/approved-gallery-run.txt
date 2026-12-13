@@ -1,0 +1,17 @@
+PASS API: the stored image list is returned unchanged (so the storefront must filter it) ["/images/products/demo/photo-10.webp"]
+PASS desktop: exactly the approved images are shown as thumbnails (no stored/blocked photo) ["/images/products/fallback/hydra-shaker-bottle.webp","/images/products/demo/hydra-shaker-bottle-orange.webp"]
+PASS desktop: main image is the approved base photo and it loaded {"src":"/images/products/fallback/hydra-shaker-bottle.webp","w":1376,"complete":true}
+PASS desktop: thumbnail 1 is marked current on load 
+PASS desktop: selecting thumbnail 2 shows the approved extra as the main image and it loaded {"src":"/images/products/demo/hydra-shaker-bottle-orange.webp","w":1000,"complete":true}
+PASS desktop: thumbnail 2 is current, thumbnail 1 is not 
+PASS desktop: the blocked stored photo never appears anywhere on the page []
+PASS desktop: after refresh the same approved set is shown 
+PASS mobile: exactly the approved images are shown as thumbnails (no stored/blocked photo) ["/images/products/fallback/hydra-shaker-bottle.webp","/images/products/demo/hydra-shaker-bottle-orange.webp"]
+PASS mobile: main image is the approved base photo and it loaded {"src":"/images/products/fallback/hydra-shaker-bottle.webp","w":1376,"complete":true}
+PASS mobile: thumbnail 1 is marked current on load 
+PASS mobile: selecting thumbnail 2 shows the approved extra as the main image and it loaded {"src":"/images/products/demo/hydra-shaker-bottle-orange.webp","w":1000,"complete":true}
+PASS mobile: thumbnail 2 is current, thumbnail 1 is not 
+PASS mobile: the blocked stored photo never appears anywhere on the page []
+PASS mobile: after refresh the same approved set is shown 
+
+SUMMARY 15/15 passed

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, ImagePlus, Star, X } from 'lucide-react';
 import { adminService, type ProductInput } from '../../services/admin';
 import { useAsync } from '../../hooks/useAsync';
@@ -15,6 +15,8 @@ import Field from '../../components/Field';
 import ErrorState from '../../components/ErrorState';
 import Img from '../../components/Img';
 import { productImage } from '../../utils/productImage';
+import { LEAVE_MESSAGE, baselineFrom, buildStockChanges, classifySaveError, formSnapshot, hasUnsavedChanges, refreshBaseline } from '../../utils/productSave';
+import { UploadTracker } from '../../utils/uploadTracker';
 
 interface FormState {
   name: string; description: string; sizeGuide: string; price: string; salePrice: string; category: string; gender: Gender;
@@ -44,6 +46,12 @@ export default function ProductForm() {
   const product = useAsync(async (s) => (id ? adminService.product(id, s) : null), [id]);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [original, setOriginal] = useState<Record<string, number>>({});
+  const [revision, setRevision] = useState(0);
+  /** What the form looked like when it was loaded or last saved, to know whether anything would be lost by leaving. */
+  const [savedSnapshot, setSavedSnapshot] = useState<string | null>(isNew ? formSnapshot(EMPTY) : null);
+  const [conflict, setConflict] = useState<string | null>(null);
+  const tracker = useRef(new UploadTracker());
+  const leaving = useRef(false); // set once a save succeeded: from then on the form may close without a warning
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(0);
@@ -55,14 +63,46 @@ export default function ProductForm() {
   useEffect(() => {
     const p = product.data;
     if (!p) return;
-    setForm({
+    const loaded: FormState = {
       name: p.name, description: p.description, sizeGuide: p.sizeGuide ?? '', price: String(p.price), salePrice: p.salePrice != null ? String(p.salePrice) : '', category: p.categoryId ?? '', gender: p.gender,
       sizes: p.sizes, colors: p.colors, stock: Object.fromEntries(Object.entries(p.stock).map(([k, v]) => [k, String(v)])), images: p.images, isFeatured: !!p.isFeatured, isActive: p.isActive !== false,
-    });
+    };
+    setForm(loaded);
     setOriginal(p.stock);
+    setRevision(p.revision ?? 0);
+    setSavedSnapshot(formSnapshot(loaded));
+    setConflict(null);
+    tracker.current.markSaved(p.images); // the saved product's images are protected: they are never discarded by this form
   }, [product.data]);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  // ---- leaving with unsaved changes -------------------------------------------------------------------------------------------
+  const dirty = hasUnsavedChanges(formSnapshot(form), savedSnapshot);
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+  // In-app navigation (links, Cancel and the browser's Back button) asks first. Refresh and tab close use the browser's own prompt.
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirtyRef.current && !leaving.current && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm(LEAVE_MESSAGE)) blocker.proceed(); else blocker.reset();
+  }, [blocker]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (ev: BeforeUnloadEvent) => { ev.preventDefault(); ev.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  // ---- uploads: nothing this form uploaded may be left behind unused -----------------------------------------------------------
+  const discard = (urls: string[]) => { for (const url of urls) void adminService.discardUpload(url).catch(() => { /* best effort: the server also refuses to delete a file anything uses */ }); };
+  // Closing the form (Cancel, navigation, leaving the page inside the app) without saving: discard what was uploaded here and not saved.
+  useEffect(() => () => discard(tracker.current.orphans()), []);
+  const removeImage = (url: string) => {
+    set('images', form.images.filter((u) => u !== url));
+    const gone = tracker.current.removed(url); // only an image uploaded in THIS session and not part of the saved product
+    if (gone) discard([gone]);
+  };
   // The product being edited, so its thumbnails follow the same photo rules as the storefront. New products have no slug yet.
   const slug = product.data?.slug;
   const toggleSize = (s: string) => set('sizes', form.sizes.includes(s) ? form.sizes.filter((x) => x !== s) : [...form.sizes, s]);
@@ -106,7 +146,7 @@ export default function ProductForm() {
     for (const file of Array.from(files)) {
       if (count >= MAX_IMAGES) { toast(`A product can have at most ${MAX_IMAGES} images`, 'error'); break; }
       count += 1; setUploading((n) => n + 1);
-      try { const { url } = await adminService.uploadImage(file); setForm((f) => ({ ...f, images: [...f.images, url] })); setErrors((e) => ({ ...e, images: '' })); }
+      try { const { url } = await adminService.uploadImage(file); tracker.current.uploaded(url); setForm((f) => ({ ...f, images: [...f.images, url] })); setErrors((e) => ({ ...e, images: '' })); }
       catch (err) { count -= 1; toast(`${file.name}: ${(err as Error).message}`, 'error'); }
       finally { setUploading((n) => n - 1); }
     }
@@ -143,30 +183,39 @@ export default function ProductForm() {
     try {
       if (isNew) {
         const variants = form.sizes.flatMap((size) => form.colors.map((c) => ({ size, color: c.name, stock: stockOf(size, c.name) })));
-        await adminService.createProduct({ ...base, salePrice: form.salePrice.trim() === '' ? undefined : Number(form.salePrice), variants });
+        const created = await adminService.createProduct({ ...base, salePrice: form.salePrice.trim() === '' ? undefined : Number(form.salePrice), variants });
+        discard(tracker.current.afterSave(created.images ?? form.images));
         toast('Product created');
       } else {
-        await adminService.updateProduct(id!, { ...base, salePrice: form.salePrice.trim() === '' ? null : Number(form.salePrice) });
-        // Only the cells that were edited are sent, each with the value shown when the form opened. The server changes
-        // them only if they still hold it, so an edit never overwrites sales that happened meanwhile.
-        const changes = form.sizes.flatMap((size) => form.colors.map((c) => ({ size, color: c.name, stock: stockOf(size, c.name), expectedStock: original[variantKey(size, c.name)] ?? 0 })))
-          .filter((x) => x.stock !== x.expectedStock);
-        if (changes.length) {
-          try { await adminService.setStock(id!, changes); }
-          catch (err) {
-            if (!(err instanceof ApiClientError) || err.status !== 409) throw err;
-            toast(`Details saved, stock not changed. ${err.message}`, 'error');
-            product.reload(); // show the real numbers before the admin tries again
-            return;
-          }
-        }
+        // ONE atomic request: the details and the stock edits are saved together or not at all. The server checks that nobody else saved
+        // the details first (expectedRevision) and that every edited stock cell still holds the value that was shown (expectedStock).
+        const stockChanges = buildStockChanges(form.sizes, form.colors.map((c) => c.name), form.stock, original, variantKey, parseStock);
+        const saved = await adminService.updateProduct(id!, { ...base, salePrice: form.salePrice.trim() === '' ? null : Number(form.salePrice), expectedRevision: revision, ...(stockChanges.length && { stockChanges }) });
+        discard(tracker.current.afterSave(saved.images ?? form.images));
         toast('Product saved');
       }
+      leaving.current = true; // saved: leaving now loses nothing
       navigate('/admin/products');
     } catch (err) {
-      const fe = err instanceof ApiClientError ? err.fieldErrors : undefined;
-      if (fe?.length) setErrors(Object.fromEntries(fe.map((x) => [x.field.split('.')[0], x.message])));
-      toast((err as Error).message, 'error');
+      const failure = classifySaveError(err);
+      if (failure.kind === 'stock-conflict') {
+        // Somebody bought (or restocked) while this form was open, so NOTHING was saved. The form is NOT reset: everything typed stays. Only
+        // the stock baselines (the "original" numbers saving compares against) are refreshed to the real current values.
+        let next = refreshBaseline(original, failure.rows, variantKey);
+        if (!failure.rows.length && id) { try { next = baselineFrom((await adminService.product(id)).stock); } catch { /* keep the old baseline */ } }
+        setOriginal(next);
+        setErrors((prev) => ({ ...prev, ...Object.fromEntries(failure.rows.map((r) => [stockFieldKey(variantKey(r.size, r.color)), `Stock is now ${r.current}. Check your number, then save again.`])) }));
+        toast(`${failure.message}`, 'error');
+      } else if (failure.kind === 'product-conflict') {
+        setConflict(failure.message); // changed by someone else: never overwritten silently, and never auto-reloaded over the admin's edits
+        toast(failure.message, 'error');
+      } else if (failure.kind === 'remove-with-stock') {
+        setErrors((prev) => ({ ...prev, sizes: failure.rows.length ? `${failure.message} (${failure.rows.map((r) => `${r.size} / ${r.color}: ${r.current}`).join(', ')})` : failure.message }));
+        toast(failure.message, 'error');
+      } else if (failure.kind === 'fields') {
+        setErrors(failure.fields);
+        toast(failure.message, 'error');
+      } else toast(failure.message, 'error');
     } finally { setBusy(false); }
   };
 
@@ -176,6 +225,12 @@ export default function ProductForm() {
 
   return (
     <form onSubmit={save} noValidate className="max-w-5xl space-y-5">
+      {conflict && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="max-w-prose">{conflict}</p>
+          <button type="button" className="btn btn-outline !px-5 !py-2" onClick={() => { setConflict(null); product.reload(); }}>Load the latest version (discards my changes)</button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/admin/products" className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-600 hover:text-brand"><ArrowLeft size={16} /> Products</Link>
@@ -223,7 +278,7 @@ export default function ProductForm() {
               {/* The editor shows the file that was actually uploaded (an admin must see what they added); the storefront rules of productImage() only supply the fallback. */}
               <Img src={url} fallbackSrc={productImage(slug, url).src} alt={`Product image ${i + 1}`} className="h-full w-full object-cover" />
               {i === 0 && <span className="absolute left-1.5 top-1.5 bg-brand px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Cover</span>}
-              <button type="button" aria-label={`Remove image ${i + 1}`} onClick={() => set('images', form.images.filter((u) => u !== url))} className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center bg-neutral-950/80 text-white hover:bg-red-600"><X size={14} /></button>
+              <button type="button" aria-label={`Remove image ${i + 1}`} onClick={() => removeImage(url)} className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center bg-neutral-950/80 text-white hover:bg-red-600"><X size={14} /></button>
               {i > 0 && <button type="button" aria-label={`Make image ${i + 1} the cover`} onClick={() => set('images', [url, ...form.images.filter((u) => u !== url)])} className="absolute bottom-1.5 left-1.5 flex h-7 items-center gap-1 bg-white/90 px-2 text-[11px] font-semibold hover:bg-white"><Star size={12} /> Cover</button>}
             </div>
           ))}

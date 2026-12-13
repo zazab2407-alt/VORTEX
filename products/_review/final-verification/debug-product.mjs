@@ -1,0 +1,15 @@
+import { createRequire } from 'node:module';
+const require = createRequire('F:/vortex/products/_review/e2e/package.json');
+const { chromium } = require('playwright');
+const b = await chromium.launch({ channel: 'msedge', headless: true });
+const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+const logs = [];
+p.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
+p.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
+p.on('response', (r) => { if (r.url().includes('/api/') || r.url().includes('/uploads/')) logs.push(`[resp ${r.status()}] ${r.url()}`); });
+await p.goto('http://localhost:5180/products/verification-gallery-tee', { waitUntil: 'networkidle', timeout: 60000 }).catch((e) => logs.push('goto: ' + e.message));
+await new Promise((r) => setTimeout(r, 3000));
+console.log((await p.locator('body').innerText()).slice(0, 400));
+console.log(logs.slice(0, 40).join('\n'));
+await p.screenshot({ path: 'F:/vortex/products/_review/final-verification/debug-product.png' });
+await b.close();
