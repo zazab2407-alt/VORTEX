@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-12-13T20:59:15.043Z",
+  "results": [
+    {
+      "name": "mobile: the Filters drawer opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile drawer: the price Max slider changes value when dragged",
+      "ok": true,
+      "detail": "value 119 -> 59"
+    },
+    {
+      "name": "mobile drawer: the slider stays on screen during the drag",
+      "ok": true,
+      "detail": "slider y=694"
+    },
+    {
+      "name": "mobile drawer: the page behind does not jump to the top while the drawer is used",
+      "ok": true,
+      "detail": "page scrollY before=600 after=652"
+    }
+  ]
+}

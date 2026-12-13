@@ -1,0 +1,22 @@
+// Probe: when exactly does the page lose its scroll position on phone 390px when the Filters drawer opens?
+import { createRequire } from 'node:module';
+const require = createRequire('F:/vortex/products/_review/e2e/package.json');
+const { chromium } = require('playwright');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+const page = await c.newPage();
+await page.goto('http://localhost:5180/shop', { waitUntil: 'networkidle' });
+await wait(1200);
+await page.evaluate(() => window.scrollTo(0, 600));
+await wait(500);
+const s = () => page.evaluate(() => ({ y: window.scrollY, bodyOverflow: document.body.style.overflow, htmlOverflow: getComputedStyle(document.documentElement).overflow }));
+console.log('before click', JSON.stringify(await s()));
+await page.getByRole('button', { name: /Filters/ }).first().dispatchEvent('click');
+console.log('right after click', JSON.stringify(await s()));
+await wait(800);
+console.log('dialog open 800ms', JSON.stringify(await s()));
+await page.getByRole('button', { name: 'Close filters' }).click();
+await wait(800);
+console.log('after close', JSON.stringify(await s()));
+await browser.close();
