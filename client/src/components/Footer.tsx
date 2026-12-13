@@ -25,6 +25,7 @@ export default function Footer() {
           <h3 className={col}>Shop</h3>
           <Link className={link} to="/shop?gender=men">Men</Link>
           <Link className={link} to="/shop?gender=women">Women</Link>
+          <Link className={link} to="/shop?gender=unisex">Unisex</Link>
           <Link className={link} to="/shop?collection=new">New Arrivals</Link>
           <Link className={link} to="/shop?collection=best">Best Sellers</Link>
           <Link className={link} to="/shop?collection=sale">Sale</Link>

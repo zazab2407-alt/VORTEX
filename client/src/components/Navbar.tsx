@@ -11,6 +11,7 @@ const LINKS = [
   { to: '/shop', label: 'Shop All' },
   { to: '/shop?gender=men', label: 'Men' },
   { to: '/shop?gender=women', label: 'Women' },
+  { to: '/shop?gender=unisex', label: 'Unisex' },
   { to: '/shop?collection=new', label: 'New Arrivals' },
   { to: '/shop?collection=sale', label: 'Sale', accent: true },
 ];

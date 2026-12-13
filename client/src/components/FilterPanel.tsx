@@ -28,7 +28,7 @@ export default function FilterPanel({ filters, price, onChange, onClear }: Props
 
       <Group title="Gender">
         <div className="flex flex-wrap gap-2">
-          {(['men', 'women'] as Gender[]).map((g) => (
+          {(['men', 'women', 'unisex'] as Gender[]).map((g) => (
             <button key={g} onClick={() => onChange({ gender: filters.gender === g ? undefined : g })} className={`${chip(filters.gender === g)} capitalize`}>{g}</button>
           ))}
         </div>
