@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-13T15:29:00.936Z",
+  "activeCategories": 8,
+  "results": [
+    {
+      "name": "API: the number of active categories is known",
+      "ok": true,
+      "detail": "active=8"
+    },
+    {
+      "name": "desktop: every active category is in the row (not just four)",
+      "ok": true,
+      "detail": "tiles=8 active=8"
+    },
+    {
+      "name": "desktop: next arrow is visible when there are more than four categories",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: previous arrow is disabled at the start",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop: next arrow scrolls the row to the right",
+      "ok": true,
+      "detail": "scrollLeft 0 -> 912"
+    },
+    {
+      "name": "desktop: previous arrow is enabled after scrolling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop keyboard: the arrow keys scroll the row",
+      "ok": true,
+      "detail": "scrollLeft 912 -> 1216"
+    },
+    {
+      "name": "mobile: every active category is in the swipe row",
+      "ok": true,
+      "detail": "tiles=8"
+    },
+    {
+      "name": "mobile: the row scrolls sideways (more tiles than fit)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: the desktop arrow buttons are hidden (swipe is used instead)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: the page itself does not scroll sideways",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
