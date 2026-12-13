@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import AnnouncementBar from './AnnouncementBar';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -8,7 +8,11 @@ import ErrorBoundary from './ErrorBoundary';
 
 export default function Layout() {
   const { pathname, search } = useLocation();
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname, search]);
+  const navigation = useNavigationType();
+  // A real navigation (a link, or Back/Forward) starts at the top of the page. A REPLACE update is a filter, sort, search or slider
+  // change on the same page: the shopper stays where they are, so the filter they are adjusting stays on screen.
+  useEffect(() => { if (navigation !== 'REPLACE') window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname, search, navigation]);
+
   return (
     <div className="flex min-h-screen flex-col">
       <AnnouncementBar />
