@@ -186,7 +186,7 @@ export default function Home() {
         <Collection gender="men" title="Men" banner={MEN_BANNER} products={s?.men ?? null} loading={loading} />
         <Collection gender="women" title="Women" banner={WOMEN_BANNER} products={s?.women ?? null} loading={loading} reverse />
         <ProductSection eyebrow="Most loved" title="Best sellers" products={s?.best ?? null} loading={loading} link="/shop?collection=best" dark />
-        <ProductSection eyebrow="Just dropped" title="New arrivals" products={s?.fresh ?? null} loading={loading} link="/shop?collection=new" />
+        {!(s?.fresh && s.fresh.length === 0) && <ProductSection eyebrow="Just dropped" title="New arrivals" products={s?.fresh ?? null} loading={loading} link="/shop?collection=new" />}
         </>
       )}
       <Promo />
