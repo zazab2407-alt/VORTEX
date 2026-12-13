@@ -1,0 +1,64 @@
+{
+  "orders": {
+    "O1": {
+      "id": "6b0ea956a67fec76a13301ee",
+      "number": "VTX-261201-D8RPGJBG"
+    },
+    "O2": {
+      "id": "6b0ea957a67fec76a133020e",
+      "number": "VTX-261201-W2X73626"
+    }
+  },
+  "checks": [
+    {
+      "step": 0,
+      "label": "baseline: no cash recorded yet",
+      "expected": 0,
+      "displayed": "$0.00",
+      "displayedNumber": 0,
+      "apiRevenue": 0,
+      "screenshot": "ui-0-baseline.png",
+      "pass": true
+    },
+    {
+      "step": 1,
+      "label": "collected 1000, no refund -> revenue 1000",
+      "expected": 1000,
+      "displayed": "$1,000.00",
+      "displayedNumber": 1000,
+      "apiRevenue": 1000,
+      "screenshot": "ui-1-collected-1000.png",
+      "pass": true
+    },
+    {
+      "step": 2,
+      "label": "unpaid delivered COD 250 does not add revenue -> still 1000",
+      "expected": 1000,
+      "displayed": "$1,000.00",
+      "displayedNumber": 1000,
+      "apiRevenue": 1000,
+      "screenshot": "ui-2-unpaid-order-ignored.png",
+      "pass": true
+    },
+    {
+      "step": 3,
+      "label": "partial refund 300 -> revenue 700",
+      "expected": 700,
+      "displayed": "$700.00",
+      "displayedNumber": 700,
+      "apiRevenue": 700,
+      "screenshot": "ui-3-partial-refund-700.png",
+      "pass": true
+    },
+    {
+      "step": 4,
+      "label": "full refund of 1000 total -> net revenue 0",
+      "expected": 0,
+      "displayed": "$0.00",
+      "displayedNumber": 0,
+      "apiRevenue": 0,
+      "screenshot": "ui-4-full-refund-0.png",
+      "pass": true
+    }
+  ]
+}
