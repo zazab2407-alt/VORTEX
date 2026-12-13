@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-13T15:04:16.085Z",
+  "database": "vortex_test_livecopy (copy of the live storefront data; live DB only read)",
+  "results": [
+    {
+      "name": "live-copy shop desktop: storefront loads the product grid from the live data",
+      "ok": true,
+      "detail": "img srcs on page=22"
+    },
+    {
+      "name": "live-copy shop desktop: no external Unsplash image is requested by the storefront",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "live-copy product (non-approved apex): no Unsplash image is displayed",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "live-copy product (non-approved apex): the storefront shows only local approved/placeholder images",
+      "ok": true,
+      "detail": "[\"/images/products/demo/apex-performance-tee.webp\",\"/images/products/demo/apex-performance-tee.webp\",\"/images/products/demo/drift-oversized-tee.webp\",\"/images/products/placeholders/drift-oversized-tee.webp\"]"
+    },
+    {
+      "name": "live-copy product (approved Hydra, mobile 390px): shows the approved local photo",
+      "ok": true,
+      "detail": "[\"/images/products/fallback/hydra-shaker-bottle.webp\",\"/images/products/demo/hydra-shaker-bottle-orange.webp\",\"/images/products/fallback/hydra-shaker-bottle.webp\",\"/images/products/demo/vortex-pro-cap.webp\"]"
+    },
+    {
+      "name": "live-copy product (approved Hydra, mobile): no Unsplash image is displayed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live-copy shop mobile (390px): no Unsplash image is displayed",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "externalImageRequests": {
+    "shop": [],
+    "apex": [],
+    "hydra": []
+  }
+}

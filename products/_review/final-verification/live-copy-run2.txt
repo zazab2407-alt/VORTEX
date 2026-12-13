@@ -1,0 +1,8 @@
+﻿PASS live-copy shop desktop: storefront loads the product grid from the live data img srcs on page=22
+PASS live-copy shop desktop: no external Unsplash image is requested by the storefront []
+PASS live-copy product (non-approved apex): no Unsplash image is displayed []
+PASS live-copy product (non-approved apex): the storefront shows only local approved/placeholder images ["/images/products/demo/apex-performance-tee.webp","/images/products/demo/apex-performance-tee.webp","/images/products/demo/drift-oversized-tee.webp","/images/products/placeholders/drift-oversized-tee.webp"]
+PASS live-copy product (approved Hydra, mobile 390px): shows the approved local photo ["/images/products/fallback/hydra-shaker-bottle.webp","/images/products/demo/hydra-shaker-bottle-orange.webp","/images/products/fallback/hydra-shaker-bottle.webp","/images/products/demo/vortex-pro-cap.webp"]
+PASS live-copy product (approved Hydra, mobile): no Unsplash image is displayed
+PASS live-copy shop mobile (390px): no Unsplash image is displayed []
+SUMMARY 7/7

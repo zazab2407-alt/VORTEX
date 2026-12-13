@@ -1,0 +1,8 @@
+﻿PASS live-copy shop desktop: storefront loads the product grid from the live data img srcs on page=23
+FAIL live-copy shop desktop: no external Unsplash image is requested by the storefront ["https://images.unsplash.com/photo-1761839258420-5c3e2f2e2a74?auto=format&fit=crop&w=900&q=80","https://images.unsplash.com/photo-1722925541142-5db2668ca492?auto=format&fit=crop&w=900&q=80"]
+FAIL live-copy product (non-approved apex): no Unsplash image is displayed ["https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=900&q=80","https://images.unsplash.com/photo-1591258370814-01609b341790?auto=format&fit=crop&w=900&q=80"]
+FAIL live-copy product (non-approved apex): the storefront shows only local approved/placeholder images ["/images/products/demo/apex-performance-tee.webp","/images/products/demo/apex-performance-tee.webp","/images/products/demo/drift-oversized-tee.webp","/images/products/placeholders/drift-oversized-tee.webp"]
+PASS live-copy product (approved Hydra, mobile 390px): shows the approved local photo ["/images/products/fallback/hydra-shaker-bottle.webp","/images/products/demo/hydra-shaker-bottle-orange.webp","/images/products/fallback/hydra-shaker-bottle.webp","/images/products/demo/vortex-pro-cap.webp"]
+FAIL live-copy product (approved Hydra, mobile): no Unsplash image is displayed
+FAIL live-copy shop mobile (390px): no Unsplash image is displayed ["https://images.unsplash.com/photo-1722925541142-5db2668ca492?auto=format&fit=crop&w=900&q=80","https://images.unsplash.com/photo-1761839258420-5c3e2f2e2a74?auto=format&fit=crop&w=900&q=80"]
+SUMMARY 2/7

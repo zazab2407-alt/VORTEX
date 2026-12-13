@@ -29,6 +29,14 @@ export function isUploadedPhoto(src: string | undefined | null): boolean {
 }
 
 /**
+ * A photo stored as an external web address (for example a stock-site link). The storefront never shows one: its
+ * licence and approval are not recorded here, so the product's own placeholder is shown instead.
+ */
+export function isExternalPhoto(src: string | undefined | null): boolean {
+  return !!src && /^https?:\/\//i.test(src);
+}
+
+/**
  * Verified photos served straight from client/public, keyed by product slug. They do not depend on what MongoDB stores,
  * so a product can get its real photo without touching the database. An entry is a deliberate review decision and needs ALL of:
  *   1. the file client/public/images/products/demo/<slug>.webp (the path the server's LOCAL_IMAGE validator accepts),
@@ -95,7 +103,7 @@ export function productImage(slug: string | undefined | null, photo: string | un
   if (verified) return { src: verified, fallbackSrc: placeholder };
   const reviewed = productApprovedBaseSrc(slug);
   if (reviewed) return { src: reviewed, fallbackSrc: placeholder };
-  if (isApprovedPhoto(slug)) return { src: photo ?? placeholder, fallbackSrc: placeholder };
+  if (isApprovedPhoto(slug)) return { src: photo && !isExternalPhoto(photo) ? photo : placeholder, fallbackSrc: placeholder };
   return { src: placeholder };
 }
 
@@ -133,7 +141,8 @@ export function productGallery(slug: string | undefined | null, photos: readonly
   if (isUploadedPhoto(list[0])) return own(uploads);
   const primary = verifiedPhoto(slug) ?? productApprovedBaseSrc(slug);
   if (primary) return own([primary, ...verifiedExtras(slug), ...uploads]);
-  if (isApprovedPhoto(slug) && list.length) return list.map((photo) => productImage(slug, photo));
+  const stored = list.filter((photo) => !!photo && !isExternalPhoto(photo));
+  if (isApprovedPhoto(slug) && stored.length) return stored.map((photo) => productImage(slug, photo));
   if (uploads.length) return own(uploads);
   return [productImage(slug, undefined)];
 }
