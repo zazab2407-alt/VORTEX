@@ -158,21 +158,19 @@ export function productHoverPlaceholder(slug: string | undefined | null, shownSr
 }
 
 /**
- * What a product card shows while the mouse is over it, chosen for THIS product only:
+ * What a product card shows while the mouse is over it, chosen for THIS product only: its own secondary picture, if it has one.
  *  1. Its own secondary picture: the first picture of productGallery() after the primary one (a saved upload on this product, its approved
  *     extra, or its approved second stored photo). The gallery already enforces the approval rules, so nothing unrelated can appear.
  *     The placeholder and numbered fallback-folder variants are never a "secondary picture".
- *  2. Otherwise its own placeholder (the behaviour of products with no secondary picture).
- *  3. Otherwise nothing: the card keeps showing the primary image.
+ *  2. Otherwise nothing: the card keeps showing its primary image. A "Product photo coming soon" placeholder is never laid over a real photo
+ *     (a placeholder card already is the placeholder, so it has nothing to swap to either).
  */
 export function productHoverImage(
   slug: string | undefined | null,
   photos: readonly (string | undefined | null)[] | undefined | null,
   shownSrc: string | undefined | null,
-): { src: string; kind: 'secondary' | 'placeholder' } | undefined {
+): { src: string; kind: 'secondary' } | undefined {
   const placeholder = productFallbackSrc(slug);
   const second = productGallery(slug, photos ?? []).find((g, i) => i > 0 && !!g.src && g.src !== shownSrc && g.src !== placeholder);
-  if (second?.src) return { src: second.src, kind: 'secondary' };
-  const own = productHoverPlaceholder(slug, shownSrc);
-  return own ? { src: own, kind: 'placeholder' } : undefined;
+  return second?.src ? { src: second.src, kind: 'secondary' } : undefined;
 }

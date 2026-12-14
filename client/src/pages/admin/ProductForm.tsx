@@ -13,7 +13,7 @@ import { applyBulkStock, parseStock, stockError, stockFieldKey, validateStock, t
 import type { ColorOption, Gender } from '../../types';
 import Field from '../../components/Field';
 import ErrorState from '../../components/ErrorState';
-import Img from '../../components/Img';
+import Img, { isPlaceholderSrc } from '../../components/Img';
 import { productImage } from '../../utils/productImage';
 import { LEAVE_MESSAGE, baselineFrom, buildStockChanges, classifySaveError, formSnapshot, hasUnsavedChanges, refreshBaseline } from '../../utils/productSave';
 import { UploadTracker } from '../../utils/uploadTracker';
@@ -223,6 +223,9 @@ export default function ProductForm() {
   if (!isNew && product.error) return <ErrorState error={product.error} onRetry={product.reload} title="We could not load this product" />;
   if (!isNew && !product.data) return <p className="py-20 text-center text-neutral-500">Product not found. <Link to="/admin/products" className="font-semibold text-brand underline">Back to products</Link></p>;
 
+  // What the store would show instead of the first saved photo (an approved photo or the product's placeholder). Empty when the store shows that photo itself.
+  const storeCover = slug && form.images[0] && productImage(slug, form.images[0]).src !== form.images[0] ? productImage(slug, form.images[0]).src : null;
+
   return (
     <form onSubmit={save} noValidate className="max-w-5xl space-y-5">
       {conflict && (
@@ -272,6 +275,12 @@ export default function ProductForm() {
       </Section>
 
       <Section title="Images" hint={`Up to ${MAX_IMAGES} photos (JPEG, PNG or WebP, max 5 MB each). The first image is the cover.`}>
+        {storeCover && (
+          <p data-store-image-note className="mb-3 border-l-4 border-brand bg-neutral-100 px-3 py-2 text-sm text-neutral-700">
+            The store is not showing the photos below. It shows {isPlaceholderSrc(storeCover) ? "this product's VORTEX placeholder" : 'this product\'s approved photo'} because the saved photo
+            has not been approved for this product. Your saved photos are kept; a photo you upload here is shown in the store.
+          </p>
+        )}
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {form.images.map((url, i) => (
             <div key={url} className="group relative aspect-[4/5] bg-neutral-100">

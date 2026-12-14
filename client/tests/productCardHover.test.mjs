@@ -1,4 +1,5 @@
-// Product card hover: the product's own secondary picture (or, when it has none, its own placeholder) replaces the photo on mouse hover and the photo returns on leave. Mouse devices only.
+// Product card hover: the product's own secondary picture (if it has one) replaces the photo on mouse hover and the photo returns on leave. Mouse devices only.
+// A product with no secondary picture has no hover layer at all: a "Product photo coming soon" placeholder is never laid over a real photo.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
@@ -32,45 +33,47 @@ describe('hover placeholder selection', () => {
     assert.equal(productHoverPlaceholder('../bad', '/x.webp'), undefined);
     assert.equal(productHoverPlaceholder(undefined, '/x.webp'), undefined);
   });
-  test('every verified product hovers to ITS OWN placeholder, never another product\'s', () => {
+  test('a verified product with no secondary picture has NO hover layer: no placeholder over its real photo', () => {
     for (const slug of Object.keys(VERIFIED_PHOTOS)) {
       const html = render(product(slug, ['/images/products/placeholder.webp', SECOND]));
-      const hover = imgs(html).find((t) => t.includes('data-hover-image'));
-      assert.ok(hover, slug);
-      assert.equal(src(hover), `/images/products/placeholders/${slug}.webp`);
+      assert.ok(!html.includes('data-hover-image'), slug);
+      assert.ok(!html.includes('/images/products/placeholders/'), slug + ' must not render any placeholder');
+      assert.equal(imgs(html).length, 1, slug);
     }
   });
 });
 
-describe('rendered card', () => {
+const UPX = '/uploads/products/' + 'd'.repeat(32) + '.webp';
+describe('rendered card (a product that has its own secondary picture)', () => {
   const slug = 'velocity-joggers';
-  const html = render(product(slug, ['/images/products/placeholder.webp', SECOND]));
+  const html = render(product(slug, ['/images/products/placeholder.webp', UPX]));
   const [main, hover, ...rest] = imgs(html);
 
   test('default state: the real product image is what is displayed (visible, no opacity-0)', () => {
     assert.equal(src(main), VERIFIED_PHOTOS[slug]);
-    assert.equal(src(main), productCover(slug, ['/images/products/placeholder.webp', SECOND]).src);
+    assert.equal(src(main), productCover(slug, ['/images/products/placeholder.webp', UPX]).src);
     assert.ok(!/(^|[\s"])opacity-0([\s"]|$)/.test(main), 'the real image is visible by default');
   });
-  test('on hover (mouse only): the real image fades out and the product placeholder fades in', () => {
+  test('on hover (mouse only): the real image fades out and the product\'s own secondary picture fades in', () => {
     assert.match(main, /\[@media\(hover:hover\)\]:group-hover:opacity-0/);
     assert.match(hover, /opacity-0/);
     assert.match(hover, /\[@media\(hover:hover\)\]:group-hover:opacity-100/);
-    assert.equal(src(hover), productFallbackSrc(slug));
+    assert.equal(src(hover), UPX);
+    assert.match(hover, /data-hover-image="secondary"/);
   });
   test('on leave: the exact original image returns (the real image is never replaced, only covered and uncovered)', () => {
     assert.equal(src(main), VERIFIED_PHOTOS[slug]);
     assert.doesNotMatch(main, /onMouse|onPointer/, 'no state that could stick');
   });
-  test('the second gallery image is never used as the hover image, and no extra image is rendered', () => {
-    assert.ok(!html.includes('second-gallery-photo'));
+  test('a stored second gallery photo is never used as the hover image, and no extra image is rendered', () => {
+    assert.ok(!render(product(slug, ['/images/products/placeholder.webp', SECOND])).includes('second-gallery-photo'));
     assert.equal(rest.length, 0);
     assert.equal(imgs(html).length, 2);
   });
-  test('touch devices: both hover rules sit behind (hover: hover), so a tap never leaves the placeholder showing', () => {
+  test('touch devices: both hover rules sit behind (hover: hover), so a tap never leaves the hover picture showing', () => {
     for (const tag of [main, hover]) assert.ok(!/(?<!\])\bgroup-hover:/.test(tag.replace(/\[@media\(hover:hover\)\]:group-hover:/g, '')), 'no plain group-hover rule');
   });
-  test('the placeholder is in the page from the start (no request on hover), is decorative, and cannot be clicked or announced', () => {
+  test('the hover picture is in the page from the start (no request on hover), is decorative, and cannot be clicked or announced', () => {
     assert.match(hover, /aria-hidden="true"/);
     assert.match(hover, /alt=""/);
     assert.match(hover, /pointer-events-none/);
@@ -88,11 +91,12 @@ describe('existing image rules are unchanged', () => {
     assert.equal(src(imgs(html)[0]), productFallbackSrc('pacific-swim-cap'));
     assert.ok(!html.includes('photo-34') && !html.includes('second-gallery-photo'));
   });
-  test('a saved admin upload is still the displayed photo, and hover goes to the placeholder', () => {
+  test('a saved admin upload is still the displayed photo, and there is no placeholder hover layer', () => {
     const up = '/uploads/products/' + 'a'.repeat(32) + '.webp';
     const html = render(product('pacific-swim-cap', [up]));
     assert.equal(src(imgs(html)[0]), up);
-    assert.equal(src(imgs(html)[1]), productFallbackSrc('pacific-swim-cap'));
+    assert.equal(imgs(html).length, 1);
+    assert.ok(!html.includes('data-hover-image'));
   });
   test('productImage and the card cover are unchanged for approved products', () => {
     assert.equal(productImage('velocity-joggers', 'x').src, VERIFIED_PHOTOS['velocity-joggers']);
@@ -125,13 +129,13 @@ describe('secondary hover picture (this product\'s own)', () => {
     const one = render(product('pacific-swim-cap', [A, B])); const two = render(product('current-swim-shorts', [C]));
     assert.equal(src(imgs(one)[1]), B);
     assert.ok(!one.includes(C) && !two.includes(A) && !two.includes(B));
-    assert.equal(src(imgs(two)[1]), productFallbackSrc('current-swim-shorts'), 'no secondary: its own placeholder');
+    assert.equal(imgs(two).length, 1, 'no secondary: no hover layer, no placeholder');
   });
   test('only saved uploads, approved extras or approved stored photos can be a secondary: a stored demo photo or a numbered variant cannot', () => {
     const html = render(product('cadence-crop-tee', ['/uploads/products/' + '3'.repeat(32) + '.webp', '/images/products/demo/photo-37.webp', '/images/products/fallback/cadence-crop-tee2.webp']));
     assert.ok(!html.includes('photo-37') && !html.includes('cadence-crop-tee2'));
-    assert.equal(src(imgs(html)[1]), productFallbackSrc('cadence-crop-tee'));
-    assert.match(imgs(html)[1], /data-hover-image="placeholder"/);
+    assert.equal(imgs(html).length, 1, 'nothing qualifies as a secondary: no hover layer');
+    assert.ok(!html.includes('data-hover-image'));
   });
   test('the secondary never equals the primary, the placeholder or an empty value', () => {
     const A = '/uploads/products/' + 'a'.repeat(32) + '.webp';

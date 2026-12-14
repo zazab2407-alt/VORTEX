@@ -3,7 +3,7 @@ import { Heart } from 'lucide-react';
 import type { Product } from '../types';
 import { discountPercent, formatPrice } from '../utils/format';
 import { useWishlist } from '../context/WishlistContext';
-import Img from './Img';
+import Img, { isPlaceholderSrc } from './Img';
 import { productCover, productHoverImage } from '../utils/productImage';
 import { mediaUrl } from '../utils/media';
 import Rating from './Rating';
@@ -30,12 +30,13 @@ export default function ProductCard({ product: p }: { product: Product }) {
       <Link to={`/product/${p.slug}`} className="block">
         <div className="relative aspect-[4/5] overflow-hidden bg-neutral-100">
           <Img {...cover} alt={p.name} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-in-out${hover ? ' [@media(hover:hover)]:group-hover:opacity-0' : ''}`} />
-          {/* Hover (mouse devices only): this product's OWN secondary picture (a saved upload / approved extra of THIS product), or its own placeholder when it has none,
-              replaces the photo; the photo returns on leave. Chosen by productHoverImage(), never an arbitrary array entry or another product's file.
-              It is in the page from the start, so hovering makes no request. */}
+          {/* Hover (mouse devices only): this product's OWN secondary picture (a saved upload / approved extra of THIS product) replaces the photo;
+              the photo returns on leave. A product with no secondary picture shows nothing different on hover: a placeholder is never laid over a real photo.
+              Chosen by productHoverImage(), never an arbitrary array entry or another product's file. It is in the page from the start, so hovering makes no request. */}
           {hover && <img src={mediaUrl(hover.src)} alt="" aria-hidden="true" data-hover-image={hover.kind} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 ease-in-out [@media(hover:hover)]:group-hover:opacity-100" />}
-          <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+          {/* On a placeholder card the badges move to the empty right side under the heart, so "New" never covers the VORTEX wordmark at the top left. */}
+          <div className={`absolute flex flex-col gap-1.5 ${isPlaceholderSrc(cover.src) ? 'right-3 top-14 items-end' : 'left-3 top-3'}`} data-badges={isPlaceholderSrc(cover.src) ? 'right' : 'left'}>
             {p.isNew && <span className="bg-neutral-950 px-2.5 py-1 font-display text-sm font-bold uppercase tracking-wider text-white">New</span>}
             {off > 0 && <span className="bg-brand px-2.5 py-1 font-display text-sm font-bold uppercase tracking-wider text-white">-{off}%</span>}
           </div>

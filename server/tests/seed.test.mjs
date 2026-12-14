@@ -104,16 +104,16 @@ describe('Seed script', { skip }, () => {
     assert.equal(demoImages.records.filter((r) => r.kind === 'site').length, 10);
     // Every record needs a documented licence AND source. Two kinds are accepted, nothing else:
     //  1. an open licence from the allow-list with a Wikimedia Commons source page;
-    //  2. an AI-generated image under the OpenAI Terms of Use, accepted ONLY with the owner's recorded commercial-use confirmation (decision 2026-12-05, reaffirmed 2026-12-07; see handoff/IMAGE_LICENSES.md).
-    const OWNER_CONFIRMED = /^OpenAI Terms of Use \(commercial use confirmed by owner, \d{4}-\d{2}-\d{2}\)$/;
+    //  2. an AI-generated image made with Google Gemini, accepted ONLY with the owner's recorded statement that commercial use is covered (owner statements of 2026-12-05 and 2026-12-13; see handoff/IMAGE_LICENSES.md).
+    const OWNER_CONFIRMED = /^Google Gemini generated image \(owner states commercial use is covered, \d{4}-\d{2}-\d{2}\)$/;
     for (const r of demoImages.records) {
       assert.ok(typeof r.file === 'string' && r.file.startsWith('/images/') && typeof r.licence === 'string' && r.licence.trim() && typeof r.sourcePage === 'string' && r.sourcePage.startsWith('https://'), `${r.file} has no documented source/licence`);
       const commons = ALLOWED_LICENCES.has(r.licence) && r.sourcePage.startsWith('https://commons.wikimedia.org/');
-      const openai = OWNER_CONFIRMED.test(r.licence) && r.sourcePage === 'https://openai.com/policies/terms-of-use/' && r.licenceUrl === r.sourcePage
-        && /confirmed commercial use/.test(r.licenceText || '') && /Generated with ChatGPT/.test(r.artist || '');
+      const openai = OWNER_CONFIRMED.test(r.licence) && r.sourcePage === 'https://policies.google.com/terms' && r.licenceUrl === r.sourcePage
+        && /covers commercial use/.test(r.licenceText || '') && /Generated with Google Gemini/.test(r.artist || '');
       assert.ok(commons || openai, `${r.file} source/licence`);
     }
-    assert.equal(demoImages.records.filter((r) => OWNER_CONFIRMED.test(r.licence)).length, 22, 'exactly the 22 owner-confirmed AI images (21 verified photos + the extra orange Hydra photo) use the OpenAI terms');
+    assert.equal(demoImages.records.filter((r) => OWNER_CONFIRMED.test(r.licence)).length, 22, 'exactly the 22 owner-confirmed AI images (21 verified photos + the extra orange Hydra photo) use the Gemini owner statement');
   });
 
   test('seeded products have no rating and no review count', async () => {
