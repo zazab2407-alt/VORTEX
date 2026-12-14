@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { parseSettings } from './settings.js';
+import { withDemoValues } from './demoValues.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // VORTEX_SKIP_DOTENV=1 (set by the test runner) ignores server/.env, so a developer's real SMTP or shipping settings can never change a test result.
@@ -21,7 +22,11 @@ if (env.JWT_SECRET.length < 32 || /change-this/i.test(env.JWT_SECRET)) {
   console.warn(`[config] Warning: ${msg} (allowed in development only)`);
 }
 
-const { settings, errors, warnings } = parseSettings(env);
+// Fictional business details for local development only (see demoValues.js). Tests skip them along with server/.env.
+const demo = env.VORTEX_SKIP_DOTENV === '1' ? { env, used: [] } : withDemoValues(env);
+if (demo.used.length) console.warn(`[config] Using FICTIONAL demo values for: ${demo.used.join(', ')}`);
+
+const { settings, errors, warnings } = parseSettings(demo.env);
 if (errors.length) {
   console.error(`\nInvalid configuration:\n${errors.map((e) => `  - ${e}`).join('\n')}\nFix server/.env (see server/.env.example) and start again.\n`);
   process.exit(1);
@@ -56,6 +61,9 @@ export const config = Object.freeze({
   // Requests allowed per IP per 15 minutes across the whole API (API_RATE_LIMIT). A page makes several calls and offices or
   // schools share one IP, so the default leaves room; the stricter per-route limiters still protect login, orders, etc.
   apiRateLimit: (() => { const n = Number(env.API_RATE_LIMIT); return Number.isInteger(n) && n >= 50 && n <= 100000 ? n : 600; })(),
+  // Requests allowed per IP per MINUTE for uploaded images served from /uploads (UPLOADS_RATE_LIMIT). Pages show many photos and
+  // browsers cache them for a week, so the default is generous; it only stops a single address from hammering the file server.
+  uploadsRateLimit: (() => { const n = Number(env.UPLOADS_RATE_LIMIT); return Number.isInteger(n) && n >= 30 && n <= 100000 ? n : 600; })(),
   clientUrls: (env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean),
   uploadsDir: env.UPLOADS_DIR ? path.resolve(env.UPLOADS_DIR) : path.join(root, 'uploads'), // point at a persistent disk in production
   cloudinary: {

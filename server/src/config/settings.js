@@ -2,8 +2,50 @@
 // Pure (takes an env object, returns data) so it can be tested without touching process.env or the database.
 // `errors` are fatal (the server refuses to start); `warnings` are printed once at startup.
 
+import { DEMO_VALUES } from './demoValues.js';
+
 const EMAIL = /^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[^\s@"<>(),;:\\[\]]+$/;
 export const isPlainEmail = (s) => typeof s === 'string' && s.length <= 254 && EMAIL.test(s);
+
+/** Coupons created by `npm run seed`. They exist for demonstrations only. */
+const DEMO_PROMO_CODES = ['VORTEX10', 'WELCOME15'];
+/** Domains reserved for documentation and testing (RFC 2606 / 6761): no real business address can use them. */
+const RESERVED_HOST = /(^|\.)(example\.(com|net|org)|example|test|invalid)$/i;
+const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])$/i;
+const hostOf = (url) => { try { return new URL(url).hostname; } catch { return ''; } };
+const domainOf = (address) => (/@([^@\s<>"]+)>?\s*$/.exec(address)?.[1] ?? '');
+/** The database name of a MongoDB connection string (nothing else from it is ever used or printed). */
+const databaseOf = (uri) => /^mongodb(?:\+srv)?:\/\/[^/]*\/([^?]*)/i.exec(uri)?.[1] ?? '';
+
+/**
+ * Production only. Demo and test values stop the server; things that are merely unfinished (business details, a local site
+ * address while rehearsing on your own computer) are warnings, because only the business can supply them.
+ */
+function checkProduction(str, settings, errors, warnings) {
+  const sites = str('CLIENT_URL').split(',').map((u) => u.trim()).filter(Boolean);
+  for (const site of sites) {
+    if (RESERVED_HOST.test(hostOf(site))) errors.push(`CLIENT_URL uses a placeholder domain (${hostOf(site)}); set the real address of the store`);
+  }
+  if (!sites.length || sites.some((u) => LOCAL_HOST.test(hostOf(u)))) warnings.push('CLIENT_URL points to this computer (or is unset): links in emails will not work for customers');
+
+  for (const key of ['STORE_EMAIL', 'CONTACT_TO', 'MAIL_FROM']) {
+    if (RESERVED_HOST.test(domainOf(str(key)))) errors.push(`${key} uses a placeholder domain; set a real address`);
+  }
+  for (const key of ['STORE_PHONE', 'STORE_ADDRESS']) {
+    if (str(key) && (str(key) === DEMO_VALUES[key] || /^DEMO\b/i.test(str(key)))) errors.push(`${key} is a fictional demo value; set the real one or leave it empty`);
+  }
+  if (str('SMTP_HOST') && str('SMTP_USER') && str('SMTP_PASS') && !str('MAIL_FROM')) errors.push('MAIL_FROM is required in production when SMTP is configured');
+  if (DEMO_PROMO_CODES.includes(settings.promoCode)) errors.push(`PROMO_CODE "${settings.promoCode}" is a demo coupon; use your own code or leave it empty`);
+
+  // GHSA-77w5-j825-v4qm: with timeoutMS, the installed MongoDB driver can hand one request's reply to another. Never allow it.
+  if (/[?&]timeoutMS=/i.test(str('MONGO_URI'))) errors.push('MONGO_URI must not set timeoutMS (the installed MongoDB driver mixes up replies with it)');
+
+  const database = databaseOf(str('MONGO_URI'));
+  if (/^vortex_(playground$|test($|_))/i.test(database)) errors.push(`MONGO_URI names the demo or test database "${database}"`);
+
+  const unset = ['STORE_EMAIL', 'STORE_PHONE', 'STORE_ADDRESS', 'RETURN_WINDOW_DAYS', 'SHIPPING_FLAT_RATE', 'FREE_SHIPPING_THRESHOLD'].filter((k) => !str(k));
+  if (unset.length) warnings.push(`Business details not set yet: ${unset.join(', ')} (see handoff/LAUNCH_POLICY_BLOCKERS.md)`);
+}
 
 export function parseSettings(env = process.env) {
   const errors = [];
@@ -81,6 +123,7 @@ export function parseSettings(env = process.env) {
     if (settings.contact.to === null && !str('CONTACT_TO')) warnings.push('CONTACT_TO is not set, so the contact form stays disabled even though SMTP is configured');
   }
   warnings.push(...settings.smtp.problems);
+  if (isProd) checkProduction(str, settings, errors, warnings);
 
   return { settings, errors, warnings };
 }
