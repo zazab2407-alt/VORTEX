@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../context/ToastContext';
 import { orderService } from '../services/shop';
@@ -44,6 +44,7 @@ export default function TrackOrder() {
             <Field label="Order number" placeholder="VTX-261111-ABCD2345" value={form.orderNumber} onChange={(e) => setForm({ ...form, orderNumber: e.target.value })} autoComplete="off" required />
             <Field label="Email used at checkout" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" required />
             <button className="btn btn-primary w-full" disabled={busy || !form.orderNumber || !form.email}>{busy ? 'Looking...' : 'Track order'}</button>
+            <p className="text-sm text-neutral-600">Ordered while signed in? This form is for guest orders only. You will find yours in <Link to="/account" className="font-semibold underline underline-offset-4 hover:text-brand">My Account</Link>.</p>
           </form>
         ) : (
           <div>

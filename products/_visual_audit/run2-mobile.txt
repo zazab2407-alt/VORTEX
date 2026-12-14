@@ -1,0 +1,22 @@
+ids {"hydra-shaker-bottle":"6b1d594f25728d0b3d9136d7","cadence-crop-tee":"6b1d594f25728d0b3d913707","stealth-windrunner-jacket":"6b1d594f25728d0b3d9136ad","stretch-band-set":"6b1d594f25728d0b3d91372b"}
+shot mobile-cart-drawer-or-toast
+shot mobile-cart
+register 503
+login 200
+checkout url http://localhost:5174/checkout
+shot mobile-checkout
+shot mobile-order-confirmation
+order VTX-261213-MYZLHMSV
+shot mobile-order-details
+shot mobile-account-orders
+shot mobile-wishlist
+admin login 200
+shot mobile-admin-products-top
+shot mobile-admin-products-all
+shot mobile-admin-edit-hydra-shaker-bottle
+shot mobile-admin-edit-cadence-crop-tee
+shot mobile-admin-edit-stealth-windrunner-jacket
+shot mobile-admin-orders
+shot mobile-admin-order-detail
+shot mobile-admin-dashboard
+done

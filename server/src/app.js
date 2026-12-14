@@ -7,7 +7,7 @@ import sanitize from './middleware/sanitize.js';
 import { createCsrfGuard } from './middleware/csrf.js';
 import { createOriginPolicy } from './utils/originPolicy.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
-import { apiLimiter } from './middleware/rateLimiter.js';
+import { apiLimiter, uploadsLimiter } from './middleware/rateLimiter.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import routes from './routes/index.js';
 
@@ -34,7 +34,7 @@ app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use(cookieParser());
 app.use(sanitize);
 
-app.use('/uploads', express.static(config.uploadsDir, { maxAge: '7d', index: false }));
+app.use('/uploads', uploadsLimiter, express.static(config.uploadsDir, { maxAge: '7d', index: false })); // limiter first: a flood is refused before any file is read
 app.use('/api', apiLimiter, createCsrfGuard({ allowedOrigins: config.clientUrls, allowLocalDev: originPolicy.allowsLocalDev, isOriginAllowed: originPolicy.isAllowed }), routes);
 
 app.use(notFound);

@@ -1,0 +1,40 @@
+##### desktop
+SHOP:
+  aura-seamless-sports-bra: {"found": true, "img": {"src": "/images/products/demo/photo-07.webp", "natural": [1000, 1250], "box": [324, 405], "fit": "cover", "complete": true, "fallback": null}, "cardBox": [324, 405]}
+  flux-high-waist-leggings: {"found": true, "img": {"src": "/images/products/demo/photo-01.webp", "natural": [1000, 1250], "box": [324, 405], "fit": "cover", "complete": true, "fallback": null}, "cardBox": [324, 405]}
+  elevate-longline-bra: {"found": true, "img": {"src": "/images/products/demo/photo-45.webp", "natural": [1000, 1250], "box": [324, 405], "fit": "cover", "complete": true, "fallback": null}, "cardBox": [324, 405]}
+  stretch-band-set: {"found": true, "img": {"src": "/images/products/demo/stretch-band-set.webp", "natural": [1000, 1250], "box": [324, 405], "fit": "cover", "complete": true, "fallback": null}, "cardBox": [324, 405]}
+SEARCH: {'query': 'Aura', 'productCardFound': True}
+DETAIL images:
+  aura-seamless-sports-bra: [{"src": "/images/products/demo/photo-07.webp", "alt": "Aura Seamless Sports Bra", "natural": [1000, 1250], "complete": true, "fit": "cover", "fallback": null}]
+  flux-high-waist-leggings: [{"src": "/images/products/demo/photo-01.webp", "alt": "Flux High-Waist Leggings", "natural": [1000, 1250], "complete": true, "fit": "cover", "fallback": null}]
+  elevate-longline-bra: [{"src": "/images/products/demo/photo-45.webp", "alt": "Elevate Longline Bra", "natural": [1000, 1250], "complete": true, "fit": "cover", "fallback": null}]
+  stretch-band-set: [{"src": "/images/products/demo/stretch-band-set.webp", "alt": "Stretch Band Set", "natural": [1000, 1250], "complete": true, "fit": "cover", "fallback": null}]
+REFRESH images:
+  aura-seamless-sports-bra: [{"src": "/images/products/demo/photo-07.webp", "natural": [1000, 1250]}]
+  flux-high-waist-leggings: [{"src": "/images/products/demo/photo-01.webp", "natural": [1000, 1250]}]
+  elevate-longline-bra: [{"src": "/images/products/demo/photo-45.webp", "natural": [1000, 1250]}]
+  stretch-band-set: [{"src": "/images/products/demo/stretch-band-set.webp", "natural": [1000, 1250]}]
+image responses: 78, bad: []
+failed requests: []
+console: ['error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)']
+##### mobile
+SHOP:
+  aura-seamless-sports-bra: {"found": true, "img": {"src": "/images/products/demo/photo-07.webp", "natural": [1000, 1250], "box": [171, 214], "fit": "cover", "complete": true, "fallback": null}, "cardBox": [171, 214]}
+  flux-high-waist-leggings: {"found": true, "img": {"src": "/images/products/demo/photo-01.webp", "natural": [1000, 1250], "box": [171, 214], "fit": "cover", "complete": true, "fallback": null}, "cardBox": [171, 214]}
+  elevate-longline-bra: {"found": true, "img": {"src": "/images/products/demo/photo-45.webp", "natural": [1000, 1250], "box": [171, 214], "fit": "cover", "complete": true, "fallback": null}, "cardBox": [171, 214]}
+  stretch-band-set: {"found": true, "img": {"src": "/images/products/demo/stretch-band-set.webp", "natural": [1000, 1250], "box": [171, 214], "fit": "cover", "complete": true, "fallback": null}, "cardBox": [171, 214]}
+SEARCH: None
+DETAIL images:
+  aura-seamless-sports-bra: [{"src": "/images/products/demo/photo-07.webp", "alt": "Aura Seamless Sports Bra", "natural": [1000, 1250], "complete": true, "fit": "cover", "fallback": null}]
+  flux-high-waist-leggings: [{"src": "/images/products/demo/photo-01.webp", "alt": "Flux High-Waist Leggings", "natural": [1000, 1250], "complete": true, "fit": "cover", "fallback": null}]
+  elevate-longline-bra: [{"src": "/images/products/demo/photo-45.webp", "alt": "Elevate Longline Bra", "natural": [1000, 1250], "complete": true, "fit": "cover", "fallback": null}]
+  stretch-band-set: [{"src": "/images/products/demo/stretch-band-set.webp", "alt": "Stretch Band Set", "natural": [1000, 1250], "complete": true, "fit": "cover", "fallback": null}]
+REFRESH images:
+  aura-seamless-sports-bra: [{"src": "/images/products/demo/photo-07.webp", "natural": [1000, 1250]}]
+  flux-high-waist-leggings: [{"src": "/images/products/demo/photo-01.webp", "natural": [1000, 1250]}]
+  elevate-longline-bra: [{"src": "/images/products/demo/photo-45.webp", "natural": [1000, 1250]}]
+  stretch-band-set: [{"src": "/images/products/demo/stretch-band-set.webp", "natural": [1000, 1250]}]
+image responses: 76, bad: []
+failed requests: []
+console: ['error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)', 'error: Failed to load resource: the server responded with a status of 404 (Not Found)']

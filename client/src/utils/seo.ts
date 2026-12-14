@@ -9,6 +9,7 @@ export const PUBLIC_ROUTES: Record<string, string> = {
   '/contact': 'Send a message to the VORTEX team.',
   '/privacy': 'How VORTEX handles your personal information.',
   '/returns': 'Returns information for VORTEX orders.',
+  '/credits': 'Attribution for the photographs used on VORTEX.',
 };
 
 /** Account, order, purchase and admin pages. Kept out of search engines (listed again in public/robots.txt). */

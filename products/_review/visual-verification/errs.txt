@@ -1,0 +1,4 @@
+desktop error responses: {(404, 'GET', '/api/products/price-range'): 2, (404, 'GET', '/api/products/000000000000000000000007/related'): 2, (404, 'GET', '/api/products/000000000000000000000008/related'): 2, (404, 'GET', '/api/products/00000000000000000000000b/related'): 2, (404, 'GET', '/api/products/000000000000000000000025/related'): 2}
+desktop search: {'query': 'Aura', 'productCardFound': True}
+mobile error responses: {(404, 'GET', '/api/products/price-range'): 1, (404, 'GET', '/api/products/000000000000000000000007/related'): 2, (404, 'GET', '/api/products/000000000000000000000008/related'): 2, (404, 'GET', '/api/products/00000000000000000000000b/related'): 2, (404, 'GET', '/api/products/000000000000000000000025/related'): 2}
+mobile search: None

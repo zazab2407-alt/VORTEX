@@ -7,6 +7,10 @@ const make = (windowMs, limit, message, extra = {}) =>
 /** Applied to every /api request. The limit comes from API_RATE_LIMIT (default 600 per 15 minutes per IP). */
 export const createApiLimiter = ({ limit = config.apiRateLimit } = {}) => make(15 * 60 * 1000, limit, 'Too many requests. Please try again in a few minutes.');
 export const apiLimiter = createApiLimiter();
+
+/** Uploaded product photos served from /uploads (the API limiter does not cover them: they are not under /api). Per IP, per MINUTE. */
+export const createUploadsLimiter = ({ limit = config.uploadsRateLimit } = {}) => make(60 * 1000, limit, 'Too many image requests. Please slow down and try again in a minute.');
+export const uploadsLimiter = createUploadsLimiter();
 /** Login, register and password change: 10 FAILED attempts per 15 minutes per IP (successful ones are not counted). */
 export const authLimiter = make(15 * 60 * 1000, 10, 'Too many attempts. Please try again in 15 minutes.', { skipSuccessfulRequests: true });
 /**

@@ -1,0 +1,13 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const F = 'F:/vortex/handoff/IMAGE_LICENSES.md';
+let t = readFileSync(F, 'utf8');
+const nl = t.includes('\r\n') ? '\r\n' : '\n';
+const old = "The owner stated on 2026-12-13 that these images are licensed for use in the store; that statement is recorded as the owner's own words. The generator tool and its terms are **not recorded** (nothing was invented), so the owner remains the source for them.";
+if (!t.includes(old)) throw new Error('sentence not found');
+t = t.replace(old, "The owner states they were generated with Google Gemini and that the licence is legal and covers commercial use (owner statements, 2026-12-13); these statements are recorded as the owner's own words and the developer did not verify the Gemini terms independently.");
+const anchor = "- **12 products** show their original VORTEX placeholder";
+const note = "- **Generator correction (owner statement, 2026-12-13):** the 22 AI photos recorded in `demoImages.json` and the 3 approved fallback photos were generated with Google Gemini, not ChatGPT / OpenAI. Any older mention of ChatGPT / OpenAI further down this file is superseded by this line. `server/tests/seed.test.mjs` now expects the Gemini owner-statement record format." + nl;
+const i = t.indexOf(anchor); if (i < 0) throw new Error('anchor not found');
+t = t.slice(0, i) + note + t.slice(i);
+writeFileSync(F, t);
+console.log('md updated');

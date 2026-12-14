@@ -55,6 +55,7 @@ export default function Footer() {
           <Link to="/returns" className="hover:text-brand">Returns &amp; Refunds</Link>
           <Link to="/faq" className="hover:text-brand">FAQ</Link>
           <Link to="/contact" className="hover:text-brand">Contact</Link>
+          <Link to="/credits" className="hover:text-brand">Photo credits</Link>
         </nav>
         &copy; {new Date().getFullYear()} {shop.storeName} Sportswear. All rights reserved.
       </div>

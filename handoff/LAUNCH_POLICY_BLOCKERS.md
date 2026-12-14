@@ -86,3 +86,11 @@ policy content.
 - Do not add placeholder markers, drafting notes or "being finalised" statements to customer-facing pages.
 - If a policy item is still undecided, leave the section out. An absent section is better than an invented one.
 - Re-run `client` tests after any change to `data/policies.ts`.
+
+## Fictional demo values (2026-12-14)
+
+For previewing on a development machine only. They close none of the blockers above: the business still has to decide each one.
+
+- Contact details and a 14-day return window: `server/src/config/demoValues.js` (fill empty settings only; never in production or tests).
+- Sample returns, shipping, business identity and data retention text: `client/src/data/demoPolicies.ts` (dev server only; not in production builds).
+- A production server refuses the demo email, phone and address.

@@ -28,6 +28,7 @@ import Faq from './pages/Faq';
 import Contact from './pages/Contact';
 import Privacy from './pages/Privacy';
 import Returns from './pages/Returns';
+import Credits from './pages/Credits';
 
 // The admin area is loaded only when an admin opens it, so shoppers never download it
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
@@ -83,6 +84,7 @@ function Root() {
                     <Route path="contact" element={<Contact />} />
                     <Route path="privacy" element={<Privacy />} />
                     <Route path="returns" element={<Returns />} />
+                    <Route path="credits" element={<Credits />} />
                     <Route path="*" element={<NotFound />} />
                   </Route>
                   <Route path="admin" element={<RequireAdmin><AdminLayout /></RequireAdmin>}>

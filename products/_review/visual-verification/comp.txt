@@ -1,0 +1,4 @@
+evidence_desktop_shop_cards.png
+evidence_mobile_shop_cards.png
+evidence_desktop_pdp.png
+evidence_mobile_pdp.png

@@ -16,6 +16,7 @@ import { ADMIN_SHOPPING_NOTICE, canShop } from '../utils/shopperAccess';
 import { freeShippingLabel } from '../utils/storeText';
 import Img from '../components/Img';
 import { productGallery } from '../utils/productImage';
+import { creditFor } from '../data/imageCredits';
 import { changed, chooseColor, chooseSize, nextRadioValue, reconcile, rovingTabStop } from '../utils/optionPicker';
 import Rating from '../components/Rating';
 import QuantitySelector from '../components/QuantitySelector';
@@ -113,6 +114,7 @@ export default function ProductDetail() {
 
   // Verified products show their primary photo (plus approved extras); approved products their stored photos; everyone else one placeholder (utils/productImage.ts).
   const shots = productGallery(p.slug, p.images);
+  const credit = creditFor(shots[img]?.src);
   return (
     <div className="container-x py-6 pb-28 lg:py-10">
       <nav className="mb-5 text-xs text-neutral-500" aria-label="Breadcrumb">
@@ -135,6 +137,11 @@ export default function ProductDetail() {
               {p.isNew && <span className="bg-neutral-950 px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">New</span>}
               {off > 0 && <span className="bg-brand px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">-{off}%</span>}
             </div>
+            {credit && (
+              <Link to="/credits" className="absolute bottom-2 right-2 bg-black/60 px-2 py-1 text-[11px] text-white hover:bg-black/80">
+                Photo: {credit.artist}, {credit.licence}
+              </Link>
+            )}
           </div>
         </div>
 

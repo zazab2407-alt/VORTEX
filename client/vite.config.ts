@@ -24,7 +24,9 @@ function sitemap(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Fictional sample policy text is shown by the dev server only; a production build gets "false" and drops it.
+  define: { __DEMO_CONTENT__: JSON.stringify(command === 'serve') },
   plugins: [react(), sitemap()],
   server: {
     port: 5173,
@@ -33,4 +35,4 @@ export default defineConfig({
       '/uploads': 'http://localhost:5000',
     },
   },
-});
+}));

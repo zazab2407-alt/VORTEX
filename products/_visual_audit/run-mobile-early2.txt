@@ -1,0 +1,14 @@
+shot mobile-shop-cards-top
+shot mobile-shop-all
+shot mobile-pdp-hydra-shaker-bottle
+shot mobile-pdp-stealth-windrunner-jacket
+shot mobile-pdp-current-swim-shorts
+shot mobile-pdp-pace-running-tights
+shot mobile-pdp-cadence-crop-tee
+shot mobile-pdp-lagoon-two-piece-set
+shot mobile-pdp-tide-racerback-swimsuit
+shot mobile-pdp-stretch-band-set
+shot mobile-pdp-pacific-swim-cap
+hydra thumbnails: 2
+shot mobile-pdp-hydra-image2
+done

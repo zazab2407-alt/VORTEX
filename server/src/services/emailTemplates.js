@@ -10,6 +10,7 @@
  * address configured (local development) every image is left out and a styled fallback is shown, so the email is never broken.
  * Every dynamic value goes through esc(); nothing user-supplied is ever placed in an attribute except as an escaped URL or alt text.
  */
+import { readFileSync } from 'node:fs';
 import { config } from '../config/env.js';
 import { formatMoney } from '../utils/currency.js';
 import { emailImageFor } from '../seed/verifiedPhotos.js';
@@ -17,6 +18,9 @@ import { emailImageFor } from '../seed/verifiedPhotos.js';
 export const BRAND = Object.freeze({ primary: '#FF5A1F', page: '#F4F4F4', card: '#FFFFFF', text: '#171717', muted: '#777777', dark: '#111111', line: '#E6E6E6', soft: '#D6D6D6', onDarkMuted: '#A3A3A3' });
 const SANS = "Arial,'Helvetica Neue',Helvetica,sans-serif";
 const DISPLAY = "'Barlow Condensed','Arial Narrow',Impact,Arial,sans-serif";
+/** Demo photos whose licence (CC BY) requires a credit, from the same ledger the storefront's credits page is generated from. */
+const CC_BY_PHOTOS = new Map(JSON.parse(readFileSync(new URL('../seed/demoImages.json', import.meta.url), 'utf8')).records
+  .filter((r) => r.licence.startsWith('CC BY ')).map((r) => [r.file, r]));
 /** The hero photo for order emails: a JPEG made from the site's CC0 hero (see server/scripts/build-email-assets.mjs). */
 export const HERO_PATH = '/images/email/hero.jpg';
 
@@ -153,6 +157,14 @@ function thumbnail(item, base) {
   return `<table ${TABLE} width="72"><tr><td width="72" height="90" align="center" valign="middle" bgcolor="${BRAND.page}" style="width:72px;height:90px;${D(30, BRAND.primary)}">${initial}</td></tr></table>`;
 }
 
+/** A credit line for the CC BY photos actually shown in this email; empty when none are (or when images are left out). */
+function photoCredit(items, base, site) {
+  if (!base) return '';
+  const names = [...new Set(items.map((i) => CC_BY_PHOTOS.get(emailImageFor(i.slug, i.image))).filter(Boolean).map((r) => `${r.artist} (${r.licence})`))];
+  if (!names.length) return '';
+  return `<p style="margin:8px 0 0;${S(11, BRAND.muted)}">Product photos: ${names.map(esc).join(', ')}. <a href="${href(`${site}/credits`)}" style="color:${BRAND.muted}">Photo credits</a></p>`;
+}
+
 function itemRow(item, base) {
   const unit = typeof item.unitPrice === 'number' && item.quantity > 1 ? `<br><span style="${S(12, BRAND.muted)}">${money(item.unitPrice)} each</span>` : '';
   const meta = [item.color ? esc(item.color) : '', item.size ? `Size ${esc(item.size)}` : ''].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');
@@ -197,6 +209,7 @@ export function renderOrderConfirmation(order, { base = publicAssetBase(), order
   const body = card(`
 ${sectionTitle('Your items')}
 <table ${TABLE} width="100%" style="width:100%">${shown.map((i) => itemRow(i, base)).join('')}${more}</table>
+${photoCredit(shown, base, site)}
 ${sectionTitle('Order summary')}
 <table ${TABLE} width="100%" style="width:100%">
 ${sumRow('Subtotal', money(order.subtotal))}

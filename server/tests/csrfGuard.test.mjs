@@ -69,3 +69,57 @@ describe('CSRF guard: simulated cross-site attacks are refused', () => {
     assert.equal((await send('POST', { 'x-requested-with': 'XMLHttpRequest', origin: 'http://localhost:5173' }, '{}')).status, 403);
   });
 });
+
+describe('CSRF guard and x-forwarded-host (a header the browser does not control behind a proxy, but an attacker can fake without one)', () => {
+  /** An app with the guard and the given `trust proxy` setting. */
+  async function appWith(trustProxy) {
+    const app = express();
+    if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
+    app.use(createCsrfGuard({ allowedOrigins: ['https://shop.example.com'] }));
+    app.all('/api/thing', (_req, res) => res.json({ ok: true }));
+    app.use((err, _req, res, _next) => res.status(err.status || 500).json({ success: false, message: err.message })); // eslint-disable-line no-unused-vars
+    const srv = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
+    return { srv, url: `http://127.0.0.1:${srv.address().port}/api/thing`, close: () => srv.close() };
+  }
+  const post = (url, headers) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...HEADER, ...headers }, body: '{}' });
+
+  test('BEHIND a trusted proxy: an Origin whose host equals x-forwarded-host is the site itself and passes, even though CLIENT_URL does not list it', async () => {
+    const t = await appWith(1);
+    try { assert.equal((await post(t.url, { origin: 'https://store.internal-name.example', 'x-forwarded-host': 'store.internal-name.example' })).status, 200); } finally { t.close(); }
+  });
+  test('BEHIND a trusted proxy: a different origin is still refused, and so is a forwarded host that does not match the origin', async () => {
+    const t = await appWith(1);
+    try {
+      assert.equal((await post(t.url, { origin: 'https://evil.example', 'x-forwarded-host': 'store.internal-name.example' })).status, 403);
+      assert.equal((await post(t.url, { origin: 'https://evil.example', 'x-forwarded-host': 'shop.example.com' })).status, 403, 'a header naming the real shop does not make a foreign origin acceptable');
+    } finally { t.close(); }
+  });
+  test('WITHOUT a trusted proxy the header is IGNORED: an attacker cannot make their own origin "same-site" by sending it', async () => {
+    for (const setting of [undefined, false, 0]) {
+      const t = await appWith(setting);
+      try {
+        const r = await post(t.url, { origin: 'https://evil.example', 'x-forwarded-host': 'evil.example' });
+        assert.equal(r.status, 403, `trust proxy = ${String(setting)}`); assert.match((await r.json()).message, /origin/i);
+      } finally { t.close(); }
+    }
+  });
+  test('a list of forwarded hosts ("a, b") never matches (fails closed)', async () => {
+    const t = await appWith(1);
+    try { assert.equal((await post(t.url, { origin: 'https://store.example', 'x-forwarded-host': 'store.example, evil.example' })).status, 403); } finally { t.close(); }
+  });
+  test('the forwarded host never replaces the other rules: no custom header is still refused, an allowed origin still passes', async () => {
+    const t = await appWith(1);
+    try {
+      const noHeader = await fetch(t.url, { method: 'POST', headers: { origin: 'https://store.example', 'x-forwarded-host': 'store.example', 'content-type': 'application/json' }, body: '{}' });
+      assert.equal(noHeader.status, 403, 'x-requested-with is still required');
+      assert.equal((await post(t.url, { origin: 'https://shop.example.com' })).status, 200);
+    } finally { t.close(); }
+  });
+  test('safe methods are unaffected, and a request without an Origin ignores the forwarded host entirely', async () => {
+    const t = await appWith(1);
+    try {
+      assert.equal((await fetch(t.url, { headers: { origin: 'https://evil.example', 'x-forwarded-host': 'evil.example' } })).status, 200);
+      assert.equal((await post(t.url, { 'x-forwarded-host': 'evil.example' })).status, 200, 'no Origin header = not a browser CSRF request; the custom header rule still applies');
+    } finally { t.close(); }
+  });
+});

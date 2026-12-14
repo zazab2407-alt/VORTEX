@@ -34,10 +34,15 @@ export const create = asyncHandler(async (req, res) => {
 
 export const ORDERS_PER_PAGE = 10;
 
-/** The caller's own orders, newest first, one page at a time. A page past the end answers with the last page. */
+/**
+ * The caller's own orders, newest first, one page at a time. A page past the end answers with the last page.
+ * `limit` must be a whole number of 1 or more and is capped at MAX_LIMIT; anything else (missing, text, 0, negative, "") means the
+ * orders default, ORDERS_PER_PAGE, the same number a request without a limit gets.
+ */
 export const mine = asyncHandler(async (req, res) => {
   const owned = { user: req.user._id }; // never anything from the request
-  const asked = parsePaging({ page: req.query.page, limit: req.query.limit ?? ORDERS_PER_PAGE });
+  const wanted = Number.parseInt(req.query.limit, 10);
+  const asked = parsePaging({ page: req.query.page, limit: Number.isInteger(wanted) && wanted >= 1 ? wanted : ORDERS_PER_PAGE });
   const total = await Order.countDocuments(owned);
   const page = Math.min(asked.page, Math.max(1, Math.ceil(total / asked.limit)));
   const paging = { page, limit: asked.limit, skip: (page - 1) * asked.limit };

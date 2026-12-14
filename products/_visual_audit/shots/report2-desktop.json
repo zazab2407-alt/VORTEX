@@ -1,0 +1,572 @@
+{
+ "desktop-cart-drawer-or-toast": {
+  "url": "http://localhost:5174/product/cadence-crop-tee",
+  "images": [
+   {
+    "src": "/images/products/placeholders/cadence-crop-tee.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "76x76",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/cadence-crop-tee.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "523x654",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stride-singlet.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "304x379",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/stride-singlet.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "304x379",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/insight-running-socks-3-pack.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "304x379",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/insight-running-socks-3-pack.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "304x379",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/sprint-split-shorts.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "304x379",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/fallback/pace-running-tights.webp",
+    "loaded": true,
+    "natural": "896x1200",
+    "box": "304x379",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/pace-running-tights.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "304x379",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/fallback/hydra-shaker-bottle.webp",
+    "loaded": true,
+    "natural": "1376x768",
+    "box": "96x112",
+    "fit": "contain",
+    "whole": "true",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stealth-windrunner-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "96x112",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/cadence-crop-tee.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "96x112",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-cart": {
+  "url": "http://localhost:5174/cart",
+  "images": [
+   {
+    "src": "/images/products/fallback/hydra-shaker-bottle.webp",
+    "loaded": true,
+    "natural": "1376x768",
+    "box": "128x160",
+    "fit": "contain",
+    "whole": "true",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stealth-windrunner-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "128x160",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/cadence-crop-tee.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "128x160",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-customer-login-status": 200,
+ "desktop-checkout": {
+  "url": "http://localhost:5174/checkout",
+  "images": [
+   {
+    "src": "/images/products/fallback/hydra-shaker-bottle.webp",
+    "loaded": true,
+    "natural": "1376x768",
+    "box": "56x64",
+    "fit": "contain",
+    "whole": "true",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stealth-windrunner-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "56x64",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/cadence-crop-tee.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "56x64",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-order-confirmation": {
+  "url": "http://localhost:5174/order-confirmation/VTX-261213-8SVPWH8R",
+  "images": [
+   {
+    "src": "/images/products/fallback/hydra-shaker-bottle.webp",
+    "loaded": true,
+    "natural": "1376x768",
+    "box": "80x96",
+    "fit": "contain",
+    "whole": "true",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stealth-windrunner-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "80x96",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/cadence-crop-tee.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "80x96",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-orderNumber": "VTX-261213-8SVPWH8R",
+ "desktop-order-details": {
+  "url": "http://localhost:5174/orders/VTX-261213-8SVPWH8R",
+  "images": [
+   {
+    "src": "/images/products/fallback/hydra-shaker-bottle.webp",
+    "loaded": true,
+    "natural": "1376x768",
+    "box": "80x96",
+    "fit": "contain",
+    "whole": "true",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stealth-windrunner-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "80x96",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/cadence-crop-tee.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "80x96",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-account-orders": {
+  "url": "http://localhost:5174/account",
+  "images": []
+ },
+ "desktop-wishlist": {
+  "url": "http://localhost:5174/wishlist",
+  "images": []
+ },
+ "desktop-customer-errors": [],
+ "desktop-admin-products-top": {
+  "url": "http://localhost:5174/admin/products",
+  "images": [
+   {
+    "src": "/images/products/placeholders/tide-racerback-swimsuit.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/photo-45.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stealth-windrunner-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/titan-compression-tank.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/zephyr-running-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/pulse-cropped-hoodie.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stride-singlet.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/fallback/hydra-shaker-bottle.webp",
+    "loaded": true,
+    "natural": "1376x768",
+    "box": "64x80",
+    "fit": "contain",
+    "whole": "true",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/calm-oversized-crewneck.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/flow-studio-jumpsuit.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-admin-products-all": {
+  "url": "http://localhost:5174/admin/products",
+  "images": [
+   {
+    "src": "/images/products/placeholders/tide-racerback-swimsuit.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/photo-45.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stealth-windrunner-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/titan-compression-tank.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/zephyr-running-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/pulse-cropped-hoodie.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stride-singlet.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/fallback/hydra-shaker-bottle.webp",
+    "loaded": true,
+    "natural": "1376x768",
+    "box": "64x80",
+    "fit": "contain",
+    "whole": "true",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/calm-oversized-crewneck.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/flow-studio-jumpsuit.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-admin-edit-hydra-shaker-bottle": {
+  "url": "http://localhost:5174/admin/products/6b1d594f25728d0b3d9136d7",
+  "images": [
+   {
+    "src": "/images/products/demo/photo-10.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "186x232",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-admin-edit-cadence-crop-tee": {
+  "url": "http://localhost:5174/admin/products/6b1d594f25728d0b3d913707",
+  "images": [
+   {
+    "src": "/images/products/demo/photo-37.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "186x232",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-admin-edit-stealth-windrunner-jacket": {
+  "url": "http://localhost:5174/admin/products/6b1d594f25728d0b3d9136ad",
+  "images": [
+   {
+    "src": "/images/products/demo/photo-41.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "186x232",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-admin-orders": {
+  "url": "http://localhost:5174/admin/orders",
+  "images": []
+ },
+ "desktop-admin-order-detail": {
+  "url": "http://localhost:5174/admin/orders/6b1e698453147fa622a17410",
+  "images": [
+   {
+    "src": "/images/products/fallback/hydra-shaker-bottle.webp",
+    "loaded": true,
+    "natural": "1376x768",
+    "box": "64x80",
+    "fit": "contain",
+    "whole": "true",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/stealth-windrunner-jacket.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/cadence-crop-tee.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "64x80",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   }
+  ]
+ },
+ "desktop-admin-dashboard": {
+  "url": "http://localhost:5174/admin",
+  "images": [
+   {
+    "src": "/images/products/demo/photo-01.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "40x48",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/photo-07.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "40x48",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/placeholders/momentum-tech-hoodie.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "40x48",
+    "fit": "contain",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/demo/apex-performance-tee.webp",
+    "loaded": true,
+    "natural": "1000x1250",
+    "box": "40x48",
+    "fit": "cover",
+    "whole": "",
+    "visible": true
+   },
+   {
+    "src": "/images/products/fallback/hydra-shaker-bottle.webp",
+    "loaded": true,
+    "natural": "1376x768",
+    "box": "40x48",
+    "fit": "contain",
+    "whole": "true",
+    "visible": true
+   }
+  ]
+ }
+}

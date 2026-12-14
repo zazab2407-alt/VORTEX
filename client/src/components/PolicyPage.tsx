@@ -1,10 +1,15 @@
 import { Link } from 'react-router-dom';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { PolicyDoc } from '../data/policies';
+import { DEMO_SECTIONS } from '../data/demoPolicies';
+
+/** True only on the development server (see vite.config.ts). */
+declare const __DEMO_CONTENT__: boolean;
 
 /** Shared layout for the FAQ, Privacy and Returns pages. Content comes only from data/policies.ts, which holds approved text only. */
 export default function PolicyPage({ doc }: { doc: PolicyDoc }) {
   useDocumentTitle(doc.title);
+  const demo = typeof __DEMO_CONTENT__ !== 'undefined' && __DEMO_CONTENT__ ? DEMO_SECTIONS[doc.title] ?? [] : [];
   return (
     <div className="container-x py-10 lg:py-16">
       <article className="mx-auto max-w-3xl">
@@ -15,7 +20,8 @@ export default function PolicyPage({ doc }: { doc: PolicyDoc }) {
         </header>
 
         <div className="space-y-10">
-          {doc.sections.map((s) => {
+          {demo.length > 0 && <p role="note" className="border-2 border-dashed border-brand p-4 text-sm font-bold">The sections marked DEMO are fictional sample text, not this store's policy.</p>}
+          {[...doc.sections, ...demo].map((s) => {
             const id = `policy-${s.heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
             return (
               <section key={s.heading} aria-labelledby={id}>

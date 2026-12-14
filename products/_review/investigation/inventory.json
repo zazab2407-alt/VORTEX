@@ -1,0 +1,476 @@
+{
+ "new_photos": {
+  "Aero Half-Zip Pullover.webp": {
+   "bytes": 88306,
+   "sha256": "893c4ace73bc97cdfbbbf77dfbdff6c704c77a232dd1c75070e2a6989fc2f96d",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Aero Half-Zip Pullover2.webp": {
+   "bytes": 251126,
+   "sha256": "c250bb3372e0c29f9629c726e40e8add723d5bee3ef9d59185463790b940195c",
+   "dims": "1344x756",
+   "format": "WEBP"
+  },
+  "apex-performance-tee.webp": {
+   "bytes": 24766,
+   "sha256": "8ec8f9593b2f1c4f96be4ea1d9b820dc979e7d8a0978d0908828c1c9fbe53b30",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "apex-performance-tee2.webp": {
+   "bytes": 234154,
+   "sha256": "7e54695d116f44747e9c8dcfca7c9e4d99ffd7e366a83f47fa2ab114e6259582",
+   "dims": "1152x864",
+   "format": "WEBP"
+  },
+  "Aura Seamless Sports Bra.webp": {
+   "bytes": 81782,
+   "sha256": "63c0680b9181fe163c03fb18bb2eba7631a05597402fdd1bdf60c508f14d7a30",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "Aura Seamless Sports Bra2.webp": {
+   "bytes": 139102,
+   "sha256": "85c0bd57ee24bdfb3639b44132e2798966f31eb00e57896d44f8bb69d213366d",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Calm Oversized Crewneck.webp": {
+   "bytes": 97786,
+   "sha256": "ce86f73e2731bb315fb70d7bcf3adaafbc28c1bb40af4a15b617a4aba62b46b0",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Calm Oversized Crewneck2.webp": {
+   "bytes": 241248,
+   "sha256": "636b9c42c72cbf6324f93dec7ca49c10dd1dfd72953f0fbd83d61bbafbd0f79d",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "core-duffel-bag.webp": {
+   "bytes": 36942,
+   "sha256": "a88faa178abbdb0b938173b2bc06f549c7b0e6417cabbdb136b5b9653e6aad76",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "core-duffel-bag2.webp": {
+   "bytes": 194952,
+   "sha256": "5b173ec4d138492fc2d0bf809d819b07ffa0269433700664505503eb713b0a6e",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "drift-oversized-tee-sm.webp": {
+   "bytes": 3132,
+   "sha256": "f901a5e2470b9863bd4fcfe53e0e961adab7c01f1f5d379bf8e2b044afed25fe",
+   "dims": "500x625",
+   "format": "WEBP"
+  },
+  "drift-oversized-tee-sm2.webp": {
+   "bytes": 186572,
+   "sha256": "9c1bda7f3bea9e436203fb003bdde7dbe30076bbed7f17985a05c54027b88207",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "dryline-swim-towel-sm.webp": {
+   "bytes": 11382,
+   "sha256": "0cd96a3c47470f96c6e575e7aab0c13f10a290e635bd7c9bf6c97a8e9d51f5c6",
+   "dims": "500x625",
+   "format": "WEBP"
+  },
+  "dryline-swim-towel-sm2.webp": {
+   "bytes": 181238,
+   "sha256": "b46f159b937aa8b4fc47820e5c1de48e1cd2a8c1c56a31b1a8619c8ee171b8c5",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Ease Mobility Shorts2.webp": {
+   "bytes": 149364,
+   "sha256": "b9bbc8b102996aefe9586393e5d3c54c40a9803c9859b5952e0bd4d4ff5a9adc",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "ease-mobility-shorts-sm.webp": {
+   "bytes": 5780,
+   "sha256": "998a4670c0316534fd75fe314bdf5360512c15bff00a2009ae999288ebd8a384",
+   "dims": "500x625",
+   "format": "WEBP"
+  },
+  "Elevate Longline Bra.webp": {
+   "bytes": 68440,
+   "sha256": "fa30956eaf7fc575ad6543c4358ee8c136dcdc740e54015dd59b928c86a8b1c3",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "Flow Studio Jumpsuit.webp": {
+   "bytes": 44972,
+   "sha256": "0cf94432a28c179c9b563b5d9685b1bdb7bedbe14ad03e45cd6e1283ce74036d",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Flow Studio Jumpsuit2.webp": {
+   "bytes": 125020,
+   "sha256": "59640b84638fb09e501cf353b3aef4b049ca6bfc7a60e681e2a54fa8ba32f9d2",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Flux High-Waist Leggings.webp": {
+   "bytes": 82588,
+   "sha256": "e1cd9c7fa225ea4c5944496849ecc53890370d809d12406ab0c8f7ae53eeee14",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "Flux High-Waist Leggings2.webp": {
+   "bytes": 187906,
+   "sha256": "b72201f304eb2c47d15cd2ed2c88bca576efaad9e069a65a3e767dce9dcbc4f4",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Grip Training Gloves.webp": {
+   "bytes": 30402,
+   "sha256": "d06c7ef1c38e229064547b09710b5d0e6f212ba529d8c3537d890a6cff634574",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "Grip Training Gloves2.webp": {
+   "bytes": 146974,
+   "sha256": "c3a39e67445175bde4be2464a40195ee047e17745c13de247ddad2cb34550e3e",
+   "dims": "1152x864",
+   "format": "WEBP"
+  },
+  "Grounding Yoga Mat.webp": {
+   "bytes": 180744,
+   "sha256": "5f94aa846f9b70ee05e6282dfe660731fd019d2ad2f50082a3e5cbd914fae094",
+   "dims": "1152x864",
+   "format": "WEBP"
+  },
+  "Grounding Yoga Mat2.webp": {
+   "bytes": 170046,
+   "sha256": "96de360ee5ab97f8a4ffda344bc8be50cd4a28ea422ef9e87fd3bd42dfb433e7",
+   "dims": "1152x864",
+   "format": "WEBP"
+  },
+  "Insight Running Socks (3-Pack).webp": {
+   "bytes": 82900,
+   "sha256": "15df09512109693c35da0e375316a81b16b4d5cb895f237847f073b7d7777d8c",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Insight Running Socks (3-Pack)2.webp": {
+   "bytes": 211576,
+   "sha256": "51d0004c5c5aba84341bb9cdc38fe9addef6981ec6c625a7eda52c7f69af4fe4",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "lagoon-two-piece-set.webp": {
+   "bytes": 45358,
+   "sha256": "8823c71bbdb10b3bcf2ed89482da55d9110f723ffd42352d6293200480e4f6ac",
+   "dims": "896x1200",
+   "format": "WEBP"
+  },
+  "lagoon-two-piece-set3.webp": {
+   "bytes": 162974,
+   "sha256": "32effc7f7b028413c48d96d149f9ce4a08220d4ab225e169c5815dfd57f77594",
+   "dims": "1408x768",
+   "format": "WEBP"
+  },
+  "Lotus Wide-Leg Pants.webp": {
+   "bytes": 82486,
+   "sha256": "e3a881525982acb27ce1c9a9888da475722cd47cc5a909c575d1026043c2cef0",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Lotus Wide-Leg Pants2.webp": {
+   "bytes": 268732,
+   "sha256": "183bb7da9259c018d931f4b822a5db1a737dd9969328223d7e9eb9bbd92ef5a1",
+   "dims": "1344x756",
+   "format": "WEBP"
+  },
+  "lumen-reflective-vest-sm.webp": {
+   "bytes": 16860,
+   "sha256": "a43e8afe4db19d56d5e94f5f12f30ff941f3b440e347316fd00614ee6c8897ff",
+   "dims": "500x625",
+   "format": "WEBP"
+  },
+  "lumen-reflective-vest-sm2.webp": {
+   "bytes": 150738,
+   "sha256": "45e61a5c215898d509c58c2be89a3a814da95dfbd0b557a17262f7267e669832",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Momentum Tech Hoodie.webp": {
+   "bytes": 41780,
+   "sha256": "6451fcacfe3c20bfe31b23753830f4ee2f3c99c0969009a016a3bc34d01de470",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "Momentum Tech Hoodie2.webp": {
+   "bytes": 161946,
+   "sha256": "5ba6c5942fc8857f376bc836e7b2cd80da1274cf53d28733477e458eb4515d3c",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Nova Training Shorts.webp": {
+   "bytes": 69590,
+   "sha256": "f01cd65b3b7dab226959f4ac236bbbd6b6f7963efb7a454877d7c9816c267b44",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Nova Training Shorts2.webp": {
+   "bytes": 240776,
+   "sha256": "59407d4a482a5f3b2be1e6157792a0759da46a0f7411b4fe11eb3dcbab905e7f",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Pacific Swim Cap.webp": {
+   "bytes": 128852,
+   "sha256": "f44adfad52e4ce39df205d8ad156c0d9086463d651e33d88e6fad8c61425dfbd",
+   "dims": "1344x756",
+   "format": "WEBP"
+  },
+  "Pacific Swim Cap2.webp": {
+   "bytes": 206024,
+   "sha256": "40d1f183838aaf26fa73ef377a8934417e2f3da7db949ef6176054a4aea1617a",
+   "dims": "1344x756",
+   "format": "WEBP"
+  },
+  "photo-36.webp": {
+   "bytes": 53828,
+   "sha256": "78daa38f445dd36ea387d47ce8d5bfa65e9bc3fe6657d8b7896250db4fd5b2a9",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "pose-lightweight-joggers-sm.webp": {
+   "bytes": 9074,
+   "sha256": "b8935f7e84d80086c53e8f86c1ae5b48a1be79f36a363bf270b707391e42c82d",
+   "dims": "500x625",
+   "format": "WEBP"
+  },
+  "pose-lightweight-joggers-sm2.webp": {
+   "bytes": 260936,
+   "sha256": "cda4336eef775769d15d70fc0f03cff559d4be8b938533f333cca3fa73921805",
+   "dims": "1344x756",
+   "format": "WEBP"
+  },
+  "Pulse Cropped Hoodie.webp": {
+   "bytes": 60652,
+   "sha256": "e630799c056c350f62bbbc50161fdde50a4a0b92d9b22c1e0dd13b7e302a4dbd",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Pulse Cropped Hoodie2.webp": {
+   "bytes": 112458,
+   "sha256": "77754f790137e3c7aa1644b59f7f6bdc2d6b57c4faae238b32a05284ee39ffac",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Riptide Training Swim Trunks.webp": {
+   "bytes": 48864,
+   "sha256": "17a76164430c2ef5019732874160042d602ac30b894c8ca54e9a317e4e50acfa",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Riptide Training Swim Trunks2.webp": {
+   "bytes": 198302,
+   "sha256": "4cfa43b0481a6b5c927eb4528edda20df89fcff5d4ad343615b912df8b54d4ae",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "serene-yoga-top.webp": {
+   "bytes": 27494,
+   "sha256": "50412fd5b32c3fce5a0422dd70b0db37bc06e7b4d1e6a506330719a3b849f818",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "serene-yoga-top2.webp": {
+   "bytes": 166036,
+   "sha256": "605e82d6537743c7d2731b7042bfe239b52af3c8abf4cea84e99a12dbf4bb6cf",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Sprint Split Shorts.webp": {
+   "bytes": 189580,
+   "sha256": "c4770e8e032fd7e2f4cde93befe1d7e9bbe68d70c4fb94b9f3b11dde32f09077",
+   "dims": "1344x756",
+   "format": "WEBP"
+  },
+  "Sprint Split Shorts2.webp": {
+   "bytes": 210740,
+   "sha256": "b3cb63965b4ff804b5d98c8c0c7b14f2baed1e048a883acbfc01e0ea49d90c5c",
+   "dims": "1344x756",
+   "format": "WEBP"
+  },
+  "Stealth Windrunner Jacket.webp": {
+   "bytes": 68336,
+   "sha256": "9b804f09d1169684da50ac3de18f62e6200130da6a0ac2e38087b4b42833d1e0",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Stealth Windrunner Jacketq2.webp": {
+   "bytes": 116346,
+   "sha256": "4b3071cd22afbf197ea228267bf1feb2680d34f1fd8c6fa95d564e8130b176ee",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Stretch Band Set2.webp": {
+   "bytes": 189830,
+   "sha256": "889a1cc5c04ff1794dad1abe5c201d0486d1cb8afeb299a14327b29870ffa0fb",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "stretch-band-set.webp": {
+   "bytes": 18756,
+   "sha256": "e5c429f38357a6642cc8b87e3c9d991cdbb7bb7041ade38dde65794079ee5968",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "Stride Singlet.webp": {
+   "bytes": 68730,
+   "sha256": "6091d19d774f4639a2d4d692e7afb5099b298746c3cbd8876b9c99dffbaaaa9c",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Stride Singlet2.webp": {
+   "bytes": 140038,
+   "sha256": "e70de4fe2ae307350b2b3601bf1852bfd187063aa256d2696ce2333bb19cd3de",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "surge-training-shorts-sm.webp": {
+   "bytes": 7554,
+   "sha256": "c0d12164d0bfdcc5afe8f969c8a0db016cc8ca87bcc13fee46d59638165b01d1",
+   "dims": "500x625",
+   "format": "WEBP"
+  },
+  "surge-training-shorts-sm2.webp": {
+   "bytes": 237710,
+   "sha256": "438626fffe2b2296427dd48681e67f53c93b208e37651ab1af9030c4de3a1d68",
+   "dims": "1344x756",
+   "format": "WEBP"
+  },
+  "Titan Compression Tank.webp": {
+   "bytes": 103766,
+   "sha256": "41bee7449e46b59398d5cedb010109e7d382ad7685a94a3d1dc8074e2487248a",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Titan Compression Tank2.webp": {
+   "bytes": 172446,
+   "sha256": "e6e2c928f7acbc9ceaa3bc6c68fff11cb986fe0e9b35ba8eb9b5fbb285aeddd5",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "trail-runner-belt.webp": {
+   "bytes": 27946,
+   "sha256": "cf6685cd4149977ebfd9f6e70fb58b70be2de04ed1cad6d31e556ed0f00e97bd",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "trail-runner-belt2.webp": {
+   "bytes": 202250,
+   "sha256": "d6ae95ed77349498c0b8d1bbc9723ffa63dc3627293757d672762ba72557e36d",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Untitled.webp": {
+   "bytes": 72242,
+   "sha256": "0bf24f2bd03d74adbbf963a8a38527af66974b574991d54e0697b519144a131b",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "velocity-joggers.webp": {
+   "bytes": 19286,
+   "sha256": "3ac207fbf4b71c88653e19a37a5639bfff19efac798272ce8a8f62cd0d93f93e",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "velocity-joggers2.webp": {
+   "bytes": 239966,
+   "sha256": "36cd26af19ceec60a9ec9b927d6a9c90b313f6d075360da1d337146ac83726ce",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "vortex-pro-cap.webp": {
+   "bytes": 52140,
+   "sha256": "4faf0b301b3bc88d7e2ddcd25008a9490857c31893c31ca3c9fd5a3b274fe071",
+   "dims": "1000x1250",
+   "format": "WEBP"
+  },
+  "vortex-pro-cap2.webp": {
+   "bytes": 178500,
+   "sha256": "9d4bdd90fdea5c3b4d484d12b30f71717a4af1058a5dbd5eae17d661d23024a2",
+   "dims": "1344x756",
+   "format": "WEBP"
+  },
+  "Zephyr Running Jacket.webp": {
+   "bytes": 74642,
+   "sha256": "00174e3889dfcfe03cfbcca7366994950070190934e7069b2fcb01c18ec4ee4d",
+   "dims": "864x1152",
+   "format": "WEBP"
+  },
+  "Zephyr Running Jacket2.webp": {
+   "bytes": 128920,
+   "sha256": "5e8b04c314b9ca9882548064f86c730abe4ab2478d336e8da7af3d2816118d23",
+   "dims": "864x1152",
+   "format": "WEBP"
+  }
+ },
+ "git_head_missing": {
+  "client/public/images/products/demo/photo-01.webp": {
+   "in_head": true,
+   "bytes": 82588,
+   "sha256": "e1cd9c7fa225ea4c5944496849ecc53890370d809d12406ab0c8f7ae53eeee14",
+   "dims": "1000x1250",
+   "format": "WEBP",
+   "mode": "RGB"
+  },
+  "client/public/images/products/demo/photo-07.webp": {
+   "in_head": true,
+   "bytes": 81782,
+   "sha256": "63c0680b9181fe163c03fb18bb2eba7631a05597402fdd1bdf60c508f14d7a30",
+   "dims": "1000x1250",
+   "format": "WEBP",
+   "mode": "RGB"
+  },
+  "client/public/images/products/demo/photo-17.webp": {
+   "in_head": true,
+   "bytes": 41780,
+   "sha256": "6451fcacfe3c20bfe31b23753830f4ee2f3c99c0969009a016a3bc34d01de470",
+   "dims": "1000x1250",
+   "format": "WEBP",
+   "mode": "RGB"
+  },
+  "client/public/images/products/demo/photo-45.webp": {
+   "in_head": true,
+   "bytes": 68440,
+   "sha256": "fa30956eaf7fc575ad6543c4358ee8c136dcdc740e54015dd59b928c86a8b1c3",
+   "dims": "1000x1250",
+   "format": "WEBP",
+   "mode": "RGB"
+  },
+  "client/public/images/products/demo/stretch-band-set.webp": {
+   "in_head": true,
+   "bytes": 18756,
+   "sha256": "e5c429f38357a6642cc8b87e3c9d991cdbb7bb7041ade38dde65794079ee5968",
+   "dims": "1000x1250",
+   "format": "WEBP",
+   "mode": "RGB"
+  },
+  "client/public/images/products/fallback/lagoon-two-piece-set.webp": {
+   "in_head": true,
+   "bytes": 45358,
+   "sha256": "8823c71bbdb10b3bcf2ed89482da55d9110f723ffd42352d6293200480e4f6ac",
+   "dims": "896x1200",
+   "format": "WEBP",
+   "mode": "RGB"
+  },
+  "client/public/images/products/fallback/lagoon-two-piece-set3.webp": {
+   "in_head": true,
+   "bytes": 162974,
+   "sha256": "32effc7f7b028413c48d96d149f9ce4a08220d4ab225e169c5815dfd57f77594",
+   "dims": "1408x768",
+   "format": "WEBP",
+   "mode": "RGB"
+  }
+ }
+}

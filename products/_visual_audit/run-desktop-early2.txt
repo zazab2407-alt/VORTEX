@@ -1,0 +1,17 @@
+shot desktop-shop-cards-top
+shot desktop-shop-all
+hover shots hydra-shaker-bottle
+hover shots stealth-windrunner-jacket
+STEP FAILED hover - locator.scrollIntoViewIfNeeded: Timeout 15000ms exceeded.
+shot desktop-pdp-hydra-shaker-bottle
+shot desktop-pdp-stealth-windrunner-jacket
+shot desktop-pdp-current-swim-shorts
+shot desktop-pdp-pace-running-tights
+shot desktop-pdp-cadence-crop-tee
+shot desktop-pdp-lagoon-two-piece-set
+shot desktop-pdp-tide-racerback-swimsuit
+shot desktop-pdp-stretch-band-set
+shot desktop-pdp-pacific-swim-cap
+hydra thumbnails: 2
+shot desktop-pdp-hydra-image2
+done

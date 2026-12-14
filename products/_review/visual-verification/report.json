@@ -1,0 +1,1151 @@
+{
+ "started": "2026-12-12T15:38:41.127Z",
+ "viewports": {
+  "desktop": {
+   "shop": {
+    "aura-seamless-sports-bra": {
+     "found": true,
+     "img": {
+      "src": "/images/products/demo/photo-07.webp",
+      "natural": [
+       1000,
+       1250
+      ],
+      "box": [
+       324,
+       405
+      ],
+      "fit": "cover",
+      "complete": true,
+      "fallback": null
+     },
+     "cardBox": [
+      324,
+      405
+     ]
+    },
+    "flux-high-waist-leggings": {
+     "found": true,
+     "img": {
+      "src": "/images/products/demo/photo-01.webp",
+      "natural": [
+       1000,
+       1250
+      ],
+      "box": [
+       324,
+       405
+      ],
+      "fit": "cover",
+      "complete": true,
+      "fallback": null
+     },
+     "cardBox": [
+      324,
+      405
+     ]
+    },
+    "elevate-longline-bra": {
+     "found": true,
+     "img": {
+      "src": "/images/products/demo/photo-45.webp",
+      "natural": [
+       1000,
+       1250
+      ],
+      "box": [
+       324,
+       405
+      ],
+      "fit": "cover",
+      "complete": true,
+      "fallback": null
+     },
+     "cardBox": [
+      324,
+      405
+     ]
+    },
+    "stretch-band-set": {
+     "found": true,
+     "img": {
+      "src": "/images/products/demo/stretch-band-set.webp",
+      "natural": [
+       1000,
+       1250
+      ],
+      "box": [
+       324,
+       405
+      ],
+      "fit": "cover",
+      "complete": true,
+      "fallback": null
+     },
+     "cardBox": [
+      324,
+      405
+     ]
+    }
+   },
+   "detail": {
+    "aura-seamless-sports-bra": {
+     "images": [
+      {
+       "src": "/images/products/demo/photo-07.webp",
+       "alt": "Aura Seamless Sports Bra",
+       "natural": [
+        1000,
+        1250
+       ],
+       "complete": true,
+       "fit": "cover",
+       "fallback": null
+      }
+     ]
+    },
+    "flux-high-waist-leggings": {
+     "images": [
+      {
+       "src": "/images/products/demo/photo-01.webp",
+       "alt": "Flux High-Waist Leggings",
+       "natural": [
+        1000,
+        1250
+       ],
+       "complete": true,
+       "fit": "cover",
+       "fallback": null
+      }
+     ]
+    },
+    "elevate-longline-bra": {
+     "images": [
+      {
+       "src": "/images/products/demo/photo-45.webp",
+       "alt": "Elevate Longline Bra",
+       "natural": [
+        1000,
+        1250
+       ],
+       "complete": true,
+       "fit": "cover",
+       "fallback": null
+      }
+     ]
+    },
+    "stretch-band-set": {
+     "images": [
+      {
+       "src": "/images/products/demo/stretch-band-set.webp",
+       "alt": "Stretch Band Set",
+       "natural": [
+        1000,
+        1250
+       ],
+       "complete": true,
+       "fit": "cover",
+       "fallback": null
+      }
+     ]
+    }
+   },
+   "refresh": {
+    "aura-seamless-sports-bra": [
+     {
+      "src": "/images/products/demo/photo-07.webp",
+      "natural": [
+       1000,
+       1250
+      ]
+     }
+    ],
+    "flux-high-waist-leggings": [
+     {
+      "src": "/images/products/demo/photo-01.webp",
+      "natural": [
+       1000,
+       1250
+      ]
+     }
+    ],
+    "elevate-longline-bra": [
+     {
+      "src": "/images/products/demo/photo-45.webp",
+      "natural": [
+       1000,
+       1250
+      ]
+     }
+    ],
+    "stretch-band-set": [
+     {
+      "src": "/images/products/demo/stretch-band-set.webp",
+      "natural": [
+       1000,
+       1250
+      ]
+     }
+    ]
+   },
+   "search": {
+    "query": "Aura",
+    "productCardFound": true
+   },
+   "log": {
+    "console": [
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [],
+    "imageResponses": [
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/apex-performance-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/surge-training-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/titan-compression-tank.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/velocity-joggers.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/stealth-windrunner-jacket.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/aura-seamless-sports-bra.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/pulse-cropped-hoodie.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/flux-high-waist-leggings.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/elevate-longline-bra.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/drift-oversized-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/core-duffel-bag.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/grip-training-gloves.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/hydra-shaker-bottle-orange.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/vortex-pro-cap.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/current-swim-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/dryline-swim-towel.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/stride-singlet.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/lumen-reflective-vest.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/trail-runner-belt.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/pace-running-tights.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/insight-running-socks-3-pack.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/zephyr-running-jacket.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/serene-yoga-top.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/flow-studio-jumpsuit.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/stretch-band-set.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/calm-oversized-crewneck.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/pose-lightweight-joggers.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/ease-mobility-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/apex-performance-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/surge-training-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/titan-compression-tank.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/momentum-tech-hoodie.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/velocity-joggers.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stealth-windrunner-jacket.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-07.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-01.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/pulse-cropped-hoodie.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-45.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/nova-training-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/drift-oversized-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/core-duffel-bag.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/vortex-pro-cap.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-05.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/tide-racerback-swimsuit.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/fallback/current-swim-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/fallback/hydra-shaker-bottle.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/lagoon-two-piece-set.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/pacific-swim-cap.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/riptide-training-swim-trunks.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/cadence-crop-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/fallback/pace-running-tights.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/insight-running-socks-3-pack.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/zephyr-running-jacket.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/lotus-wide-leg-pants.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/serene-yoga-top.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/balance-pilates-bodysuit.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/flow-studio-jumpsuit.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stretch-band-set.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/grounding-yoga-mat.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/calm-oversized-crewneck.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/pose-lightweight-joggers.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/ease-mobility-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/lumen-reflective-vest.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/aero-half-zip-pullover.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/trail-runner-belt.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/dryline-swim-towel.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/sprint-split-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stride-singlet.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/aura-seamless-sports-bra.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-07.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-07.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-07.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-01.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-01.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-45.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-45.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stretch-band-set.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stretch-band-set.webp"
+     }
+    ],
+    "searches": [
+     {
+      "q": "",
+      "count": 40
+     },
+     {
+      "q": "aura",
+      "count": 1
+     }
+    ],
+    "errorResponses": [
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/price-range"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/price-range"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000007/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000007/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000008/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000008/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/00000000000000000000000b/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/00000000000000000000000b/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000025/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000025/related"
+     }
+    ]
+   }
+  },
+  "mobile": {
+   "shop": {
+    "aura-seamless-sports-bra": {
+     "found": true,
+     "img": {
+      "src": "/images/products/demo/photo-07.webp",
+      "natural": [
+       1000,
+       1250
+      ],
+      "box": [
+       171,
+       214
+      ],
+      "fit": "cover",
+      "complete": true,
+      "fallback": null
+     },
+     "cardBox": [
+      171,
+      214
+     ]
+    },
+    "flux-high-waist-leggings": {
+     "found": true,
+     "img": {
+      "src": "/images/products/demo/photo-01.webp",
+      "natural": [
+       1000,
+       1250
+      ],
+      "box": [
+       171,
+       214
+      ],
+      "fit": "cover",
+      "complete": true,
+      "fallback": null
+     },
+     "cardBox": [
+      171,
+      214
+     ]
+    },
+    "elevate-longline-bra": {
+     "found": true,
+     "img": {
+      "src": "/images/products/demo/photo-45.webp",
+      "natural": [
+       1000,
+       1250
+      ],
+      "box": [
+       171,
+       214
+      ],
+      "fit": "cover",
+      "complete": true,
+      "fallback": null
+     },
+     "cardBox": [
+      171,
+      214
+     ]
+    },
+    "stretch-band-set": {
+     "found": true,
+     "img": {
+      "src": "/images/products/demo/stretch-band-set.webp",
+      "natural": [
+       1000,
+       1250
+      ],
+      "box": [
+       171,
+       214
+      ],
+      "fit": "cover",
+      "complete": true,
+      "fallback": null
+     },
+     "cardBox": [
+      171,
+      214
+     ]
+    }
+   },
+   "detail": {
+    "aura-seamless-sports-bra": {
+     "images": [
+      {
+       "src": "/images/products/demo/photo-07.webp",
+       "alt": "Aura Seamless Sports Bra",
+       "natural": [
+        1000,
+        1250
+       ],
+       "complete": true,
+       "fit": "cover",
+       "fallback": null
+      }
+     ]
+    },
+    "flux-high-waist-leggings": {
+     "images": [
+      {
+       "src": "/images/products/demo/photo-01.webp",
+       "alt": "Flux High-Waist Leggings",
+       "natural": [
+        1000,
+        1250
+       ],
+       "complete": true,
+       "fit": "cover",
+       "fallback": null
+      }
+     ]
+    },
+    "elevate-longline-bra": {
+     "images": [
+      {
+       "src": "/images/products/demo/photo-45.webp",
+       "alt": "Elevate Longline Bra",
+       "natural": [
+        1000,
+        1250
+       ],
+       "complete": true,
+       "fit": "cover",
+       "fallback": null
+      }
+     ]
+    },
+    "stretch-band-set": {
+     "images": [
+      {
+       "src": "/images/products/demo/stretch-band-set.webp",
+       "alt": "Stretch Band Set",
+       "natural": [
+        1000,
+        1250
+       ],
+       "complete": true,
+       "fit": "cover",
+       "fallback": null
+      }
+     ]
+    }
+   },
+   "refresh": {
+    "aura-seamless-sports-bra": [
+     {
+      "src": "/images/products/demo/photo-07.webp",
+      "natural": [
+       1000,
+       1250
+      ]
+     }
+    ],
+    "flux-high-waist-leggings": [
+     {
+      "src": "/images/products/demo/photo-01.webp",
+      "natural": [
+       1000,
+       1250
+      ]
+     }
+    ],
+    "elevate-longline-bra": [
+     {
+      "src": "/images/products/demo/photo-45.webp",
+      "natural": [
+       1000,
+       1250
+      ]
+     }
+    ],
+    "stretch-band-set": [
+     {
+      "src": "/images/products/demo/stretch-band-set.webp",
+      "natural": [
+       1000,
+       1250
+      ]
+     }
+    ]
+   },
+   "search": null,
+   "log": {
+    "console": [
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [],
+    "imageResponses": [
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/apex-performance-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/titan-compression-tank.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/surge-training-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/velocity-joggers.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/stealth-windrunner-jacket.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/aura-seamless-sports-bra.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/flux-high-waist-leggings.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/drift-oversized-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/elevate-longline-bra.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/pulse-cropped-hoodie.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/core-duffel-bag.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/grip-training-gloves.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/vortex-pro-cap.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/hydra-shaker-bottle-orange.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/current-swim-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/dryline-swim-towel.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/stride-singlet.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/lumen-reflective-vest.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/trail-runner-belt.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/pace-running-tights.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/zephyr-running-jacket.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/insight-running-socks-3-pack.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/serene-yoga-top.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/flow-studio-jumpsuit.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/stretch-band-set.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/calm-oversized-crewneck.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/pose-lightweight-joggers.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/ease-mobility-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/apex-performance-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/surge-training-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/titan-compression-tank.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/momentum-tech-hoodie.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/velocity-joggers.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-07.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stealth-windrunner-jacket.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-01.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/pulse-cropped-hoodie.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/nova-training-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-45.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/drift-oversized-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/core-duffel-bag.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/vortex-pro-cap.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-05.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/fallback/hydra-shaker-bottle.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/tide-racerback-swimsuit.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/pacific-swim-cap.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/riptide-training-swim-trunks.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/fallback/current-swim-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/fallback/pace-running-tights.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/zephyr-running-jacket.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/insight-running-socks-3-pack.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/lotus-wide-leg-pants.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/serene-yoga-top.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/balance-pilates-bodysuit.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/flow-studio-jumpsuit.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stretch-band-set.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/calm-oversized-crewneck.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/pose-lightweight-joggers.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/ease-mobility-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/grounding-yoga-mat.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/cadence-crop-tee.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/trail-runner-belt.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/aero-half-zip-pullover.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/lumen-reflective-vest.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/sprint-split-shorts.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stride-singlet.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/dryline-swim-towel.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/placeholders/lagoon-two-piece-set.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-07.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-07.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-01.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-01.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-45.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/photo-45.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stretch-band-set.webp"
+     },
+     {
+      "status": 200,
+      "path": "/images/products/demo/stretch-band-set.webp"
+     }
+    ],
+    "searches": [
+     {
+      "q": "",
+      "count": 40
+     }
+    ],
+    "errorResponses": [
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/price-range"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000007/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000007/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000008/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000008/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/00000000000000000000000b/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/00000000000000000000000b/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000025/related"
+     },
+     {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/products/000000000000000000000025/related"
+     }
+    ]
+   }
+  }
+ },
+ "finished": "2026-12-12T15:39:31.625Z"
+}

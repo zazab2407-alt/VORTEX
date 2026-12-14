@@ -3,12 +3,17 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=23.6.0",
+    "npm": ">=10"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "check:images": "node scripts/check-images.mjs",
     "sync:fallback": "node scripts/sync-fallback-status.mjs",
+    "sync:credits": "node scripts/sync-image-credits.mjs",
     "prebuild": "node scripts/sync-fallback-status.mjs --check",
     "test": "node --test \"tests/**/*.test.mjs\""
   },

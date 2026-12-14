@@ -1,0 +1,22 @@
+ids {"hydra-shaker-bottle":"6b1d594f25728d0b3d9136d7","cadence-crop-tee":"6b1d594f25728d0b3d913707","stealth-windrunner-jacket":"6b1d594f25728d0b3d9136ad","stretch-band-set":"6b1d594f25728d0b3d91372b"}
+shot desktop-cart-drawer-or-toast
+shot desktop-cart
+register 503
+login 200
+checkout url http://localhost:5174/checkout
+shot desktop-checkout
+shot desktop-order-confirmation
+order VTX-261213-8SVPWH8R
+shot desktop-order-details
+shot desktop-account-orders
+shot desktop-wishlist
+admin login 200
+shot desktop-admin-products-top
+shot desktop-admin-products-all
+shot desktop-admin-edit-hydra-shaker-bottle
+shot desktop-admin-edit-cadence-crop-tee
+shot desktop-admin-edit-stealth-windrunner-jacket
+shot desktop-admin-orders
+shot desktop-admin-order-detail
+shot desktop-admin-dashboard
+done

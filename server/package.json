@@ -15,7 +15,8 @@
     "test:replica": "node scripts/test-with-replica.mjs"
   },
   "engines": {
-    "node": ">=20.9"
+    "node": ">=20.9",
+    "npm": ">=10"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
