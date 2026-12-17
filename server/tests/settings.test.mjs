@@ -16,7 +16,7 @@ describe('parseSettings: defaults', () => {
     assert.equal(s.mongo.transactions, 'auto'); assert.equal(s.mongo.maxPoolSize, 10); assert.equal(s.smtp.port, 587);
   });
   test('the demo promo code is only a development default', () => {
-    assert.equal(parse().settings.promoCode, 'VORTEX10');
+    assert.equal(parse().settings.promoCode, 'WELCOME');
     assert.equal(parseSettings({ NODE_ENV: 'production' }).settings.promoCode, null);
     assert.equal(parse({ PROMO_CODE: '' }).settings.promoCode, null, 'explicitly empty means none');
     assert.equal(parse({ PROMO_CODE: 'summer-25' }).settings.promoCode, 'SUMMER-25');

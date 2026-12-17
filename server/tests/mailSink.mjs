@@ -14,10 +14,10 @@ export function createMailSink({ delayMs = 0 } = {}) {
     },
     to: (address) => sink.sent.filter((m) => m.to === address),
     last: (address, subject = /./) => sink.to(address).filter((m) => subject.test(m.subject)).at(-1),
-    /** The verification token inside the newest "Confirm your ... email address" message sent to `address`, or null. */
-    tokenFor(address) {
-      const m = sink.last(address, /^Confirm your /);
-      return (m && /#token=([A-Za-z0-9_-]+)/.exec(m.text)?.[1]) || null;
+    /** The 6-digit registration code inside the newest "Your ... verification code" message sent to `address`, or null. */
+    otpFor(address) {
+      const m = sink.last(address, /verification code/);
+      return (m && /^(\d{6})$/m.exec(m.text)?.[1]) || null;
     },
     clear() { sink.sent.length = 0; },
   };

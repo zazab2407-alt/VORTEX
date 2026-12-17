@@ -2,7 +2,7 @@
 // radio groups. Pure functions, so they are tested in Node.
 
 export interface Selection { size: string | null; color: string | null }
-export type StockOf = (size: string, color: string) => number;
+export type StockOf = (size: string, color: string | null) => number;
 export interface Picked extends Selection { notice: string | null }
 
 /**
@@ -26,11 +26,13 @@ export function chooseSize(sel: Selection, size: string, stockOf: StockOf): Pick
  */
 export function reconcile(sel: Selection, stockOf: StockOf, sizes: readonly string[], colors: readonly string[]): Picked {
   let { size, color } = sel;
+  const colourless = colors.length === 0; // a product without colour options: its stock rows have colour null
   let notice: string | null = null;
   if (size && !sizes.includes(size)) { notice = `Size ${size} is no longer offered. Please choose a size.`; size = null; }
   if (color && !colors.includes(color)) { notice = `${color} is no longer offered. Please choose a colour.`; color = null; }
-  if (size && color && stockOf(size, color) <= 0) {
-    notice = `${size} / ${color} is no longer available. Please choose again.`; size = null; color = null;
+  if (size && (colourless || color) && stockOf(size, colourless ? null : color) <= 0) {
+    notice = colourless ? `${size} is no longer available. Please choose again.` : `${size} / ${color} is no longer available. Please choose again.`;
+    size = null; color = null;
   }
   return { size, color, notice };
 }

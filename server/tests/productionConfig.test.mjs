@@ -45,11 +45,15 @@ describe('production configuration', () => {
     assert.match(parse({ SMTP_HOST: 'smtp.vortexwear.com', SMTP_USER: 'u', SMTP_PASS: 'p', CONTACT_TO: 'in@vortexwear.com' }).errors.join(), /MAIL_FROM is required/);
   });
 
-  test('unfinished business details and a local address only warn', () => {
-    const { errors, warnings } = parse({ CLIENT_URL: 'http://localhost:5173', STORE_EMAIL: '', STORE_PHONE: '', STORE_ADDRESS: '', RETURN_WINDOW_DAYS: '' });
+  test('unfinished business details only warn; a local address is refused unless this is an explicit rehearsal', () => {
+    const { errors, warnings } = parse({ CLIENT_URL: 'http://localhost:5173', ALLOW_LOCAL_REHEARSAL: '1', STORE_EMAIL: '', STORE_PHONE: '', STORE_ADDRESS: '', RETURN_WINDOW_DAYS: '' });
     assert.deepEqual(errors, []);
     assert.match(warnings.join('\n'), /points to this computer/);
     assert.match(warnings.join('\n'), /Business details not set yet: STORE_EMAIL, STORE_PHONE, STORE_ADDRESS, RETURN_WINDOW_DAYS/);
+  });
+
+  test('a local address is an error in production without the explicit rehearsal flag', () => {
+    assert.match(parse({ CLIENT_URL: 'http://localhost:5173' }).errors.join('\n'), /CLIENT_URL points to this computer/);
   });
 
   test('development is unaffected by any of these rules', () => {

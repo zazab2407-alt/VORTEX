@@ -10,7 +10,7 @@ const itemRules = [
   body('items').isArray({ min: 1, max: 50 }).withMessage('Your cart is empty or has too many items (max 50)'),
   body('items.*.productId').matches(OBJECT_ID).withMessage('Invalid product in cart'),
   body('items.*.size').isString().trim().isLength({ min: 1, max: 12 }).withMessage('Invalid size in cart'),
-  body('items.*.color').isString().trim().isLength({ min: 1, max: 30 }).withMessage('Invalid colour in cart'),
+  body('items.*.color').optional({ values: 'null' }).isString().trim().isLength({ min: 1, max: 30 }).withMessage('Invalid colour in cart'), // absent or null = the product has no colours
   body('items.*.quantity').isInt({ min: 1, max: 99 }).withMessage('Quantity must be a whole number from 1 to 99').toInt(),
   body('couponCode').optional({ values: 'falsy' }).isString().trim().isLength({ max: 30 }).withMessage('Invalid coupon code'),
 ];

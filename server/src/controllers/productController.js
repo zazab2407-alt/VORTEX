@@ -1,4 +1,5 @@
 import { Product, Category, Review } from '../models/index.js';
+import { variantKey } from '../models/Product.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { isObjectId } from '../utils/objectId.js';
@@ -19,8 +20,16 @@ async function assertCategory(id) {
   if (!(await Category.exists({ _id: id }))) throw ApiError.badRequest('That category does not exist', [{ field: 'category', message: 'That category does not exist' }]);
 }
 
-/** One zero-stock row per size/colour, so inventory can be edited straight away. */
-const blankVariants = (sizes, colors) => sizes.flatMap((size) => colors.map((c) => ({ size, color: c.name, stock: 0 })));
+/** One zero-stock row per size (and per colour when the product has colours), so inventory can be edited straight away.
+ *  A product without colours gets rows with `color: null`: no colour name is ever invented. */
+const blankVariants = (sizes, colors) => (colors.length
+  ? sizes.flatMap((size) => colors.map((c) => ({ size, color: c.name, stock: 0 })))
+  : sizes.map((size) => ({ size, color: null, stock: 0 })));
+/** The colour names a grid uses. A colourless product uses [null]: the stock rows' `color` is null, matched exactly. */
+const colourNames = (colors) => (colors.length ? colors.map((c) => c.name) : [null]);
+/** Used by every colour check: a colour is valid for a product only if the product has it (null = the product has no colours). */
+const hasColour = (product, color) => (color == null ? product.colors.length === 0 : product.colors.some((c) => c.name === color));
+
 
 export const list = asyncHandler(async (req, res) => {
   const { items, meta } = await listProducts(req.query);
@@ -60,6 +69,7 @@ export const create = asyncHandler(async (req, res) => {
   const data = pick(req.body);
   await assertCategory(data.category);
   data.slug = await Product.generateUniqueSlug(data.name);
+  data.colors = data.colors ?? []; // omitted = no colour options
   if (!data.variants) data.variants = blankVariants(data.sizes, data.colors);
   let created;
   try {
@@ -88,7 +98,7 @@ const DETAIL_FIELDS = ['name', 'description', 'sizeGuide', 'price', 'salePrice',
 const PRODUCT_CONFLICT = 'This product was changed by someone else while you were editing. Nothing was saved. Reload the product and apply your changes again.';
 const REMOVE_WITH_STOCK = 'A size or colour that still has stock cannot be removed. Set its stock to 0 first (so nothing is lost silently), then remove it.';
 const STOCK_CONFLICT = 'Stock changed while you were editing (for example, an order was placed). Nothing was changed. Reload the product and try again.';
-const rowKey = (r) => `${r.size}|${r.color}`;
+const rowKey = (r) => variantKey(r.size, r.color);
 
 // ---- MongoDB update-pipeline helpers. EVERY value that came from a user is wrapped in $literal, so text such as "$name" or
 // "$$ROOT" is stored as text and never evaluated as an expression.
@@ -152,12 +162,15 @@ const editProduct = async (req, res) => {
   const { expectedRevision } = req.body;
   const stockChanges = req.body.stockChanges ?? [];
   for (const c of stockChanges) {
-    if ([c.size, c.color, c.stock, c.expectedStock].some((v) => v === undefined || v === null || v === '')) throw ApiError.badRequest('Each stock change needs size, color, stock and expectedStock');
+    // A colourless product's rows have colour null. An absent colour means exactly that: it is normalised here, never left undefined
+    // (an undefined value would silently drop out of a database filter and match a different row).
+    c.color = c.color ?? null;
+    if ([c.size, c.stock, c.expectedStock].some((v) => v === undefined || v === null || v === '')) throw ApiError.badRequest('Each stock change needs size, stock and expectedStock');
   }
 
   const oldImages = [...doc.images];
   const oldCategory = String(doc.category);
-  const oldRows = doc.variants.map((v) => ({ size: v.size, color: v.color, stock: v.stock }));
+  const oldRows = doc.variants.map((v) => ({ size: v.size, color: v.color ?? null, stock: v.stock }));
   doc.set(data);
   const reshapes = Boolean(data.sizes || data.colors);
   let grid = null; let removedRows = [];
@@ -165,14 +178,15 @@ const editProduct = async (req, res) => {
     const rows = blankVariants(doc.sizes, doc.colors);
     const wanted = new Set(rows.map(rowKey));
     removedRows = oldRows.filter((v) => !wanted.has(rowKey(v)));
-    grid = { rows, sizes: [...doc.sizes], colors: doc.colors.map((c) => c.name) };
+    grid = { rows, sizes: [...doc.sizes], colors: colourNames(doc.colors) };
+    // Stock on a removed row (including turning colours on or off) is refused here, and again atomically in editFilter.
     const stocked = removedRows.filter((v) => v.stock > 0);
-    if (stocked.length) throw ApiError.conflict(REMOVE_WITH_STOCK, stocked.map((v) => ({ field: 'variants', message: `${v.size} / ${v.color} still has ${v.stock} in stock`, size: v.size, color: v.color, current: v.stock })));
+    if (stocked.length) throw ApiError.conflict(REMOVE_WITH_STOCK, stocked.map((v) => ({ field: 'variants', message: `${v.size}${v.color ? ` / ${v.color}` : ''} still has ${v.stock} in stock`, size: v.size, color: v.color, current: v.stock })));
     doc.variants = oldRows.filter((v) => wanted.has(rowKey(v))); // so the model's own validation sees rows that match the new sizes and colours
   }
   const rowsAfter = new Set((reshapes ? grid.rows : oldRows).map(rowKey));
   for (const c of stockChanges) {
-    if (!rowsAfter.has(rowKey(c)) && !(doc.sizes.includes(c.size) && doc.colors.some((x) => x.name === c.color))) throw ApiError.badRequest(`${c.size} / ${c.color} is not a size and colour of this product`);
+    if (!rowsAfter.has(rowKey(c)) && !(doc.sizes.includes(c.size) && hasColour(doc, c.color))) throw ApiError.badRequest(`${c.size}${c.color ? ` / ${c.color}` : ''} is not a size${c.color ? ' and colour' : ''} of this product`);
   }
   if (new Set(stockChanges.map(rowKey)).size !== stockChanges.length) throw ApiError.badRequest('A size and colour is listed more than once in stockChanges');
 
@@ -234,19 +248,22 @@ export const setStock = asyncHandler(async (req, res) => {
   const doc = await Product.findById(req.params.id);
   if (!doc) throw ApiError.notFound('Product not found');
   const seen = new Set();
-  for (const { size, color } of changes) {
-    if (!doc.sizes.includes(size) || !doc.colors.some((c) => c.name === color)) throw ApiError.badRequest(`${size} / ${color} is not a size and colour of this product`);
-    if (seen.has(`${size}|${color}`)) throw ApiError.badRequest(`${size} / ${color} is listed more than once`);
-    seen.add(`${size}|${color}`);
+  for (const c of changes) {
+    c.color = c.color ?? null; // colourless product: the row's colour is null, matched exactly (see editProduct)
+    const { size, color } = c;
+    if (!doc.sizes.includes(size) || !hasColour(doc, color)) throw ApiError.badRequest(`${size}${color ? ` / ${color}` : ''} is not a size${color ? ' and colour' : ''} of this product`);
+    if (seen.has(variantKey(size, color))) throw ApiError.badRequest(`${size}${color ? ` / ${color}` : ''} is listed more than once`);
+    seen.add(variantKey(size, color));
   }
   for (const row of changes) await Product.addVariantIfMissing(doc._id, row);
   if (!(await Product.setStockIfUnchanged(doc._id, changes))) {
     const now = await Product.findById(doc._id);
     const stale = changes.filter((c) => now?.getStock(c.size, c.color) !== c.expectedStock);
-    throw ApiError.conflict(STOCK_CONFLICT, stale.map((c) => ({ field: 'stock', message: `${c.size} / ${c.color} now has ${now?.getStock(c.size, c.color) ?? 0}`, size: c.size, color: c.color, current: now?.getStock(c.size, c.color) ?? 0 })));
+    throw ApiError.conflict(STOCK_CONFLICT, stale.map((c) => ({ field: 'stock', message: `${c.size}${c.color ? ` / ${c.color}` : ''} now has ${now?.getStock(c.size, c.color) ?? 0}`, size: c.size, color: c.color, current: now?.getStock(c.size, c.color) ?? 0 })));
   }
   res.json({ success: true, data: serializeProduct(await withCategory(doc._id), { admin: true }) });
 });
+
 
 export const remove = asyncHandler(async (req, res) => {
   // Soft delete. The product, its reviews, its uploaded images and every order that references it are all KEPT, so order

@@ -1,5 +1,6 @@
 /** Turns database documents into the exact JSON shape the storefront consumes. Accepts lean objects or documents. */
 import { CUSTOMER_CANCELLABLE, derivePaymentState } from '../models/Order.js';
+import { variantKey } from '../models/Product.js';
 import { round2 } from './money.js';
 
 const NEW_ARRIVAL_DAYS = 30;
@@ -14,7 +15,7 @@ const plain = (d) => (d && typeof d.toObject === 'function' ? d.toObject() : d);
 export function serializeProduct(doc, { reviews, admin = false } = {}) {
   const p = plain(doc);
   const stock = {};
-  for (const v of p.variants ?? []) stock[`${v.size}|${v.color}`] = admin ? v.stock : Math.min(v.stock, PUBLIC_STOCK_CAP);
+  for (const v of p.variants ?? []) stock[variantKey(v.size, v.color)] = admin ? v.stock : Math.min(v.stock, PUBLIC_STOCK_CAP);
   const totalStock = (p.variants ?? []).reduce((s, v) => s + v.stock, 0); // always the real total; only its public form is capped below
   const cat = p.category && typeof p.category === 'object' && 'name' in p.category ? p.category : null;
   const created = p.createdAt ? new Date(p.createdAt) : null;

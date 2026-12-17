@@ -129,7 +129,10 @@ describe('Product', () => {
     await failsOn(new Product({ ...base(), category: undefined }), 'category');
     await failsOn(new Product({ ...base(), gender: 'kids' }), 'gender');
     await failsOn(new Product({ ...base(), sizes: [], variants: [] }), 'sizes');
-    await failsOn(new Product({ ...base(), colors: [], variants: [] }), 'colors');
+    // Colours are optional now (owner decision): a product with no colours is valid, and gets no invented colour name.
+    const colourless = new Product({ ...base(), colors: [], variants: [{ size: 'S', color: null, stock: 1 }] });
+    await colourless.validate();
+    assert.equal(colourless.variants[0].color, null);
   });
   test('rejects bad colour hex, negative or fractional stock', async () => {
     await failsOn(new Product({ ...base(), colors: [{ name: 'Black', hex: 'black' }], variants: [] }), 'colors.0.hex');

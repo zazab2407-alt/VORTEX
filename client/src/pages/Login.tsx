@@ -3,9 +3,8 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { authService } from '../services/auth';
 import { ApiClientError } from '../services/http';
-import { needsEmailConfirmation, RESEND_NOTICE } from '../utils/emailVerification';
+import { needsEmailConfirmation } from '../utils/emailVerification';
 import { postLoginPath } from '../utils/routing';
 import { safeNext } from '../utils/safeNext';
 import Field from '../components/Field';
@@ -21,16 +20,14 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  /** True after a login that had the right password but an unconfirmed email address. Only then is a new link offered. */
+  /** True after a login that had the right password for an account that was never confirmed. Only then is signing up again offered. */
   const [unconfirmed, setUnconfirmed] = useState(false);
-  const [resendBusy, setResendBusy] = useState(false);
-  const [resendNote, setResendNote] = useState<string | null>(null);
 
   if (user) return <Navigate to={postLoginPath(user.role, next)} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null); setUnconfirmed(false); setResendNote(null); setBusy(true);
+    setError(null); setUnconfirmed(false); setBusy(true);
     try {
       const u = await login(email.trim(), password);
       toast(`Welcome back, ${u.name.split(' ')[0]}`);
@@ -41,13 +38,6 @@ export default function Login() {
     } finally { setBusy(false); }
   };
 
-  const resend = async () => {
-    setResendBusy(true); setResendNote(null);
-    try { await authService.resendVerification(email.trim()); setResendNote(RESEND_NOTICE); }
-    catch (err) { setResendNote((err as Error).message); }
-    finally { setResendBusy(false); }
-  };
-
   return (
     <div className="container-x flex justify-center py-12 lg:py-20">
       <div className="w-full max-w-md">
@@ -56,10 +46,7 @@ export default function Login() {
         <form onSubmit={submit} className="space-y-5" noValidate>
           {error && <div role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
           {unconfirmed && (
-            <div className="space-y-2 text-sm">
-              <button type="button" onClick={resend} disabled={resendBusy} className="btn btn-outline w-full">{resendBusy ? 'Sending...' : 'Send me a new confirmation email'}</button>
-              {resendNote && <p role="status" className="text-neutral-700">{resendNote}</p>}
-            </div>
+            <Link to={`/register${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="btn btn-outline w-full">Sign up again to get a code</Link>
           )}
           <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />

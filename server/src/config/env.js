@@ -2,7 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { parseSettings } from './settings.js';
-import { withDemoValues } from './demoValues.js';
+import { withStoreDetails } from './storeDetails.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // VORTEX_SKIP_DOTENV=1 (set by the test runner) ignores server/.env, so a developer's real SMTP or shipping settings can never change a test result.
@@ -22,11 +22,8 @@ if (env.JWT_SECRET.length < 32 || /change-this/i.test(env.JWT_SECRET)) {
   console.warn(`[config] Warning: ${msg} (allowed in development only)`);
 }
 
-// Fictional business details for local development only (see demoValues.js). Tests skip them along with server/.env.
-const demo = env.VORTEX_SKIP_DOTENV === '1' ? { env, used: [] } : withDemoValues(env);
-if (demo.used.length) console.warn(`[config] Using FICTIONAL demo values for: ${demo.used.join(', ')}`);
-
-const { settings, errors, warnings } = parseSettings(demo.env);
+// The owner's public store details fill whatever server/.env leaves empty (see storeDetails.js). Tests skip them along with server/.env.
+const { settings, errors, warnings } = parseSettings(env.VORTEX_SKIP_DOTENV === '1' ? env : withStoreDetails(env));
 if (errors.length) {
   console.error(`\nInvalid configuration:\n${errors.map((e) => `  - ${e}`).join('\n')}\nFix server/.env (see server/.env.example) and start again.\n`);
   process.exit(1);
@@ -65,6 +62,9 @@ export const config = Object.freeze({
   // browsers cache them for a week, so the default is generous; it only stops a single address from hammering the file server.
   uploadsRateLimit: (() => { const n = Number(env.UPLOADS_RATE_LIMIT); return Number.isInteger(n) && n >= 30 && n <= 100000 ? n : 600; })(),
   clientUrls: (env.CLIENT_URL || 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean),
+  // Public address of this API, used only for product photos an admin uploaded (they are served from /uploads by the API). Leave empty
+  // when the site and the API share one domain. Email images need it when they do not: a mail client cannot load a relative path.
+  publicApiUrl: (env.PUBLIC_API_URL || '').trim(),
   uploadsDir: env.UPLOADS_DIR ? path.resolve(env.UPLOADS_DIR) : path.join(root, 'uploads'), // point at a persistent disk in production
   cloudinary: {
     cloudName: env.CLOUDINARY_CLOUD_NAME,

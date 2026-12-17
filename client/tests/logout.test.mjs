@@ -104,7 +104,9 @@ describe('the buttons on both pages', () => {
     const busy = renderToStaticMarkup(h(loadTsx('pages/Account.tsx', accountMocks(true)).default)); assert.match(busy, /disabled=""/); assert.match(busy, /Logging out\.\.\./);
   });
   test('AdminLayout: both Log out buttons use the shared flow and are disabled while signing out', () => {
-    const mocks = (signingOut) => ({ ...common, '../../context/AuthContext': { useAuth: () => ({ user: { ...user, role: 'admin' } }) }, '../../hooks/useLogout': { useLogout: (dest) => { assert.equal(dest, '/login'); return { signOut() {}, signingOut }; } }, '../../components/Logo': { __esModule: true, default: Stub } });
+    const mocks = (signingOut) => ({ ...common, '../../context/AuthContext': { useAuth: () => ({ user: { ...user, role: 'admin' } }) }, '../../hooks/useLogout': { useLogout: (dest) => { assert.equal(dest, '/login'); return { signOut() {}, signingOut }; } }, '../../components/Logo': { __esModule: true, default: Stub },
+      // The live-events provider needs EventSource and Web Audio, which do not exist in a static render. Only the layout's own markup is under test here.
+      '../../context/AdminEventsContext': { AdminEventsProvider: ({ children }) => children, useAdminEvents: () => ({ sound: 'on', connection: 'live', newOrders: 0, toggleSound() {}, enableSound: async () => {}, clearNewOrders() {} }) } });
     const idle = renderToStaticMarkup(h(loadTsx('pages/admin/AdminLayout.tsx', mocks(false)).default)); assert.equal((idle.match(/Log out/g) ?? []).length >= 2, true); assert.doesNotMatch(idle, /disabled=""/);
     const busy = renderToStaticMarkup(h(loadTsx('pages/admin/AdminLayout.tsx', mocks(true)).default)); assert.equal((busy.match(/disabled=""/g) ?? []).length, 2);
   });

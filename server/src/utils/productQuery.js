@@ -1,4 +1,28 @@
-/** Pure helpers that turn URL query parameters into MongoDB filters, sorts and paging. */
+import { randomBytes } from 'node:crypto';
+import mongoose from 'mongoose';
+
+/** Default browsing order: a random order that is fixed for one browsing session by its seed (see randomPageStages). */
+export const RANDOM = 'random';
+/** A seed is a short token the storefront generates per page load. Anything else is refused by the validator. */
+export const SEED_PATTERN = /^[A-Za-z0-9_-]{8,40}$/;
+/** A fresh seed, for a request that did not send one (the storefront always sends one). */
+export const randomSeed = () => randomBytes(12).toString('base64url');
+
+/**
+ * Pipeline that returns ONE page of product ids in a random order fixed by `seed`. Each product gets a hash of seed + _id
+ * ($toHashedIndexKey, the same hash MongoDB uses for hashed indexes: deterministic for a given seed and data). Only ids and the
+ * hash are sorted, never whole documents, so the collection is not loaded into memory. Same seed = same order on every page.
+ */
+export function randomPageStages(filter, seed, paging) {
+  return [
+    { $match: filter },
+    { $project: { _id: 1, k: { $toHashedIndexKey: { $concat: [seed, '|', { $toString: '$_id' }] } } } },
+    { $sort: { k: 1, _id: 1 } },
+    { $skip: paging.skip },
+    { $limit: paging.limit },
+  ];
+}
+
 export const DEFAULT_LIMIT = 12;
 export const MAX_LIMIT = 50;
 export const NEW_ARRIVAL_DAYS = 30;
@@ -45,7 +69,7 @@ export function buildFilter(q = {}, extra = {}) {
   if (q.collection === 'new') and.push({ createdAt: { $gte: new Date(Date.now() - NEW_ARRIVAL_DAYS * 864e5) } });
   if (q.collection === 'best') and.push({ isFeatured: true });
   if (q.collection === 'sale') and.push({ salePrice: { $exists: true, $ne: null } });
-  if (q.ids?.length) and.push({ _id: { $in: q.ids } });
+  if (q.ids?.length) and.push({ _id: { $in: q.ids.map((id) => new mongoose.Types.ObjectId(String(id))) } }); // cast here: aggregate() does not cast strings the way find() does
 
   const term = typeof q.q === 'string' ? q.q.trim() : '';
   if (term) {

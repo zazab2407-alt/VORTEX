@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import { config } from './config/env.js';
 import sanitize from './middleware/sanitize.js';
@@ -30,6 +31,11 @@ app.use(cors({
   exposedHeaders: ['Retry-After'], // lets the web app (on another origin) tell a shopper how long to wait after an HTTP 429
 }));
 app.use(express.json({ limit: '10kb' }));
+// Public catalogue JSON (products, categories, settings) is large and repetitive: gzip/brotli cuts it by roughly 80%. Responses that carry
+// personal or session data (the same prefixes that are marked no-store in routes/index.js) are NEVER compressed: compressing a body that mixes
+// a secret with attacker-influenced text is what the BREACH attack needs. Images and other already-compressed files are skipped by the library.
+const NEVER_COMPRESS = /^\/api\/(auth|orders|admin|contact|wishlist)(\/|\?|$)/;
+app.use(compression({ threshold: 1024, filter: (req, res) => !NEVER_COMPRESS.test(req.originalUrl) && compression.filter(req, res) }));
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use(cookieParser());
 app.use(sanitize);

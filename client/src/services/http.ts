@@ -2,6 +2,8 @@ import type { PageMeta } from '../types';
 import { failureMessage, parseRetryAfter } from '../utils/apiFailure';
 
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api').replace(/\/$/, '');
+/** The API base address, for the few places that open their own connection (live admin events). */
+export const API_BASE = BASE;
 // The login cookie is sent automatically; cross-origin deployments (VITE_API_URL on another domain) must opt in
 const CREDENTIALS: RequestCredentials = BASE.startsWith('http') ? 'include' : 'same-origin';
 

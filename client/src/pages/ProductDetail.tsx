@@ -64,7 +64,9 @@ export default function ProductDetail() {
     else if (error) setNoIndex(true); // a product that cannot be shown should not be indexed
   }, [product, error]);
 
-  const stock = useMemo(() => (product && size && color ? product.stock[variantKey(size, color)] ?? 0 : null), [product, size, color]);
+  // A product without colour options has ONE stock row per size, keyed with no colour: the colour is then null, never a placeholder.
+  const colourless = product ? product.colors.length === 0 : false;
+  const stock = useMemo(() => (product && size && (color || colourless) ? product.stock[variantKey(size, colourless ? null : color)] ?? 0 : null), [product, size, color, colourless]);
   useEffect(() => { if (stock !== null && qty > Math.max(stock, 1)) setQty(Math.max(stock, 1)); }, [stock, qty]);
   // If the product data changes under the customer (refreshed stock, edited product) a selected size or colour that is no longer
   // available is cleared, so Add to cart is never offered for something that cannot be bought. See utils/optionPicker.ts.
@@ -74,16 +76,30 @@ export default function ProductDetail() {
     if (changed({ size, color }, r)) { setSize(r.size); setColor(r.color); setNotice(r.notice); }
   }, [product, size, color]);
 
-  if (loading) return <div className="container-x grid animate-pulse gap-10 py-10 lg:grid-cols-2"><div className="aspect-[4/5] bg-neutral-200" /><div className="space-y-4"><div className="h-10 w-2/3 bg-neutral-200" /><div className="h-6 w-1/4 bg-neutral-200" /><div className="h-40 bg-neutral-200" /></div></div>;
+  // The placeholder mirrors the finished page (same padding, breadcrumb row, thumbnail column, 4:5 image box and column gap), so nothing jumps when the product arrives (layout shift).
+  if (loading) return (
+    <div className="container-x animate-pulse py-6 pb-28 lg:py-10" role="status" aria-label="Loading product">
+      <div className="mb-5 h-4 w-56 bg-neutral-200" />
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
+        <div className="flex flex-col-reverse gap-3 self-start sm:flex-row">
+          <div className="flex gap-3 sm:flex-col"><div className="aspect-square w-20 shrink-0 bg-neutral-200" /></div>
+          <div className="aspect-[4/5] flex-1 bg-neutral-200" />
+        </div>
+        <div className="space-y-4"><div className="h-4 w-40 bg-neutral-200" /><div className="h-12 w-2/3 bg-neutral-200 sm:h-14" /><div className="h-8 w-1/4 bg-neutral-200" /><div className="h-40 bg-neutral-200" /></div>
+      </div>
+    </div>
+  );
   if (error) return <div className="container-x"><ErrorState error={error} onRetry={reload} /></div>;
   if (!product) return <NotFound />;
 
   const p = product;
   const off = discountPercent(p);
   const price = p.salePrice ?? p.price;
-  const sizeAvailable = (s: string) => (color ? (p.stock[variantKey(s, color)] ?? 0) > 0 : p.colors.some((c) => (p.stock[variantKey(s, c.name)] ?? 0) > 0));
+  const sizeAvailable = (s: string) => (colourless
+    ? (p.stock[variantKey(s, null)] ?? 0) > 0
+    : color ? (p.stock[variantKey(s, color)] ?? 0) > 0 : p.colors.some((c) => (p.stock[variantKey(s, c.name)] ?? 0) > 0));
   const colorAvailable = (c: string) => (size ? (p.stock[variantKey(size, c)] ?? 0) > 0 : p.sizes.some((s) => (p.stock[variantKey(s, c)] ?? 0) > 0));
-  const stockOf = (s: string, c: string) => p.stock[variantKey(s, c)] ?? 0;
+  const stockOf = (s: string, c: string | null) => p.stock[variantKey(s, c)] ?? 0;
   const pickColor = (c: string) => { const r = chooseColor({ size, color }, c, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };
   const pickSize = (s: string) => { const r = chooseSize({ size, color }, s, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };
   const colorNames = p.colors.map((c) => c.name);
@@ -101,14 +117,15 @@ export default function ProductDetail() {
 
   const addToCart = () => {
     setAttempted(true);
-    if (!size || !color) return toast(`Please select ${!size && !color ? 'a size and colour' : !size ? 'a size' : 'a colour'}`, 'error');
-    const res = cart.addItem({ productId: p.id, slug: p.slug, name: p.name, image: p.images[0], unitPrice: price, size, color, quantity: qty, maxStock: stock ?? 0 });
+    const needsColour = !colourless;
+    if (!size || (needsColour && !color)) return toast(`Please select ${!size && needsColour && !color ? 'a size and colour' : !size ? 'a size' : 'a colour'}`, 'error');
+    const res = cart.addItem({ productId: p.id, slug: p.slug, name: p.name, image: p.images[0], unitPrice: price, size, color: needsColour ? color : null, quantity: qty, maxStock: stock ?? 0 });
     if (!res.ok) return toast(res.message, 'error');
     cart.openCart(); // the drawer itself is the confirmation
   };
 
   const liked = wishlist.has(p.id);
-  const stockLabel = stock === null ? 'Select a size and colour to see availability'
+  const stockLabel = stock === null ? (colourless ? 'Select a size to see availability' : 'Select a size and colour to see availability')
     : stock === 0 ? 'Out of stock' : stock <= 3 ? `Only ${stock} left in stock` : 'In stock';
   const stockColor = stock === 0 ? 'text-red-600' : stock !== null && stock <= 3 ? 'text-brand' : stock === null ? 'text-neutral-500' : 'text-green-700';
 
@@ -155,6 +172,7 @@ export default function ProductDetail() {
           </div>
           <p className="mt-5 leading-relaxed text-neutral-600">{p.description}</p>
 
+          {!colourless && (
           <div className="mt-7">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="font-display text-xl font-bold uppercase tracking-wide">Colour: <span className="font-sans text-base font-normal normal-case">{color ?? 'Select'}</span></h2>
@@ -174,6 +192,7 @@ export default function ProductDetail() {
               })}
             </div>
           </div>
+          )}
 
           {!(p.sizes.length === 1 && p.sizes[0] === 'One Size') && (
             <div className="mt-6">

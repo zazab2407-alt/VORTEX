@@ -28,12 +28,13 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const isText = (v: unknown): v is string => typeof v === 'string';
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-const STRING_FIELDS = ['key', 'productId', 'slug', 'name', 'size', 'color'] as const;
+const STRING_FIELDS = ['key', 'productId', 'slug', 'name', 'size'] as const;
 const NUMBER_FIELDS = ['unitPrice', 'maxStock'] as const;
 
 /**
  * True when `value` is a cart line the app can safely render and send to the server.
  * Checked against the CartItem type: every field is required except `image`, which may be absent.
+ * `color` is a name (carts saved before colour options became optional) or null (a product without colour options).
  * `image` is `p.images[0]` when a line is added, so a product without images is saved without it (JSON drops undefined);
  * `Img` already shows the VORTEX fallback for a missing source. An image that is present must be a string.
  * Cart keys are not recomputed or compared with productId/size/color.
@@ -41,6 +42,7 @@ const NUMBER_FIELDS = ['unitPrice', 'maxStock'] as const;
 export function isCartItem(value: unknown): value is CartItem {
   if (!isRecord(value)) return false;
   if (!STRING_FIELDS.every((f) => isText(value[f]))) return false;
+  if (value.color !== null && !isText(value.color)) return false;
   if (!NUMBER_FIELDS.every((f) => isFiniteNumber(value[f]))) return false;
   if (!Number.isInteger(value.quantity) || (value.quantity as number) < 1) return false;
   return value.image === undefined || isText(value.image);

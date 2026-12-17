@@ -175,7 +175,7 @@ describe('wiring and safety checks on the source files', () => {
   });
   test('Layout wraps only the Outlet, resets on pathname, and leaves the shell outside', () => {
     assert.match(layout, /<ErrorBoundary scope="route" resetKey=\{pathname\}/);
-    assert.match(layout, /<ErrorBoundary scope="route"[\s\S]*?>\s*<Outlet \/>\s*<\/ErrorBoundary>/);
+    assert.match(layout, /<ErrorBoundary scope="route"[\s\S]*?<Outlet \/>[\s\S]*?<\/ErrorBoundary>/); // the page (Outlet, lazy-loaded inside Suspense) is inside the route boundary
     const open = layout.indexOf('<ErrorBoundary');
     const close = layout.indexOf('</ErrorBoundary>');
     for (const shell of ['<Navbar />', '<Footer />', '<CartDrawer />', '<AnnouncementBar />']) {

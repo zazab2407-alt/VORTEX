@@ -15,6 +15,19 @@ const { default: mongoose } = await import('mongoose');
 const { default: app } = await import('../src/app.js');
 const { Product, Category, Review, User } = await import('../src/models/index.js');
 const { seedCatalog } = await import('../src/seed/seed.js');
+const { PRODUCTS, CATEGORIES } = await import('../src/seed/catalog.js');
+
+// Every count below comes from the seed catalogue itself, so adding or removing a demo product never breaks these tests for the wrong reason.
+const seedEff = (p) => p.salePrice ?? p.price;
+const seedCount = (f) => PRODUCTS.filter(f).length;
+const SEED = {
+  total: PRODUCTS.length, categories: CATEGORIES.length,
+  menWithUnisex: seedCount((p) => p.gender === 'men' || p.gender === 'unisex'), menExact: seedCount((p) => p.gender === 'men'),
+  womenWithUnisex: seedCount((p) => p.gender === 'women' || p.gender === 'unisex'), unisex: seedCount((p) => p.gender === 'unisex'),
+  sizeXS: seedCount((p) => p.sizes.includes('XS')), hoodies: seedCount((p) => p.category === 'Hoodies & Jackets'),
+  cheapest: Math.min(...PRODUCTS.map(seedEff)), dearest: Math.max(...PRODUCTS.map(seedEff)),
+};
+assert.ok(SEED.total > 24 && SEED.total <= 50, 'these tests need a catalogue of 25 to 50 products (two full pages, all in one limit=50 page)');
 
 describe('Products & categories API', { skip }, () => {
   let server, base, call, adminCookie;
@@ -48,21 +61,22 @@ describe('Products & categories API', { skip }, () => {
       assert.equal(Object.keys(p.stock).length, p.sizes.length * p.colors.length, 'every size/colour has a stock row');
       assert.ok(!('_id' in p) && !('__v' in p) && !('variants' in p));
     });
-    test('page 1 has 12 of 40, page 2 has the next 12 with no overlap', async () => {
-      const a = await get('/products'); const b = await get('/products?page=2');
-      assert.equal(a.body.data.length, 12); assert.deepEqual(a.body.meta, { page: 1, limit: 12, total: 40, totalPages: 4, hasNext: true, hasPrev: false });
+    test('page 1 has a full 12, page 2 the next 12, with no overlap and correct metadata', async () => {
+      // A browsing session sends one seed for all its pages (the storefront does this); the same seed keeps the same order.
+      const a = await get('/products?seed=pagingTest1'); const b = await get('/products?page=2&seed=pagingTest1');
+      assert.equal(a.body.data.length, 12); assert.deepEqual(a.body.meta, { page: 1, limit: 12, total: SEED.total, totalPages: Math.ceil(SEED.total / 12), hasNext: true, hasPrev: false });
       assert.equal(b.body.data.length, 12); assert.equal(b.body.meta.hasNext, true); assert.equal(b.body.meta.hasPrev, true);
       assert.equal(new Set([...a.body.data, ...b.body.data].map((p) => p.id)).size, 24);
     });
     test('page beyond the end is an empty list, not an error; limit up to 50 works', async () => {
       const r = await get('/products?page=9'); assert.equal(r.status, 200); assert.deepEqual(r.body.data, []);
-      assert.equal((await get('/products?limit=50')).body.data.length, 40);
+      assert.equal((await get('/products?limit=50')).body.data.length, SEED.total);
     });
     test('price sorts use the sale price when there is one', async () => {
       const asc = (await get('/products?limit=50&sort=price-asc')).body.data.map(eff);
       const desc = (await get('/products?limit=50&sort=price-desc')).body.data.map(eff);
       assert.deepEqual(asc, [...asc].sort((a, b) => a - b)); assert.deepEqual(desc, [...desc].sort((a, b) => b - a));
-      assert.equal(asc[0], 14); assert.equal(desc[0], 119);
+      assert.equal(asc[0], SEED.cheapest); assert.equal(desc[0], SEED.dearest);
     });
     test('best-selling and newest sorts', async () => {
       // `sold` is private (admin only), so check the order against the admin list, which still reports it.
@@ -76,25 +90,25 @@ describe('Products & categories API', { skip }, () => {
     });
     test('paging a sorted list never repeats or skips a product (stable ordering)', async () => {
       const seen = [];
-      for (let page = 1; page <= 8; page++) seen.push(...(await get(`/products?sort=price-asc&limit=5&page=${page}`)).body.data.map((p) => p.id));
-      assert.equal(seen.length, 40); assert.equal(new Set(seen).size, 40);
+      for (let page = 1; page <= Math.ceil(SEED.total / 5); page++) seen.push(...(await get(`/products?sort=price-asc&limit=5&page=${page}`)).body.data.map((p) => p.id));
+      assert.equal(seen.length, SEED.total); assert.equal(new Set(seen).size, SEED.total);
     });
   });
 
   describe('GET /products: filters and search', () => {
     test('gender: men includes unisex; exactGender does not; unisex alone', async () => {
-      assert.equal((await get('/products?gender=men&limit=50')).body.meta.total, 25);
-      assert.equal((await get('/products?gender=men&exactGender=true')).body.meta.total, 13);
-      assert.equal((await get('/products?gender=women&limit=50')).body.meta.total, 27);
-      assert.equal((await get('/products?gender=unisex')).body.meta.total, 12);
+      assert.equal((await get('/products?gender=men&limit=50')).body.meta.total, SEED.menWithUnisex);
+      assert.equal((await get('/products?gender=men&exactGender=true')).body.meta.total, SEED.menExact);
+      assert.equal((await get('/products?gender=women&limit=50')).body.meta.total, SEED.womenWithUnisex);
+      assert.equal((await get('/products?gender=unisex')).body.meta.total, SEED.unisex);
     });
     test('category by slug, by name (any case), unknown -> empty', async () => {
-      assert.equal((await get('/products?category=hoodies-and-jackets')).body.meta.total, 3);
-      assert.equal((await get('/products?category=' + encodeURIComponent('hoodies & jackets'))).body.meta.total, 3);
+      assert.equal((await get('/products?category=hoodies-and-jackets')).body.meta.total, SEED.hoodies);
+      assert.equal((await get('/products?category=' + encodeURIComponent('hoodies & jackets'))).body.meta.total, SEED.hoodies);
       assert.equal((await get('/products?category=nope')).body.meta.total, 0);
     });
     test('size and colour', async () => {
-      const xs = await get('/products?size=XS&limit=50'); assert.equal(xs.body.meta.total, 15); assert.ok(xs.body.data.every((p) => p.gender === 'women'));
+      const xs = await get('/products?size=XS&limit=50'); assert.equal(xs.body.meta.total, SEED.sizeXS); assert.ok(xs.body.data.every((p) => p.gender === 'women'));
       const olive = await get('/products?color=Olive&limit=50'); assert.ok(olive.body.meta.total > 0 && olive.body.data.every((p) => p.colors.some((c) => c.name === 'Olive')));
     });
     test('price range applies to the effective (sale) price', async () => {
@@ -125,7 +139,7 @@ describe('Products & categories API', { skip }, () => {
       assert.equal((await get('/products?q=' + encodeURIComponent('.*'))).body.meta.total, 0);
     });
     test('ids filter returns exactly those products', async () => {
-      const all = (await get('/products?limit=3')).body.data;
+      const all = (await get('/products?limit=3&seed=idsTest123')).body.data;
       const r = await get(`/products?ids=${all[0].id},${all[2].id}`);
       assert.deepEqual(r.body.data.map((p) => p.id).sort(), [all[0].id, all[2].id].sort());
     });
@@ -164,9 +178,9 @@ describe('Products & categories API', { skip }, () => {
   });
 
   describe('GET /categories', () => {
-    test('lists the 8 categories with live product counts', async () => {
+    test('lists every seeded category with live product counts', async () => {
       const r = await get('/categories');
-      assert.equal(r.body.data.length, 8); assert.equal(r.body.data.reduce((s, c) => s + c.productCount, 0), 40);
+      assert.equal(r.body.data.length, SEED.categories); assert.equal(r.body.data.reduce((s, c) => s + c.productCount, 0), SEED.total);
       assert.deepEqual(r.body.data.map((c) => c.name), [...r.body.data.map((c) => c.name)].sort());
       assert.equal(r.body.data.find((c) => c.slug === 'hoodies-and-jackets').productCount, 3);
     });

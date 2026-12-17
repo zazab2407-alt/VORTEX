@@ -23,7 +23,7 @@ export function loadTsx(relativeToSrc, mocks = {}) {
       if (spec in mocks) return mocks[spec];
       if (!spec.startsWith('.')) return nodeRequire(spec);
       const base = resolve(dirname(file), spec);
-      const found = [`${base}.ts`, `${base}.tsx`].find((p) => existsSync(p));
+      const found = (/\.tsx?$/.test(spec) ? [base] : [`${base}.ts`, `${base}.tsx`]).find((p) => existsSync(p)); // some imports name the extension
       if (!found) throw new Error(`Cannot resolve ${spec} from ${file}`);
       return load(found);
     };

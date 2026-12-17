@@ -16,6 +16,26 @@ const hostOf = (url) => { try { return new URL(url).hostname; } catch { return '
 const domainOf = (address) => (/@([^@\s<>"]+)>?\s*$/.exec(address)?.[1] ?? '');
 /** The database name of a MongoDB connection string (nothing else from it is ever used or printed). */
 const databaseOf = (uri) => /^mongodb(?:\+srv)?:\/\/[^/]*\/([^?]*)/i.exec(uri)?.[1] ?? '';
+/** Private networks (RFC 1918), link-local, and IPv6 unique-local / link-local addresses. */
+const PRIVATE_HOST = /^(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|169\.254\.\d+\.\d+)$/;
+const PRIVATE_V6 = /^\[(f[cd][0-9a-f]{2}:|fe80:)/i;
+const INTERNAL_NAME = /\.(local|localhost|internal|lan)$/i;
+
+/**
+ * Why a public production address is unusable, or null when it is a public HTTPS address. The value itself is never echoed back,
+ * because an address may carry credentials.
+ */
+export function publicHttpsProblem(url) {
+  let u;
+  try { u = new URL(url); } catch { return 'is not a valid URL'; }
+  const h = u.hostname.toLowerCase();
+  if (LOCAL_HOST.test(h) || PRIVATE_HOST.test(h) || PRIVATE_V6.test(h) || INTERNAL_NAME.test(h)) {
+    return 'points to this computer or a private network, so customers cannot reach it';
+  }
+  if (u.protocol !== 'https:') return 'must start with https://';
+  if (u.username || u.password) return 'must not contain a username or password';
+  return null;
+}
 
 /**
  * Production only. Demo and test values stop the server; things that are merely unfinished (business details, a local site
@@ -23,10 +43,27 @@ const databaseOf = (uri) => /^mongodb(?:\+srv)?:\/\/[^/]*\/([^?]*)/i.exec(uri)?.
  */
 function checkProduction(str, settings, errors, warnings) {
   const sites = str('CLIENT_URL').split(',').map((u) => u.trim()).filter(Boolean);
+  // Fail-closed by default. A computer used to rehearse a production start must say so explicitly (ALLOW_LOCAL_REHEARSAL=1): then
+  // a local address is only a warning. It never makes a live store reachable, and it is never applied silently.
+  const rehearsalFlag = str('ALLOW_LOCAL_REHEARSAL') === '1';
+  // The flag is honoured ONLY when the database is on this computer. A live server (hosted database) can never be relaxed by it.
+  const localDatabase = /^mongodb:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(str('MONGO_URI'));
+  if (rehearsalFlag && !localDatabase) errors.push('ALLOW_LOCAL_REHEARSAL=1 is only allowed when MONGO_URI points to a local database (127.0.0.1 or localhost); remove it from a live server');
+  const rehearsal = rehearsalFlag && localDatabase;
+
+  const publicUrlProblem = (label, url) => {
+    const problem = publicHttpsProblem(url);
+    if (!problem) return;
+    if (rehearsal && problem.startsWith('points to this computer')) warnings.push(`${label} ${problem} (allowed: ALLOW_LOCAL_REHEARSAL=1)`);
+    else errors.push(`${label} ${problem}`);
+  };
+  if (!sites.length) errors.push('CLIENT_URL is required in production: the public https address of the store');
   for (const site of sites) {
     if (RESERVED_HOST.test(hostOf(site))) errors.push(`CLIENT_URL uses a placeholder domain (${hostOf(site)}); set the real address of the store`);
+    publicUrlProblem('CLIENT_URL', site);
   }
-  if (!sites.length || sites.some((u) => LOCAL_HOST.test(hostOf(u)))) warnings.push('CLIENT_URL points to this computer (or is unset): links in emails will not work for customers');
+  const apiUrl = str('PUBLIC_API_URL');
+  if (apiUrl) publicUrlProblem('PUBLIC_API_URL', apiUrl);
 
   for (const key of ['STORE_EMAIL', 'CONTACT_TO', 'MAIL_FROM']) {
     if (RESERVED_HOST.test(domainOf(str(key)))) errors.push(`${key} uses a placeholder domain; set a real address`);
@@ -103,7 +140,7 @@ export function parseSettings(env = process.env) {
   if (promo) {
     if (/^[A-Z0-9_-]{3,30}$/.test(promo)) settings.promoCode = promo;
     else errors.push('PROMO_CODE may only contain letters, numbers, - and _ (3 to 30 characters)');
-  } else if (!isProd && !('PROMO_CODE' in env)) settings.promoCode = 'VORTEX10'; // the demo coupon created by `npm run seed`
+  } else if (!isProd && !('PROMO_CODE' in env)) settings.promoCode = 'WELCOME'; // the owner's choice; the coupon itself is created in Admin > Coupons
 
   if (!['auto', 'off'].includes(settings.mongo.transactions)) {
     errors.push('MONGO_TRANSACTIONS must be "auto" or "off"');

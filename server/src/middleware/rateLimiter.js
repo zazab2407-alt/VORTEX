@@ -27,10 +27,21 @@ export const registerLimiter = createRegisterLimiter();
 export const forgotPasswordLimiter = make(60 * 60 * 1000, 5, 'Too many password reset requests. Please try again in an hour.');
 /** Using a reset link: 10 FAILED attempts per 15 minutes per IP. */
 export const resetPasswordLimiter = make(15 * 60 * 1000, 10, 'Too many attempts. Please try again in 15 minutes.', { skipSuccessfulRequests: true });
-/** Using an email verification link: 10 FAILED attempts per 15 minutes per IP, so tokens cannot be guessed. */
-export const verifyEmailLimiter = make(15 * 60 * 1000, 10, 'Too many attempts. Please try again in 15 minutes.', { skipSuccessfulRequests: true });
-/** Asking for a new verification link: every request counts (each may send an email). One address is also limited to one email per 2 minutes in the database. */
-export const resendVerificationLimiter = make(60 * 60 * 1000, 5, 'Too many verification email requests. Please try again in an hour.');
+/**
+ * Entering the emailed registration code: 10 FAILED attempts per 15 minutes per IP (successful ones are not counted). This is on top of
+ * the per-code limit in the database (5 wrong guesses per code), which also holds when the guesses come from many addresses.
+ */
+export const OTP_VERIFY_WINDOW_MS = 15 * 60 * 1000;
+export const OTP_VERIFY_LIMIT = 10;
+export const createOtpVerifyLimiter = ({ windowMs = OTP_VERIFY_WINDOW_MS, limit = OTP_VERIFY_LIMIT } = {}) =>
+  make(windowMs, limit, 'Too many attempts. Please try again in 15 minutes.', { skipSuccessfulRequests: true });
+export const otpVerifyLimiter = createOtpVerifyLimiter();
+/** Asking for a new code: every request counts (each may send an email). One address is also limited to one code per 60 seconds in the database. */
+export const OTP_RESEND_WINDOW_MS = 60 * 60 * 1000;
+export const OTP_RESEND_LIMIT = 10;
+export const createOtpResendLimiter = ({ windowMs = OTP_RESEND_WINDOW_MS, limit = OTP_RESEND_LIMIT } = {}) =>
+  make(windowMs, limit, 'Too many code requests. Please try again in an hour.');
+export const otpResendLimiter = createOtpResendLimiter();
 /** Guest order lookups: 10 FAILED lookups per 15 minutes per IP, so order numbers cannot be guessed. */
 export const trackLimiter = make(15 * 60 * 1000, 10, 'Too many lookups. Please try again in 15 minutes.', { skipSuccessfulRequests: true });
 /** Order placement and contact/newsletter style writes. */

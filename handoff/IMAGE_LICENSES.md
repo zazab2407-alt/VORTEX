@@ -113,3 +113,7 @@ Photos: 46 product photos (photo-01..46) and 10 storefront photos. `server/src/s
 | `/images/site/gallery-4.webp` | Flame, not lame | https://commons.wikimedia.org/wiki/File:Cream_Colored_Bra_on_Bed.jpg | CC0 ([link](https://creativecommons.org/publicdomain/zero/1.0/)) |
 | `/images/site/gallery-5.webp` | Spc. Eric Liesse | https://commons.wikimedia.org/wiki/File:Morning_Physical_Training_DVIDS100978.jpg | Public domain ([link](https://commons.wikimedia.org/wiki/Commons:Public_domain)) |
 | `/images/site/gallery-6.webp` | W.carter | https://commons.wikimedia.org/wiki/File:Treadmill_from_Viking_Sport,_folded.jpg | CC BY 4.0 ([link](https://creativecommons.org/licenses/by/4.0/)) |
+
+## Owner statement (2026-12-15)
+
+The owner states that the images used by the store, including the category images, are licensed, and that the Rolex watch listed in the store is genuine. No author, source or licence name was given, so none is recorded here, and the developer has not verified either statement.

@@ -6,6 +6,9 @@ dist/
 .env.*
 !.env.example
 
+# The owner's store contact details (personal data)
+server/store.local.json
+
 # Uploaded files
 server/uploads/*
 !server/uploads/.gitkeep

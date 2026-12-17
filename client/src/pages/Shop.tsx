@@ -8,6 +8,7 @@ import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { ProductFilters, SortOption } from '../types';
 import { COLLECTION_TITLES, SORT_VALUES, parseShopParams, shopTitle } from '../utils/shopParams';
+import { newBrowseSeed } from '../utils/browseSeed';
 import FilterPanel from '../components/FilterPanel';
 import { priceScale } from '../utils/priceScale';
 import ProductGrid from '../components/ProductGrid';
@@ -15,10 +16,12 @@ import Pagination from '../components/Pagination';
 import ErrorState from '../components/ErrorState';
 
 const PAGE_SIZE = 12;
-const SORT_LABELS: Record<SortOption, string> = { newest: 'Newest', best: 'Best Selling', 'price-asc': 'Price: Low to High', 'price-desc': 'Price: High to Low' };
+const SORT_LABELS: Record<SortOption, string> = { random: 'Recommended', newest: 'Newest', best: 'Best Selling', 'price-asc': 'Price: Low to High', 'price-desc': 'Price: High to Low' };
 
 export default function Shop() {
   const [params, setParams] = useSearchParams();
+  // One random order per page load (not stored, not in the URL): pagination and filters keep it, a refresh gets a new one.
+  const [browseSeed] = useState(newBrowseSeed);
   // Always the newest URL params. The debounced search reads this later, so it must not reuse stale params (BUG-15).
   const latestParams = useRef(params);
   latestParams.current = params;
@@ -66,7 +69,7 @@ export default function Shop() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText]);
 
-  const { data, loading, error, reload } = useAsync((signal) => productService.list({ ...filters, limit: PAGE_SIZE }, signal), [params.toString()]);
+  const { data, loading, error, reload } = useAsync((signal) => productService.list({ ...filters, seed: browseSeed, limit: PAGE_SIZE }, signal), [params.toString()]);
   const items = data?.items ?? null;
   const meta = data?.meta;
 

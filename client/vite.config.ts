@@ -1,33 +1,23 @@
-import { appendFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { siteOrigin, sitemapXml } from './src/utils/seo';
-
-/** A sitemap needs full addresses, so it is written only when the owner sets VITE_SITE_URL. No domain is guessed. */
-function sitemap(): Plugin {
-  let outDir = '';
-  let origin: string | null = null;
-  return {
-    name: 'vortex-sitemap',
-    apply: 'build',
-    configResolved(config) {
-      outDir = resolve(config.root, config.build.outDir);
-      origin = siteOrigin(config.env.VITE_SITE_URL);
-      if (!origin) config.logger.warn('VITE_SITE_URL is not set (or not a http(s) URL): no sitemap.xml will be generated.');
-    },
-    closeBundle() {
-      if (!origin) return;
-      writeFileSync(resolve(outDir, 'sitemap.xml'), sitemapXml(origin));
-      appendFileSync(resolve(outDir, 'robots.txt'), `\nSitemap: ${origin}/sitemap.xml\n`);
-    },
-  };
-}
+import { sitemapPlugin } from './scripts/sitemapPlugin.mjs';
 
 export default defineConfig(({ command }) => ({
   // Fictional sample policy text is shown by the dev server only; a production build gets "false" and drops it.
   define: { __DEMO_CONTENT__: JSON.stringify(command === 'serve') },
-  plugins: [react(), sitemap()],
+  // sitemap.xml is written at build time when VITE_SITE_URL is set (see scripts/sitemapPlugin.mjs).
+  plugins: [react(), sitemapPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        // React and the router change rarely, the shop's own code changes often: separate files let a returning visitor keep the
+        // framework from their browser cache after a deploy instead of downloading it again.
+        manualChunks(id) {
+          if (/node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|@remix-run)[\\/]/.test(id)) return 'react';
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

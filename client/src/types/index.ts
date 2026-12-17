@@ -42,7 +42,8 @@ export interface CartItem {
   image: string;
   unitPrice: number;
   size: string;
-  color: string;
+  /** null = the product has no colour options (never a placeholder name). */
+  color: string | null;
   quantity: number;
   maxStock: number;
 }
@@ -51,7 +52,8 @@ export interface Category { id: string; name: string; slug: string; description:
 export interface PageMeta { page: number; limit: number; total: number; totalPages: number; hasNext: boolean; hasPrev: boolean }
 export interface Paginated<T> { items: T[]; meta: PageMeta }
 
-export type SortOption = 'newest' | 'best' | 'price-asc' | 'price-desc';
+/** 'random' is the storefront default: a random order fixed for one browsing session by its seed. */
+export type SortOption = 'random' | 'newest' | 'best' | 'price-asc' | 'price-desc';
 export interface ProductFilters {
   q?: string;
   category?: string;
@@ -63,6 +65,8 @@ export interface ProductFilters {
   maxPrice?: number;
   collection?: 'new' | 'best' | 'sale';
   sort?: SortOption;
+  /** Per browsing session: the server orders the random default by this token. Never put in the URL, so a refresh gets a new order. */
+  seed?: string;
   page?: number;
   limit?: number;
 }
@@ -71,17 +75,17 @@ export interface User { id: string; name: string; email: string; role: 'customer
 export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 export interface OrderSummary {
   id: string; orderNumber: string; status: OrderStatus; paymentMethod: string; paymentStatus: string; total: number; itemCount: number; canCancel?: boolean;
-  items: { name: string; size: string; color: string; quantity: number }[]; createdAt: string; customerName?: string;
+  items: { name: string; size: string; color: string | null; quantity: number }[]; createdAt: string; customerName?: string;
 }
 export interface AdminStats {
   totals: { orders: number; revenue: number; products: number; customers: number; pendingOrders: number };
-  lowStock: { threshold: number; total: number; items: { id: string; name: string; slug: string; size: string; color: string; stock: number }[] };
+  lowStock: { threshold: number; total: number; items: { id: string; name: string; slug: string; size: string; color: string | null; stock: number }[] };
   recentOrders: OrderSummary[];
   bestSellers: { id: string; name: string; slug: string; sold: number; price: number; image: string }[];
 }
 
 export interface QuoteLine {
-  productId: string; slug?: string; name: string; image?: string; size: string; color: string; quantity: number;
+  productId: string; slug?: string; name: string; image?: string; size: string; color: string | null; quantity: number;
   unitPrice?: number; originalPrice?: number; lineTotal?: number; available: number;
   status: 'ok' | 'insufficient' | 'out_of_stock' | 'unavailable'; message?: string;
   options?: { sizes: string[]; colors: ColorOption[]; stock: Record<string, number> };
@@ -111,7 +115,7 @@ export interface AdminCustomer {
 }
 export interface AdminCustomerDetail { customer: AdminCustomer; orders: OrderSummary[]; ordersShown: number; ordersTotal: number }
 
-export interface OrderItem { productId: string; name: string; slug?: string; image?: string; size: string; color: string; unitPrice: number; quantity: number; lineTotal: number }
+export interface OrderItem { productId: string; name: string; slug?: string; image?: string; size: string; color: string | null; unitPrice: number; quantity: number; lineTotal: number }
 export interface OrderHistoryEntry { status: OrderStatus; at: string; note?: string; by?: string }
 /** Derived on the server from the payment ledger. `legacy_unverified` = marked paid automatically before verification. */
 export type PaymentState = 'unpaid' | 'collected' | 'partially_refunded' | 'refunded' | 'legacy_unverified';
@@ -135,7 +139,7 @@ export interface AdminOrderRow {
   customer: { fullName: string; email: string; phone: string }; city: string; isGuest: boolean;
 }
 export interface CreateOrderPayload {
-  items: { productId: string; size: string; color: string; quantity: number }[]; couponCode?: string | null;
+  items: { productId: string; size: string; color: string | null; quantity: number }[]; couponCode?: string | null;
   customer: { fullName: string; email: string; phone: string }; shippingAddress: { address: string; city: string; notes?: string };
   paymentMethod: 'cod'; idempotencyKey: string;
 }

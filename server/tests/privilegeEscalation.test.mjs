@@ -22,11 +22,15 @@ describe('Privilege escalation and object-level authorization', { skip }, () => 
 
   test('registering with role/isActive/tokenVersion in the body still creates an ordinary customer', async () => {
     const mailer = await import('../src/services/mailer.js'); const { createMailSink } = await import('./mailSink.mjs');
-    mailer.setTransportForTests(createMailSink());
+    const sink = createMailSink(); mailer.setTransportForTests(sink);
     let r;
-    try { r = await ctx.call('POST', '/auth/register', { body: { name: 'Mallory Evil', email: 'mallory@x.test', password: 'password-12345', role: 'admin', isActive: true, tokenVersion: 99 } }); } finally { mailer.setTransportForTests(null); }
-    assert.equal(r.status, 202); // registration never signs anyone in: no user and no cookie in the answer
-    assert.equal(r.body.data?.user, undefined);
+    try {
+      r = await ctx.call('POST', '/auth/register', { body: { name: 'Mallory Evil', email: 'mallory@x.test', password: 'password-12345', role: 'admin', isActive: true, tokenVersion: 99 } });
+      assert.equal(r.status, 202); // registration never signs anyone in: no user and no cookie in the answer
+      assert.equal(r.body.data?.user, undefined);
+      assert.equal(await ctx.models.User.countDocuments({ email: 'mallory@x.test' }), 0, 'no account exists before the code is entered');
+      assert.equal((await ctx.call('POST', '/auth/register/verify', { body: { email: 'mallory@x.test', otp: sink.otpFor('mallory@x.test') } })).status, 201);
+    } finally { mailer.setTransportForTests(null); }
     const row = await ctx.models.User.findOne({ email: 'mallory@x.test' });
     assert.equal(row.role, 'customer'); assert.equal(row.tokenVersion, 0); assert.equal(row.isActive, true);
     assert.equal((await ctx.call('GET', '/admin/stats')).status, 401, 'an unconfirmed account has no session at all');

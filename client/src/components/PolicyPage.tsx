@@ -20,7 +20,7 @@ export default function PolicyPage({ doc }: { doc: PolicyDoc }) {
         </header>
 
         <div className="space-y-10">
-          {demo.length > 0 && <p role="note" className="border-2 border-dashed border-brand p-4 text-sm font-bold">The sections marked DEMO are fictional sample text, not this store's policy.</p>}
+          {demo.length > 0 && <p role="note" className="border-2 border-dashed border-brand p-4 text-sm font-bold">The sections marked "For review" are shown on the development server only.</p>}
           {[...doc.sections, ...demo].map((s) => {
             const id = `policy-${s.heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
             return (

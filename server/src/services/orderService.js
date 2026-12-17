@@ -3,7 +3,8 @@ import { ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE, ORDER_FLOW } from '../models/O
 import ApiError from '../utils/ApiError.js';
 import { runInTransaction } from '../utils/transaction.js';
 import { buildQuote } from './pricing.js';
-import { sendOrderConfirmation } from './mailer.js';
+import { enqueueOrderConfirmation, pump, settleOutboxPumps } from './emailOutbox.js';
+import { isEmailConfigured } from './mailer.js';
 import { ADMIN_SHOPPING_MESSAGE, isAdminShopper } from '../utils/shopperRules.js';
 
 const unavailable = (line) => ({ field: 'items', message: `${line.name} (${line.size} / ${line.color}): ${line.message ?? 'not available'}`, productId: line.productId });
@@ -174,45 +175,39 @@ async function placeOrder(input, user) {
 }
 
 /**
- * Emails the confirmation and records the outcome honestly. Returns whether the mail server accepted it.
- * The order already exists when this runs, so nothing here may fail the request: a customer told that the order failed
- * would order again.
+ * Queues the order's confirmation email in the DURABLE outbox (a database row, written before this returns) and starts a
+ * send in the background. Checkout never waits for SMTP, and nothing here can fail the order: the order already exists.
+ * A crash after this point cannot lose the email: the row is recovered by the worker after a restart.
+ * Returns a promise for tests and shutdown only.
  */
-export async function notifyOrderCreated(order) {
-  let result = { sent: false };
-  try {
-    result = await sendOrderConfirmation(order);
-    const status = result.sent ? 'sent' : result.reason === 'not_configured' ? 'not_configured' : 'failed';
-    await Order.updateOne({ _id: order._id }, { confirmationEmail: status });
-  } catch (err) {
-    console.error(`Order ${order.orderNumber}: the confirmation email step failed (${err.name})`);
-  }
-  return result.sent;
-}
-
 const pendingNotifications = new Set();
-/**
- * Sends the confirmation email in the BACKGROUND: the checkout response never waits for the mail server, and nothing that
- * goes wrong in here (slow SMTP, a thrown error, a failed database write) can reach the customer or become an unhandled
- * rejection. The outcome is recorded on the order (`confirmationEmail`). Returns the promise for tests and shutdown only.
- */
+const track = (task) => {
+  const tracked = task.finally(() => { pendingNotifications.delete(tracked); });
+  pendingNotifications.add(tracked);
+  return tracked;
+};
 export function queueOrderNotification(order) {
-  const task = notifyOrderCreated(order)
-    .catch(() => false) // notifyOrderCreated already logs; this is the last safety net
-    .finally(() => { pendingNotifications.delete(task); });
-  pendingNotifications.add(task);
-  return task;
+  if (!isEmailConfigured()) {
+    // Nothing to send with: record it honestly and queue nothing (no pending rows for a store that does not send email).
+    return track(Order.updateOne({ _id: order._id }, { confirmationEmail: 'not_configured' })
+      .catch((err) => console.error(`Order ${order.orderNumber}: could not record the email status (${err.name})`)));
+  }
+  return track(enqueueOrderConfirmation(order._id)
+    .then(() => pump())
+    .catch((err) => { console.error(`Order ${order.orderNumber}: could not queue the confirmation email (${err.name})`); }));
 }
-/** Resolves when every queued confirmation email has finished (success or not). Used by tests and graceful shutdown. */
+/** Resolves when every queued confirmation email has been attempted or is waiting for its next retry. Used by tests. */
 export const settleNotifications = () => Promise.allSettled([...pendingNotifications]);
 /**
- * For graceful shutdown: waits for queued confirmation emails to finish (and be recorded on their orders), but never longer than
- * `maxMs`, so a mail server that hangs cannot keep the process alive. Resolves true when everything finished in time.
+ * For graceful shutdown: sends what is due right now, waiting for in-flight sends, but never longer than `maxMs`, so a mail
+ * server that hangs cannot keep the process alive. Jobs that are not yet due stay in the database for the next start.
+ * Resolves true when everything finished in time.
  */
 export async function drainNotifications(maxMs = 8000) {
   let timer;
   const gaveUp = new Promise((resolve) => { timer = setTimeout(() => resolve(false), maxMs); });
-  try { return await Promise.race([settleNotifications().then(() => true), gaveUp]); } finally { clearTimeout(timer); }
+  const finished = (async () => { await settleNotifications(); await settleOutboxPumps(); await pump(); await settleOutboxPumps(); await settleNotifications(); return true; })();
+  try { return await Promise.race([finished, gaveUp]); } finally { clearTimeout(timer); }
 }
 
 /**

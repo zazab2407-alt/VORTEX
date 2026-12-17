@@ -3,14 +3,14 @@
 VORTEX is a sportswear e-commerce store: a React storefront and admin area, backed by an Express API and MongoDB.
 Payments are **Cash on Delivery only**. There are no online payments.
 
-> **Status:** Phase 7 is partly complete and has not been fully verified. See `PHASE7_HANDOFF.md` and `VORTEX_PROGRESS.md`
-> for the exact state, test results and open items. This README does not claim that the project is production-ready.
+> **Status:** not deployed. See `handoff/CURRENT_STATE.md` for the latest test results and open items, and
+> `handoff/LAUNCH_POLICY_BLOCKERS.md` before going live. Older reports are kept in `docs/archive/` and are out of date.
 
 ## Technology
 
 | Part | Stack |
 |---|---|
-| Client (`client/`) | React 18, TypeScript, Vite 5, Tailwind CSS 3, react-router-dom 7.18.6, lucide-react |
+| Client (`client/`) | React 18, TypeScript, Vite 5, Tailwind CSS 3, react-router-dom 7, lucide-react |
 | Server (`server/`) | Node.js (ES modules), Express 4, MongoDB with Mongoose 8, express-validator, helmet, express-rate-limit, multer + sharp (uploads re-encoded to WebP), nodemailer, cloudinary (optional config) |
 | Auth | JWT in an httpOnly cookie `vortex_token`; passwords hashed with bcryptjs (12 rounds); `tokenVersion` invalidates old sessions after a password change |
 
@@ -20,22 +20,21 @@ Payments are **Cash on Delivery only**. There are no online payments.
 client/                 React storefront and admin (Vite)
   src/App.tsx, src/main.tsx
   src/components  context  data  hooks  pages  pages/admin  services  types  utils
-  scripts/check-images.mjs
-  tests/safeNext.test.mjs  client automated tests (npm test)
+  scripts/              check-images, sync-fallback-status, sync-image-credits
+  tests/*.test.mjs      client automated tests (npm test)
 server/                 Express API
   src/index.js, src/app.js
   src/config  controllers  middleware  models  routes  seed  services  utils  validators
-  scripts/fetch-images.mjs (retired, do not run), scripts/sync-catalog-images.mjs
+  scripts/              database backup/restore, image and email asset tools, replica-set test runner
   tests/*.test.mjs      automated tests (plus helpers.mjs)
-PHASE7_HANDOFF.md       Phase 7 handoff report
-VORTEX_PROGRESS.md      project progress log
-VORTEX_COMPLETE_AUDIT.md  audit report
-handoff/                CHANGELOG.md and handoff notes for the next session
+CHANGELOG.md            changes by date
+handoff/                current state, launch blockers, image licences
+docs/archive/           older reports and plans (historical)
 ```
 
 ## Requirements
 
-- Node.js 20 or newer is the recommended version, taken from the project handoff (`handoff/VORTEX_NEW_CHAT_HANDOFF.md`, section 4). It is not an enforced project requirement: neither `package.json` declares an `engines` field, and there is no `.nvmrc`. The handoff records testing on Node.js v26.13.0.
+- Node.js: the client needs `^22.18.0` or `>=23.6.0`, the server `>=20.9` (running the server tests needs 21 or newer). `.nvmrc` pins 22.18.0. npm 10 or newer. These are declared in each `package.json` under `engines`.
 - MongoDB. A local standalone instance is enough for most work. Transaction tests need a **replica set** (see below).
 - Windows PowerShell commands are shown below. Other shells work with the equivalent commands.
 
@@ -67,6 +66,19 @@ The full, commented list is in `server/.env.example`. Variables used by the stor
 - Auth and cookies: `JWT_SECRET`, `COOKIE_SAMESITE`, `CLIENT_URL`
 - Email: `SMTP_*` variables and `MAIL_FROM`
 - Images: `UPLOADS_DIR`; optional `CLOUDINARY_*`
+
+The store's public contact details can also live in `server/store.local.json` (ignored by git), using the same names as the variables. It only fills values that are not set in `.env` or the environment. A hosting service will not have this file, so set the variables there.
+
+With `NODE_ENV=production` the server also refuses placeholder domains, the demo coupons `VORTEX10` and `WELCOME15`, fictional demo contact values, and the demo or test databases.
+
+Public addresses in production must be `https://` on a public host. `CLIENT_URL` (required, comma-separated allowed) and the optional
+`PUBLIC_API_URL` are refused when they point to localhost, 127.x, 0.0.0.0, a private network (10.x, 172.16–31.x, 192.168.x,
+169.254.x, IPv6 fc/fd/fe80), a single-label or `.local/.internal/.lan` name, plain `http://`, or contain a username and password.
+
+`ALLOW_LOCAL_REHEARSAL=1` exists only to rehearse a production start on your own computer. It is honoured ONLY when `MONGO_URI`
+points to `127.0.0.1` or `localhost`; with a hosted database it is refused with an error. Even then it relaxes only the local-address
+rule (to a warning). It never allows `http://` on a public host, placeholder domains or demo values.
+Never set it on a live server.
 
 If an invalid store setting is present, the server refuses to start and prints a message that names the setting.
 If SMTP or `CONTACT_TO` is missing, order confirmation emails are not sent and the contact form tells visitors that it is unavailable.
@@ -115,7 +127,7 @@ The demo catalogue contains **8 categories and 40 products**:
 - Tops, Bottoms, Hoodies & Jackets, Sports Bras, Accessories (original 5)
 - Swimwear, Running Essentials, Yoga & Studio (added)
 
-It uses placeholder prices, descriptions, and Unsplash demo photos. The demo coupons `VORTEX10` and `WELCOME15` are also created.
+It uses placeholder prices, descriptions and demo images (see `handoff/IMAGE_LICENSES.md`). The demo coupons `VORTEX10` and `WELCOME15` are also created.
 
 **Warning:** `npm run seed` deletes **all** products, categories, reviews, demo reviewer accounts and the demo coupons in the database
 that `MONGO_URI` names, then recreates the demo catalogue. Customers, admins and orders are not deleted, but orders keep their own
@@ -193,38 +205,44 @@ npm run check:images             # works offline; checks that every local image 
 ```
 
 Some fixes need a real database to be tested. `server/tests/fixes.integration.test.mjs` covers hidden categories, order history
-pages, stock edit conflicts, password reset and logout. It runs only against an **empty** database named `vortex_playground`
-(it refuses anything else and drops the entire database at the end, including its collections and indexes):
+pages, stock edit conflicts, password reset and logout. It owns ONE disposable database, `vortex_test_fixes` (derived from
+`MONGO_TEST_URI`). It refuses to run against any other name and drops only that test database at the end. It never uses
+`vortex` or `vortex_playground`:
 
 ```powershell
 cd server
-$env:PLAYGROUND_TEST_URI = 'mongodb://127.0.0.1:27017/vortex_playground'
+$env:MONGO_TEST_URI = 'mongodb://127.0.0.1:27017/vortex_test'
 node --test tests/fixes.integration.test.mjs
-Remove-Item Env:PLAYGROUND_TEST_URI
+Remove-Item Env:MONGO_TEST_URI
 ```
+
+**Database tests are skipped without `MONGO_TEST_URI`.** `npm test` prints that warning and reports those suites as skipped, so
+a run without it does NOT cover the database. The complete count (about 1145 server tests) requires `npm run test:replica`.
+
+Running `npm run test:replica` while port 27018 is busy: set a free port first, for example `$env:REPLICA_TEST_PORT='27119'`.
 
 `npm run check:images` collects the `/images/...` paths written in `client/src`, `client/index.html` and `server/src`, plus the
 ones built by code (gallery, category and demo product photos), and checks that each file exists in `client/public` with the
 same upper and lower case. External URLs and admin uploads are not checked. It exits with a non-zero code if a file is missing.
 
-Test results must be read from the actual output on your machine. `VORTEX_PROGRESS.md` records what has and has not been run.
+Test results must be read from the actual output on your machine. `handoff/CURRENT_STATE.md` records the latest results.
+
+`npm run test:replica` (in `server`) starts its own temporary replica set and runs the whole server suite against it.
 
 ## Admin area
 
 Log in at `/login` with an admin account. Admins are redirected to `/admin`. The admin area has Dashboard, Orders, Products,
-Categories, Coupons and Customers screens. The Coupons and Customers screens were added in Phase 7 and have not yet been compiled
-or browser-tested (see `VORTEX_PROGRESS.md` section 29).
+Categories, Coupons and Customers screens.
 
 ## Known limitations
 
-- Phase 7 has not been fully verified. Frontend TypeScript and production build results after the Phase 7 edits are not recorded.
-- The admin Coupons and Customers screens have not been compiled or browser-tested.
-- Policy pages (FAQ, Contact, Privacy, Returns) contain **placeholders** that the business must replace. They are not legal advice.
-- Product images are demo photos, not photographs of real products. Sources and licences are in `handoff/IMAGE_LICENSES.md`. Many are CC BY and need a visible credit, which the website does not show yet: add credits or replace the photos before launch.
+- The returns and privacy wording has not been reviewed by a lawyer.
+- Image sources and licences are in `handoff/IMAGE_LICENSES.md`. CC BY credits are shown on `/credits`; regenerate them with `npm run sync:credits` after changing the ledger.
+- Files uploaded in the admin area live in `server/uploads`, which git ignores. Move them with the database when you deploy.
 - Demo catalogue prices, descriptions and sale prices are placeholders.
 - Password reset by email needs SMTP settings; without them the page says it is unavailable. The link in the email uses the first address in `CLIENT_URL`.
 - A sitemap is generated at build time only when `VITE_SITE_URL` is set, and it lists the fixed pages, not individual products.
-- Registration no longer says that an email is taken, but success and failure still differ; hiding that completely needs email verification.
+- Account registration confirms the email address by a link, so it needs working SMTP settings.
 - Product reviews are not submitted by customers; no reviews are seeded.
 - Only Cash on Delivery is supported.
 - Dependency advisories were reviewed read-only and have not been resolved. Do not run `npm audit fix --force`; upgrades must be planned.

@@ -12,7 +12,7 @@ const parse = (qs) => parseShopParams(new URLSearchParams(qs));
 describe('parseShopParams: numbers (Number.isFinite, plain decimals only)', () => {
   test('valid prices and page are read', () => { assert.deepEqual([parse('minPrice=10&maxPrice=99.5&page=3').minPrice, parse('minPrice=10&maxPrice=99.5&page=3').maxPrice, parse('minPrice=10&maxPrice=99.5&page=3').page], [10, 99.5, 3]); });
   test('malformed numbers are dropped, not turned into NaN', () => {
-    for (const bad of ['abc', '12abc', 'NaN', 'Infinity', '-Infinity', '1e999', '1e3', '0x10', '--5', '5-', '1,5', '1 000', '１２', '.5', '5.', '1.23456', '', ' ', 'null', 'undefined', '999999999999']) {
+    for (const bad of ['abc', '12abc', 'NaN', 'Infinity', '-Infinity', '1e999', '1e3', '0x10', '--5', '5-', '1,5', '1 000', 'Ã¯Â¼â€˜Ã¯Â¼â€™', '.5', '5.', '1.23456', '', ' ', 'null', 'undefined', '999999999999']) {
       const f = parse(`minPrice=${encodeURIComponent(bad)}&maxPrice=${encodeURIComponent(bad)}`);
       assert.equal(f.minPrice, undefined, `minPrice=${bad}`); assert.equal(f.maxPrice, undefined, `maxPrice=${bad}`);
       for (const k of ['minPrice', 'maxPrice']) assert.ok(!(k in f) || f[k] === undefined || Number.isFinite(f[k]));
@@ -31,8 +31,8 @@ describe('parseShopParams: numbers (Number.isFinite, plain decimals only)', () =
 describe('parseShopParams: whitelists', () => {
   test('sort: only the four known values; anything else becomes the default', () => {
     for (const s of SORT_VALUES) assert.equal(parse(`sort=${s}`).sort, s);
-    for (const bad of ['', 'price', 'PRICE-ASC', 'newest;drop', '__proto__', 'constructor', 'toString', 'best ', '<script>', 'sold', 'rating']) assert.equal(parse(`sort=${encodeURIComponent(bad)}`).sort, 'newest', bad);
-    assert.equal(parse('').sort, 'newest');
+    for (const bad of ['', 'price', 'PRICE-ASC', 'newest;drop', '__proto__', 'constructor', 'toString', 'best ', '<script>', 'sold', 'rating']) assert.equal(parse(`sort=${encodeURIComponent(bad)}`).sort, 'random', bad);
+    assert.equal(parse('').sort, 'random'); // the default browsing order is random (a fixed seed per page load, see browseSeed)
   });
   test('gender: men, women, unisex only', () => {
     for (const g of GENDER_VALUES) assert.equal(parse(`gender=${g}`).gender, g);
@@ -86,7 +86,7 @@ describe('Shop page', () => {
   test('the API receives sanitized filters even for a nasty URL', () => {
     const { listCalls } = render('minPrice=abc&maxPrice=1e999&page=-4&sort=__proto__&gender=kids&collection=x&category=undefined&size=%20&q=');
     assert.equal(listCalls.length, 1);
-    const f = listCalls[0]; assert.deepEqual([f.minPrice, f.maxPrice, f.page, f.sort, f.gender, f.collection, f.category, f.size, f.q, f.limit], [undefined, undefined, 1, 'newest', undefined, undefined, undefined, undefined, undefined, 12]);
+    const f = listCalls[0]; assert.deepEqual([f.minPrice, f.maxPrice, f.page, f.sort, f.gender, f.collection, f.category, f.size, f.q, f.limit], [undefined, undefined, 1, 'random', undefined, undefined, undefined, undefined, undefined, 12]);
   });
   test('valid parameters are passed through unchanged', () => {
     const f = render('gender=women&sort=price-asc&minPrice=10&maxPrice=80&page=2&q=tee').listCalls[0];
@@ -96,8 +96,8 @@ describe('Shop page', () => {
     const r = render('gender=unisex'); assert.equal(r.title, 'Unisex Gear'); assert.match(r.html, /<h1[^>]*>Unisex Gear<\/h1>/); assert.ok(!r.html.includes("Women's Gear"));
     assert.equal(render('gender=men').title, "Men's Gear"); assert.equal(render('gender=kids').title, 'All Products', 'an unsupported gender is ignored, not shown');
   });
-  test('the sort selector shows the chosen value, and an unsupported sort falls back to Newest', () => {
-    assert.match(render('sort=price-desc').html, /<option value="price-desc" selected="">/); assert.match(render('sort=evil').html, /<option value="newest" selected="">/);
+  test('the sort selector shows the chosen value, and an unsupported sort falls back to the random default', () => {
+    assert.match(render('sort=price-desc').html, /<option value="price-desc" selected="">/); assert.match(render('sort=evil').html, /<option value="random" selected="">/);
   });
   test('malformed chips cannot appear: a bad price range shows no price chip', () => { assert.ok(!/\$NaN|Infinity/.test(render('minPrice=NaN&maxPrice=1e999').html)); });
 });

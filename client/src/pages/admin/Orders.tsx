@@ -8,6 +8,7 @@ import { formatPrice } from '../../utils/format';
 import ErrorState from '../../components/ErrorState';
 import Pagination from '../../components/Pagination';
 import StatusBadge from '../../components/StatusBadge';
+import { useOrderEventRefresh } from '../../context/AdminEventsContext';
 
 const STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
@@ -18,6 +19,7 @@ export default function Orders() {
   const page = Math.max(1, Number(params.get('page')) || 1);
   const [text, setText] = useState(q);
   const { data, loading, error, reload } = useAsync((s) => adminService.orders({ q: q || undefined, status: status || undefined, from: from || undefined, to: to || undefined, page, limit: 10 }, s), [q, status, from, to, page]);
+  useOrderEventRefresh(reload); // a new order (or a re-sync after reconnecting) reloads this page with the same filters and page
 
   const update = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params);

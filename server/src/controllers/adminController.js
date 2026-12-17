@@ -9,7 +9,7 @@ import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { serializeCategory, serializeOrderSummary, serializeProduct } from '../utils/serializers.js';
 import { listProducts, productPopulate } from '../services/productService.js';
-import { deleteUploadIfUnused, saveProductImage } from '../services/imageService.js';
+import { deleteUploadIfUnused, isUploadInUse, saveProductImage } from '../services/imageService.js';
 import { UPLOAD_IMAGE } from '../validators/imageUrl.js';
 
 export const LOW_STOCK_THRESHOLD = 5;
@@ -98,7 +98,7 @@ export const uploadImage = asyncHandler(async (req, res) => {
 export const discardUpload = asyncHandler(async (req, res) => {
   const url = req.body?.url;
   if (typeof url !== 'string' || !UPLOAD_IMAGE.test(url)) throw ApiError.badRequest('That is not an uploaded image', [{ field: 'url', message: 'Must be an /uploads/ image' }]);
-  const inUse = Boolean(await Product.exists({ images: url }) || await Category.exists({ image: url }));
+  const inUse = await isUploadInUse(url);
   if (!inUse) await deleteUploadIfUnused(url);
   res.json({ success: true, data: { deleted: !inUse, inUse } });
 });

@@ -22,7 +22,7 @@ interface CartCtx {
   addItem: (item: Omit<CartItem, 'key'>) => { ok: boolean; message: string };
   setQuantity: (key: string, qty: number) => void;
   /** Switch a line to another size/colour; merges with an existing line for that variant. */
-  changeVariant: (key: string, size: string, color: string, maxStock: number) => void;
+  changeVariant: (key: string, size: string, color: string | null, maxStock: number) => void;
   removeItem: (key: string) => void;
   clear: () => void;
   setCoupon: (code: string | null) => void;

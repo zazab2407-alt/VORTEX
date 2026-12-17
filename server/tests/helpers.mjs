@@ -78,7 +78,7 @@ export async function setupApi(name, { seed = true } = {}) {
   });
   const line = async (slug, size, color, quantity = 1) => ({ productId: String((await product(slug))._id), size, color, quantity });
   return {
-    mongoose, models, call, adminCookie, aliceCookie, bobCookie, users: { admin, alice, bob }, stockOf, product, orderBody, line,
+    mongoose, models, call, base: `http://127.0.0.1:${server.address().port}/api`, adminCookie, aliceCookie, bobCookie, users: { admin, alice, bob }, stockOf, product, orderBody, line,
     async close() { await new Promise((r) => server.close(r)); await mongoose.connection.dropDatabase(); await mongoose.disconnect(); },
   };
 }

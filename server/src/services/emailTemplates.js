@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { config } from '../config/env.js';
 import { formatMoney } from '../utils/currency.js';
-import { emailImageFor } from '../seed/verifiedPhotos.js';
+import { emailImageFor, UPLOADED_PHOTO } from '../seed/verifiedPhotos.js';
 
 export const BRAND = Object.freeze({ primary: '#FF5A1F', page: '#F4F4F4', card: '#FFFFFF', text: '#171717', muted: '#777777', dark: '#111111', line: '#E6E6E6', soft: '#D6D6D6', onDarkMuted: '#A3A3A3' });
 const SANS = "Arial,'Helvetica Neue',Helvetica,sans-serif";
@@ -143,10 +143,12 @@ const MAX_LISTED_ITEMS = 30;
 const STATUS_LABEL = { pending: 'Pending', confirmed: 'Confirmed', processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
 const PAYMENT_LABEL = { cod: 'Cash on Delivery' };
 
-function thumbnail(item, base) {
+function thumbnail(item, base, apiBase = base) {
   const name = flat(item.name);
   // The same rules as the storefront: approved photo first, otherwise the product's placeholder (see seed/verifiedPhotos.js).
-  const src = assetUrl(base, emailImageFor(item.slug, item.image));
+  // An admin's upload is served by the API, so it is linked from the API's public address (PUBLIC_API_URL) when one is set.
+  const stored = emailImageFor(item.slug, item.image);
+  const src = assetUrl(UPLOADED_PHOTO.test(stored ?? '') ? apiBase : base, stored);
   if (src) {
     const alt = esc(flat(`${name}${item.color ? `, ${item.color}` : ''}`));
     // A placeholder card is shown whole (contain); a real photo fills the thumbnail (cover). Mail clients that ignore object-fit still get the same box.
@@ -165,11 +167,11 @@ function photoCredit(items, base, site) {
   return `<p style="margin:8px 0 0;${S(11, BRAND.muted)}">Product photos: ${names.map(esc).join(', ')}. <a href="${href(`${site}/credits`)}" style="color:${BRAND.muted}">Photo credits</a></p>`;
 }
 
-function itemRow(item, base) {
+function itemRow(item, base, apiBase) {
   const unit = typeof item.unitPrice === 'number' && item.quantity > 1 ? `<br><span style="${S(12, BRAND.muted)}">${money(item.unitPrice)} each</span>` : '';
   const meta = [item.color ? esc(item.color) : '', item.size ? `Size ${esc(item.size)}` : ''].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');
   return `<tr>
-<td width="72" valign="top" style="padding:16px 0;border-bottom:1px solid ${BRAND.line}">${thumbnail(item, base)}</td>
+<td width="72" valign="top" style="padding:16px 0;border-bottom:1px solid ${BRAND.line}">${thumbnail(item, base, apiBase)}</td>
 <td valign="top" style="padding:16px 12px;border-bottom:1px solid ${BRAND.line}"><span style="${S(15, BRAND.text, 700)}">${esc(item.name)}</span><br><span style="${S(13, BRAND.muted)}">${meta}</span><br><span style="${S(13, BRAND.text, 600)}">Qty ${esc(item.quantity)}</span></td>
 <td valign="top" align="right" style="padding:16px 0;border-bottom:1px solid ${BRAND.line};white-space:nowrap"><span style="${S(15, BRAND.text, 700)}">${money(item.lineTotal)}</span>${unit}</td>
 </tr>`;
@@ -188,7 +190,7 @@ function nextSteps() {
  * `base` is the public https origin for images (default: from the configured site addresses; null = no images).
  * `orderUrl` is the "VIEW YOUR ORDER" target (default: orderLink()).
  */
-export function renderOrderConfirmation(order, { base = publicAssetBase(), orderUrl, subject } = {}) {
+export function renderOrderConfirmation(order, { base = publicAssetBase(), apiBase = publicOrigin(config.publicApiUrl) ?? base, orderUrl, subject } = {}) {
   const site = siteBase();
   const url = orderUrl ?? orderLink(order, site);
   const placed = order.createdAt && !Number.isNaN(new Date(order.createdAt).getTime()) ? new Date(order.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;
@@ -208,7 +210,7 @@ export function renderOrderConfirmation(order, { base = publicAssetBase(), order
 
   const body = card(`
 ${sectionTitle('Your items')}
-<table ${TABLE} width="100%" style="width:100%">${shown.map((i) => itemRow(i, base)).join('')}${more}</table>
+<table ${TABLE} width="100%" style="width:100%">${shown.map((i) => itemRow(i, base, apiBase)).join('')}${more}</table>
 ${photoCredit(shown, base, site)}
 ${sectionTitle('Order summary')}
 <table ${TABLE} width="100%" style="width:100%">
@@ -248,16 +250,19 @@ ${note(`The link works once and expires in <strong>${esc(minutes)} minutes</stro
   });
 }
 
-export function renderVerification({ name, link, hours }) {
+/** The code is a secret: it is rendered into this one message and nowhere else. Digits are spaced so they are easy to read and to copy. */
+export function renderRegistrationOtp({ name, code, minutes }) {
   const site = siteBase();
+  const digits = String(code).split('').map((d) => `<td align="center" style="width:44px;height:56px;border:2px solid ${BRAND.dark};background-color:${BRAND.card};font-family:${DISPLAY};font-size:32px;line-height:56px;font-weight:800;color:${BRAND.dark}">${esc(d)}</td>`).join('<td style="width:6px;font-size:0;line-height:0">&nbsp;</td>');
   return shell({
-    subject: `Confirm your ${config.store.name} email address`, preheader: `One last step: confirm your email address. The link works once and expires in ${hours} hours.`, site,
-    rows: `${titleBand({ kicker: 'One last step', heading: 'CONFIRM YOUR<br>EMAIL', sub: `Hi ${esc(name)}, welcome to ${esc(config.store.name)}.` })}${card(`
-${paragraph(`Thank you for creating a ${esc(config.store.name)} account. To finish, confirm that this email address is yours.`)}
-<div style="padding:8px 0 4px">${button('CONFIRM MY EMAIL ADDRESS', link)}</div>${linkFallback(link)}
-${note(`The link works once and expires in <strong>${esc(hours)} hours</strong>. You will not be able to log in until you have opened it. If you did not create this account, ignore this email: nothing will happen.`)}
+    subject: `Your ${config.store.name} verification code: ${code}`, preheader: `Your verification code is ${code}. It expires in ${minutes} minutes.`, site,
+    rows: `${titleBand({ kicker: 'One last step', heading: 'VERIFY YOUR<br>EMAIL', sub: `Hi ${esc(name)}, welcome to ${esc(config.store.name)}.` })}${card(`
+${paragraph(`Enter this code on the ${esc(config.store.name)} sign-up page to finish creating your account:`)}
+<table ${TABLE} align="center" style="margin:8px auto 18px"><tr>${digits}</tr></table>
+<p style="margin:0 0 20px;text-align:center;${S(13, BRAND.muted)}">Your code: <strong style="letter-spacing:3px;color:${BRAND.text}">${esc(code)}</strong></p>
+${note(`The code works once and expires in <strong>${esc(minutes)} minutes</strong>. Your account is created only after you enter it. <strong>Never share this code with anyone</strong>: ${esc(config.store.name)} will never ask for it by phone, chat or email. If you did not try to sign up, ignore this email: nothing will happen.`)}
 <div style="height:20px;line-height:20px;font-size:0">&nbsp;</div>`)}`,
-    note: `You are receiving this email because this address was used to create a ${esc(config.store.name)} account.`,
+    note: `You are receiving this email because this address was used to start creating a ${esc(config.store.name)} account.`,
   });
 }
 

@@ -7,38 +7,40 @@ import { clearAuthCookie, setAuthCookie } from '../utils/tokens.js';
 import { config } from '../config/env.js';
 import { revokeToken } from '../utils/sessionRevocation.js';
 import { serializeUser } from '../utils/serializers.js';
-import { isEmailConfigured, sendAccountExistsEmail, sendVerificationEmail } from '../services/mailer.js';
-import { clientLink, registerAccount, verificationLink, VERIFY_TOKEN_HOURS } from '../services/emailVerification.js';
+import { isEmailConfigured, sendAccountExistsEmail, sendRegistrationOtpEmail } from '../services/mailer.js';
+import { clientLink, OTP_LENGTH, OTP_RESEND_SECONDS, OTP_TTL_MINUTES, startRegistration } from '../services/registrationOtp.js';
 
 // Compared against when the email is unknown, so "no such user" and "wrong password" take the same time
 const DUMMY_HASH = bcrypt.hashSync('timing-equaliser-not-a-real-password', 12);
 const BAD_LOGIN = 'Invalid email or password';
-export const EMAIL_NOT_VERIFIED = 'Please confirm your email address before logging in. Open the link we emailed you, or ask for a new one.';
+export const EMAIL_NOT_VERIFIED = 'This account was never confirmed. Please sign up again with this email address: we will send you a 6-digit code to finish creating it.';
 export const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
 /** Identical for a new address and an existing one, so the response does not say which it was. */
-export const REGISTRATION_ACCEPTED = 'Almost done. We have emailed that address. If it can be used for a new account, the email contains a link to confirm it; you can log in once you have opened it. Check your spam folder too.';
+export const REGISTRATION_ACCEPTED = `Almost done. We have emailed a ${OTP_LENGTH}-digit code to that address. If it can be used for a new account, enter the code to finish; it expires in ${OTP_TTL_MINUTES} minutes. Check your spam folder too.`;
 /** Identical for every address, and for "email is not set up" and "email could not be sent": nothing was created, so nothing can log in. */
-export const REGISTRATION_UNAVAILABLE = 'We could not send the confirmation email right now, so no account was created. Please try again later or use the Contact page.';
+export const REGISTRATION_UNAVAILABLE = 'We could not send the verification code right now, so no account was created. Please try again later or use the Contact page.';
 
 /**
- * Registration never signs anyone in. An account made here is unconfirmed and cannot log in until the emailed link is used.
- * Without a working email service nothing is created at all (fail closed). See services/emailVerification.js for the rules that
- * keep new and existing addresses indistinguishable.
+ * Step 1 of registration: validate, store a PENDING sign-up and email a 6-digit code. Nothing that can log in is created here and
+ * nobody is signed in. Without a working email service nothing is stored at all (fail closed). See services/registrationOtp.js for
+ * the rules that keep new and existing addresses indistinguishable, and registrationController.js for steps 2 (verify) and 3 (resend).
  */
 export const register = asyncHandler(async (req, res) => {
   if (!isEmailConfigured()) return res.status(503).json({ success: false, message: REGISTRATION_UNAVAILABLE }); // does not depend on the address
   const { name, email, password } = req.body; // role is never read from the request: everyone registers as a customer
-  const outcome = await registerAccount({ name, email: email.trim().toLowerCase(), password });
+  const address = email.trim().toLowerCase();
+  const outcome = await startRegistration({ name, email: address, password });
   if (outcome.kind !== 'cooldown') {
     const result = outcome.kind === 'verify'
-      ? await sendVerificationEmail(outcome.user, verificationLink(outcome.token), { hours: VERIFY_TOKEN_HOURS })
+      ? await sendRegistrationOtpEmail({ email: address, name }, outcome.code, { minutes: OTP_TTL_MINUTES })
       : await sendAccountExistsEmail(outcome.user, { loginUrl: clientLink('/login'), resetUrl: clientLink('/forgot-password') });
     if (!result.sent) {
-      await outcome.undo().catch(() => {}); // an account that could not be told about its link is removed; it could not log in anyway
+      await outcome.undo().catch(() => {}); // a sign-up whose code could not be delivered is removed again
       return res.status(503).json({ success: false, message: REGISTRATION_UNAVAILABLE });
     }
   }
-  res.status(202).json({ success: true, message: REGISTRATION_ACCEPTED }); // no cookie and no user
+  // No cookie, no user, no code. The same body for every address.
+  res.status(202).json({ success: true, message: REGISTRATION_ACCEPTED, data: { email: address, codeLength: OTP_LENGTH, expiresInSeconds: OTP_TTL_MINUTES * 60, resendInSeconds: OTP_RESEND_SECONDS } });
 });
 
 export const login = asyncHandler(async (req, res) => {

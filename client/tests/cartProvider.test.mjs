@@ -267,14 +267,22 @@ describe('source wiring: logout, checkout, confirmation page and quote requests'
     assert.doesNotMatch(checkout, /unitPrice[^\n]*paymentMethod|total:\s*quote|price:\s*/, 'no prices or totals are sent');
     assert.match(checkout, /paymentMethod: 'cod'/);
   });
-  test('Checkout verifies the signed-in account still matches this cart BEFORE creating the order', () => {
-    const submit = checkout.slice(checkout.indexOf('const submit = async'));
-    const check = submit.indexOf('authService.me()');
-    const create = submit.indexOf('sendCheckout('); // the one place an order request is sent (it calls orderService.create)
-    assert.ok(check !== -1 && create !== -1 && check < create, 'session check first');
-    assert.match(submit, /scopeFor\(session\?\.id\) !== scope/);
-    assert.match(submit, /Your account changed in another tab/);
+  test('Checkout verifies the signed-in account still matches this cart BEFORE creating the order', async () => {
+    // Behaviour, not source text: the account check is part of runSubmit (utils/checkoutSubmit.ts). A mismatch sends nothing.
+    const { loadTsx: load } = await import('./helpers/loadTsx.mjs');
+    const { runSubmit, createSubmitGuard } = load('utils/checkoutSubmit.ts');
+    const form = { fullName: 'Sam Taylor', email: 'sam@example.com', phone: '+20 100 123 4567', city: 'Cairo', address: '12 Nile Street, Floor 3', notes: '' };
+    const gate = { quote: { hasIssues: false }, loading: false, error: null, itemCount: 2 };
+    let sent = 0;
+    const send = async () => { sent += 1; return 'order'; };
+    const changed = await runSubmit({ form, gate, guard: createSubmitGuard(), onStart() {}, accountStillMatches: async () => false, send });
+    assert.equal(changed.status, 'account-changed');
+    assert.equal(sent, 0, 'nothing is sent when the account changed');
+    const same = await runSubmit({ form, gate, guard: createSubmitGuard(), onStart() {}, accountStillMatches: async () => true, send });
+    assert.equal(same.status, 'sent');
+    assert.equal(sent, 1, 'sent exactly once when the account matches');
   });
+
   test('an order that finishes after the account changed clears THAT account\'s saved cart and never navigates the new account', () => {
     assert.match(checkout, /const alive = useRef\(true\);/);
     assert.match(checkout, /return \(\) => \{ alive\.current = false; \}/);

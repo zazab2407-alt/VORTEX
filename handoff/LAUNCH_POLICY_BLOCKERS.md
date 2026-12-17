@@ -94,3 +94,10 @@ For previewing on a development machine only. They close none of the blockers ab
 - Contact details and a 14-day return window: `server/src/config/demoValues.js` (fill empty settings only; never in production or tests).
 - Sample returns, shipping, business identity and data retention text: `client/src/data/demoPolicies.ts` (dev server only; not in production builds).
 - A production server refuses the demo email, phone and address.
+
+## Decided by the owner (2026-12-15)
+
+- Store contact details: in `server/store.local.json` (not committed). On a hosting service set the same names as environment variables.
+- Returns 14 days (30 if faulty), refunds by bank transfer within 14 working days, delivery 2 to 5 business days: published in `client/src/data/policies.ts`. A lawyer has not reviewed the wording.
+- Prices stay in USD; shipping stays 5 USD, free from 100 USD.
+- Promo code WELCOME (the coupon still has to be created in Admin > Coupons).

@@ -13,7 +13,8 @@ export function setMoneyFormat(currency: string, locale: string) {
 
 export const formatPrice = (n: number) => formatter.format(n);
 
-export const variantKey = (size: string, color: string) => `${size}|${color}`;
+/** Stock key of one size/colour row, as the server sends it. A colourless row has the key "size|" (the colour part is empty, never a made-up name). */
+export const variantKey = (size: string, color: string | null) => `${size}|${color ?? ''}`;
 export const effectivePrice = (p: Pick<Product, 'price' | 'salePrice'>) => p.salePrice ?? p.price;
 export const discountPercent = (p: Pick<Product, 'price' | 'salePrice'>) =>
   p.salePrice ? Math.round((1 - p.salePrice / p.price) * 100) : 0;

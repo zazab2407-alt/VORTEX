@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import validate from '../middleware/validate.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { streamOrderEvents } from '../services/adminEvents.js';
 import { uploadImage as parseUpload } from '../middleware/upload.js';
 import * as ctrl from '../controllers/adminController.js';
 import * as coupons from '../controllers/couponController.js';
@@ -13,6 +14,7 @@ import { customerListQuery, customerStatusBody } from '../validators/customerVal
 const router = Router();
 router.use(requireAdmin); // nothing under /api/admin is reachable without a valid admin session
 
+router.get('/events', streamOrderEvents); // live new-order events (Server-Sent Events). Admin only, like everything in this router.
 router.get('/stats', ctrl.stats);
 router.get('/products', productListQuery, validate, ctrl.listAllProducts);
 router.get('/products/:id', idParam, validate, ctrl.getAnyProduct);

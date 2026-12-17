@@ -5,6 +5,7 @@ import { serializeOrder, serializeOrderSummary } from '../utils/serializers.js';
 import { pageMeta, parsePaging } from '../utils/productQuery.js';
 import { cancelOrder, createOrder, queueOrderNotification } from '../services/orderService.js';
 import { isEmailConfigured } from '../services/mailer.js';
+import { publishOrderCreated } from '../services/adminEvents.js';
 
 const NOT_FOUND = 'We could not find an order matching those details';
 
@@ -28,6 +29,8 @@ export const create = asyncHandler(async (req, res) => {
   else {
     emailStatus = isEmailConfigured() ? 'queued' : 'not_configured';
     queueOrderNotification(order);
+    // The order is saved at this point. The admin dashboard is told now; a failure there is logged and never changes this response.
+    publishOrderCreated(order);
   }
   res.status(duplicate ? 200 : 201).json({ success: true, data: { order: serializeOrder(order), emailSent: emailStatus === 'sent', emailStatus, duplicate } });
 });

@@ -90,9 +90,12 @@ describe('sanitizeCartItems and isCartItem (cart lines)', () => {
     }
   });
   test('string fields must be strings (no coercion)', () => {
-    for (const f of ['key', 'productId', 'slug', 'name', 'size', 'color']) {
+    for (const f of ['key', 'productId', 'slug', 'name', 'size']) {
       for (const bad of [5, null, true, {}, [], undefined]) assert.equal(isCartItem(line({ [f]: bad })), false, `${f}=${String(bad)}`);
     }
+    // colour: a name, or null for a product without colour options. Anything else is refused.
+    for (const bad of [5, true, {}, [], undefined]) assert.equal(isCartItem(line({ color: bad })), false, `color=${String(bad)}`);
+    assert.equal(isCartItem(line({ color: null })), true, 'null colour = a product without colour options');
     assert.equal(isCartItem(line({ size: '', color: '' })), true, 'empty strings are still strings');
   });
   test('numeric fields must be finite numbers (no coercion)', () => {

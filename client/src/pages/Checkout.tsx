@@ -6,33 +6,23 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { useCartQuote } from '../hooks/useCartQuote';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { ApiClientError } from '../services/http';
 import { ACCOUNT_DEACTIVATED_MESSAGE, authService } from '../services/auth';
 import { lastOrder, orderService } from '../services/shop';
 import { clearScope, scopeFor } from '../utils/cartScope';
+import { checkoutGate, type CheckoutForm } from '../utils/checkoutGate';
 import { makeKeyKeeper, sendCheckout } from '../utils/checkoutKey';
+import { createSubmitGuard, runSubmit } from '../utils/checkoutSubmit';
 import { formatPrice } from '../utils/format';
 import Field from '../components/Field';
 import Img from '../components/Img';
 import { productImage } from '../utils/productImage';
 import ErrorState from '../components/ErrorState';
 
-const PHONE = /^[0-9+()\-\s.]{6,30}$/;
-type Form = { fullName: string; email: string; phone: string; city: string; address: string; notes: string };
+type Form = CheckoutForm;
+const BLOCKED_MESSAGES = { loading: 'We are still checking your cart. Please try again in a moment.', error: 'We could not check your cart. Reload the summary and try again.', issues: 'Some items are unavailable. Review your cart to continue.' } as const;
 const FIELD_MAP: Record<string, keyof Form> = { 'customer.fullName': 'fullName', 'customer.email': 'email', 'customer.phone': 'phone', 'shippingAddress.city': 'city', 'shippingAddress.address': 'address', 'shippingAddress.notes': 'notes' };
-
-/** Same rules the server enforces; the server checks them again, so these are only for instant feedback. */
-function validate(f: Form) {
-  const e: Partial<Record<keyof Form, string>> = {};
-  if (f.fullName.trim().length < 2) e.fullName = 'Please enter your full name';
-  if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) e.email = 'Please enter a valid email address';
-  if (!PHONE.test(f.phone.trim()) || (f.phone.match(/\d/g) ?? []).length < 6) e.phone = 'Please enter a valid phone number';
-  if (f.city.trim().length < 2) e.city = 'Please enter your city';
-  if (f.address.trim().length < 5) e.address = 'Please enter your full shipping address';
-  if (f.notes.length > 500) e.notes = 'Notes are too long (max 500 characters)';
-  return e;
-}
-
 
 export default function Checkout() {
   useDocumentTitle('Checkout');
@@ -46,7 +36,11 @@ export default function Checkout() {
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [issues, setIssues] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const inFlight = useRef(false);   // blocks a second click before React re-renders
+  // ONE submission at a time, decided synchronously (a second click in the same tick, or on another control, never gets through).
+  const guard = useRef(createSubmitGuard());
+  // The layout decides where the ONE Place order button lives: in the order summary on desktop, in the fixed bottom bar on mobile.
+  // Only that copy exists in the page; the other is not rendered (no hidden duplicate that could still be reached).
+  const desktop = useMediaQuery('(min-width: 1024px)', true);
   const done = useRef(false);       // set once the order exists, so emptying the cart does not bounce us to /cart
   // False once this page has been replaced because the signed-in account changed (the cart is re-mounted per account).
   // An order that finishes after that still belongs to the account that placed it and must never steer the new account's screen.
@@ -89,49 +83,59 @@ export default function Checkout() {
       observer?.disconnect();
       root.style.removeProperty('--toast-bottom-mobile');
     };
-  }, []);
+  }, [desktop]);
 
   if (items.length === 0 && !done.current) return <Navigate to="/cart" replace />;
 
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErrors((x) => ({ ...x, [k]: undefined })); };
-  const blocked = !quote || quote.hasIssues || !!error;
-  // Why the mobile bar's button is disabled. Same conditions as `blocked`, so a disabled button always has a reason. Hidden while submitting.
-  const blockedReason: 'loading' | 'error' | 'issues' | null = submitting ? null
-    : error ? 'error'
-    : quote?.hasIssues ? 'issues'
-    : !quote ? 'loading'
-    : null;
+  // One rule for the one button (utils/checkoutGate.ts): blocked while the cart is empty, being re-checked, failed to check, or has unavailable items.
+  const gate = checkoutGate({ quote, loading, error, itemCount: items.length });
+  const blocked = gate.blocked;
+  // Why the button is disabled, so a disabled button always has a reason. Hidden while submitting.
+  const blockedReason = submitting ? null : gate.reason;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (inFlight.current) return;
-    const errs = validate(form);
-    setErrors(errs); setIssues([]);
-    if (Object.keys(errs).length) {
-      toast('Please check the highlighted fields', 'error');
-      document.getElementById(`co-${Object.keys(errs)[0]}`)?.focus();
-      return;
-    }
-    if (blocked) return;
-
-    inFlight.current = true; setSubmitting(true);
-    try {
+    const outcome = await runSubmit({
+      form,
+      gate: { quote, loading, error, itemCount: items.length },
+      guard: guard.current,
+      onStart: () => setSubmitting(true),
       // The account can change in another tab or window while this page stays open. The cart on screen belongs to `scope`; if the
       // server now sees someone else, sending it would put this cart into that other account's order. Check first, send only on a match.
-      const session = await authService.me().catch(() => undefined); // undefined = could not ask (the order request will then fail on its own)
-      if (session !== undefined && scopeFor(session?.id) !== scope) {
-        await refreshSession();
-        toast('Your account changed in another tab. Please review your cart and try again.', 'error');
-        inFlight.current = false; setSubmitting(false);
-        return;
-      }
-      const order = {
-        items: items.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })), couponCode,
-        customer: { fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim() },
-        shippingAddress: { address: form.address.trim(), city: form.city.trim(), ...(form.notes.trim() && { notes: form.notes.trim() }) },
-        paymentMethod: 'cod' as const,
-      };
-      const res = await sendCheckout(keys.current, orderService.create, order);
+      accountStillMatches: async () => {
+        const session = await authService.me().catch(() => undefined); // undefined = could not ask (the order request will then fail on its own)
+        return session === undefined || scopeFor(session?.id) === scope;
+      },
+      send: () => {
+        const order = {
+          items: items.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })), couponCode,
+          customer: { fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim() },
+          shippingAddress: { address: form.address.trim(), city: form.city.trim(), ...(form.notes.trim() && { notes: form.notes.trim() }) },
+          paymentMethod: 'cod' as const,
+        };
+        return sendCheckout(keys.current, orderService.create, order);
+      },
+    });
+
+    if (outcome.status === 'busy') return; // a submission is already running: this click does nothing at all
+    setIssues([]);
+    if (outcome.status === 'invalid') {
+      setErrors(outcome.errors);
+      toast('Please check the highlighted fields', 'error');
+      document.getElementById(`co-${Object.keys(outcome.errors)[0]}`)?.focus();
+      return;
+    }
+    setErrors({});
+    if (outcome.status === 'blocked') { toast(BLOCKED_MESSAGES[outcome.reason ?? 'issues'], 'error'); return; }
+    if (outcome.status === 'account-changed') {
+      await refreshSession();
+      toast('Your account changed in another tab. Please review your cart and try again.', 'error');
+      setSubmitting(false);
+      return;
+    }
+    if (outcome.status === 'sent') {
+      const res = outcome.result;
       if (!alive.current) {
         // The account changed while the order was being placed. The order is real and belongs to the account that sent it: empty THAT
         // account's saved cart (this page's own state is gone), and show nothing of it to whoever is signed in now.
@@ -142,26 +146,29 @@ export default function Checkout() {
       lastOrder.save(res.order, res.emailSent, res.emailStatus);
       clear();
       navigate(`/order-confirmation/${res.order.orderNumber}`, { replace: true, state: { order: res.order, emailSent: res.emailSent, emailStatus: res.emailStatus, userId: user?.id ?? null } });
-    } catch (err) {
-      if (!alive.current) return; // this page belongs to an account that is no longer signed in: nothing here may speak to the new one
-      const fe = err instanceof ApiClientError ? err.fieldErrors : undefined;
-      if (err instanceof ApiClientError && err.status === 403 && err.message === ACCOUNT_DEACTIVATED_MESSAGE) {
-        // The server has cleared the stale login cookie. Refresh so the page shows the guest state, which matches it. Form values are kept.
-        await refreshSession();
-        toast(err.message, 'error');
-      } else if (err instanceof ApiClientError && err.status === 409) {
-        setIssues(fe?.length ? fe.map((x) => x.message) : [err.message]);
-        focusAfterRender.current = 'co-issues';
-        reload(); // refresh prices and stock so the cart shows what is really available
-      } else if (fe?.length) {
-        const mapped: Partial<Record<keyof Form, string>> = {};
-        fe.forEach((x) => { const k = FIELD_MAP[x.field]; if (k) mapped[k] = x.message; });
-        setErrors(mapped);
-        if (!Object.keys(mapped).length) toast((err as Error).message, 'error');
-        else focusAfterRender.current = `co-${Object.keys(mapped)[0]}`; // first field the server rejected, scrolled into view
-      } else toast((err as Error).message, 'error');
-      inFlight.current = false; setSubmitting(false);
+      return;
     }
+
+    // failed: the guard has already been released by runSubmit
+    const err = outcome.error;
+    if (!alive.current) return; // this page belongs to an account that is no longer signed in: nothing here may speak to the new one
+    const fe = err instanceof ApiClientError ? err.fieldErrors : undefined;
+    if (err instanceof ApiClientError && err.status === 403 && err.message === ACCOUNT_DEACTIVATED_MESSAGE) {
+      // The server has cleared the stale login cookie. Refresh so the page shows the guest state, which matches it. Form values are kept.
+      await refreshSession();
+      toast(err.message, 'error');
+    } else if (err instanceof ApiClientError && err.status === 409) {
+      setIssues(fe?.length ? fe.map((x) => x.message) : [err.message]);
+      focusAfterRender.current = 'co-issues';
+      reload(); // refresh prices and stock so the cart shows what is really available
+    } else if (fe?.length) {
+      const mapped: Partial<Record<keyof Form, string>> = {};
+      fe.forEach((x) => { const k = FIELD_MAP[x.field]; if (k) mapped[k] = x.message; });
+      setErrors(mapped);
+      if (!Object.keys(mapped).length) toast((err as Error).message, 'error');
+      else focusAfterRender.current = `co-${Object.keys(mapped)[0]}`; // first field the server rejected, scrolled into view
+    } else toast((err as Error).message, 'error');
+    setSubmitting(false);
   };
 
   const lines = quote?.lines ?? [];
@@ -227,21 +234,25 @@ export default function Checkout() {
             <div className="flex justify-between"><dt>Shipping</dt><dd className="font-semibold">{quote ? (quote.shipping === 0 ? 'Free' : formatPrice(quote.shipping)) : '-'}</dd></div>
             <div className="flex justify-between border-t border-neutral-300 pt-3 text-xl font-bold"><dt>Total</dt><dd>{quote ? formatPrice(quote.total) : '-'}</dd></div>
           </dl>
-          <button className="btn btn-primary mt-6 w-full max-lg:hidden" disabled={submitting || blocked} aria-describedby={blockedReason ? 'checkout-desktop-reason' : undefined}>{submitting ? 'Placing your order...' : <><Lock size={16} /> Place order{quote ? ` · ${formatPrice(quote.total)}` : ''}</>}</button>
-          {blockedReason && !submitting && (
-            <p id="checkout-desktop-reason" role="status" className="mt-2 text-center text-xs text-neutral-700 max-lg:hidden">
-              {blockedReason === 'loading' && 'Calculating your total…'}
-              {blockedReason === 'error' && 'We could not check your cart. Try reloading the summary.'}
-              {blockedReason === 'issues' && 'Some items are unavailable. Review your cart to continue.'}
-            </p>
+          {desktop && (
+            <>
+              <button type="submit" form="checkout-form" className="btn btn-primary mt-6 w-full" disabled={submitting || blocked} aria-describedby={blockedReason ? 'checkout-desktop-reason' : undefined}>{submitting ? 'Placing your order...' : <><Lock size={16} /> Place order{quote ? ` · ${formatPrice(quote.total)}` : ''}</>}</button>
+              {blockedReason && (
+                <p id="checkout-desktop-reason" role="status" className="mt-2 text-center text-xs text-neutral-700">
+                  {blockedReason === 'loading' && 'Calculating your total…'}
+                  {blockedReason === 'error' && 'We could not check your cart. Try reloading the summary.'}
+                  {blockedReason === 'issues' && 'Some items are unavailable. Review your cart to continue.'}
+                </p>
+              )}
+            </>
           )}
           {quote?.hasIssues && <p className="mt-2 text-center text-xs text-red-600">Some items are unavailable. <Link to="/cart" className="underline">Review your cart</Link>.</p>}
           <p className="mt-3 text-center text-xs text-neutral-500">You pay the courier in cash on delivery. <Link to="/cart" className="underline">Edit cart</Link></p>
         </aside>
       </form>
 
-      {/* Mobile only: total and Place order stay reachable while the customer fills in the form */}
-      <div ref={barRef} className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-neutral-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.08)] max-[359px]:gap-3 lg:hidden">
+      {/* Mobile layout only: the total and the (only) Place order button stay reachable while the customer fills in the form. On desktop this bar is not rendered at all. */}
+      {!desktop && <div ref={barRef} className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-neutral-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.08)] max-[359px]:gap-3">
         {blockedReason && (
           <p id="checkout-blocked-reason" role="status" className="w-full text-sm text-neutral-700">
             {blockedReason === 'loading' && 'Calculating your total…'}
@@ -257,7 +268,7 @@ export default function Checkout() {
           aria-describedby={blockedReason ? 'checkout-blocked-reason' : undefined}>
           {submitting ? 'Placing your order...' : <><Lock size={16} /> Place order</>}
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

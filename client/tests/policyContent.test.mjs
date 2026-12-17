@@ -17,9 +17,9 @@ describe('policy content is approved text only', () => {
       for (const re of DRAFT_MARKERS) assert.doesNotMatch(text, re, `${name} matches ${re}`);
     });
   }
-  test('the Returns page does not state a return period, which has not been decided', () => {
+  test('the Returns page states only the periods the owner approved (2026-12-15)', () => {
     const returns = policies.slice(policies.indexOf('export const RETURNS_DOC'));
-    assert.doesNotMatch(returns, /\d+\s*(days?|أيام)/i);
+    assert.deepEqual(returns.match(/\d+(?: to \d+)? (?:working |business )?days/g), ['14 days', '30 days', '14 working days', '2 to 5 business days']);
   });
   test('no policy page shows internal configuration names to customers', () => {
     for (const text of [policies, policyPage, contact]) assert.doesNotMatch(text, /STORE_(EMAIL|PHONE|ADDRESS)|CONTACT_TO|RETURN_WINDOW_DAYS|PROMO_CODE/);

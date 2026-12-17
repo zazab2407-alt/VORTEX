@@ -173,7 +173,9 @@ describe('Fixes against a real database', { skip }, () => {
         assert.doesNotMatch(JSON.stringify(r.body), /in use|already (exists|registered|taken)/i);
         assert.ok(!r.cookie);
       }
-      assert.equal(await User.countDocuments({ email: 'new@x.test' }), 1);
+      const { PendingRegistration } = await import('../src/models/index.js');
+      assert.equal(await User.countDocuments({ email: 'new@x.test' }), 0, 'no account until the emailed code is entered');
+      assert.equal(await PendingRegistration.countDocuments({ email: 'new@x.test' }), 1, 'one pending sign-up, however many requests');
     });
   });
 

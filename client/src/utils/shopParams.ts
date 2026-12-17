@@ -3,7 +3,8 @@ import type { Gender, ProductFilters, SortOption } from '../types';
 // Everything the shop reads from the URL goes through here. The URL is user input (bookmarks, shared links, hand-edited,
 // old links): nothing in it is trusted, and anything unusable is dropped quietly instead of reaching the API or the page title.
 
-export const SORT_VALUES: readonly SortOption[] = ['newest', 'best', 'price-asc', 'price-desc'];
+/** The storefront's default browsing order is random ('random'); the other values are explicit choices the customer makes. */
+export const SORT_VALUES: readonly SortOption[] = ['random', 'newest', 'best', 'price-asc', 'price-desc'];
 export const GENDER_VALUES: readonly Gender[] = ['men', 'women', 'unisex'];
 export const COLLECTION_VALUES = ['new', 'best', 'sale'] as const;
 export const SEARCH_MAX = 80;
@@ -41,7 +42,7 @@ export function parseShopParams(params: URLSearchParams): ProductFilters {
     minPrice,
     maxPrice,
     collection: oneOf(COLLECTION_VALUES, params.get('collection')),
-    sort: oneOf(SORT_VALUES, params.get('sort')) ?? 'newest',
+    sort: oneOf(SORT_VALUES, params.get('sort')) ?? 'random',
     page: Math.max(1, Math.floor(rawPage ?? 1)),
   };
 }

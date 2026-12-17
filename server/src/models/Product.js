@@ -12,15 +12,18 @@ const colorSchema = new mongoose.Schema(
   { _id: false }
 );
 
-/** Stock lives at variant level: one row per size + colour combination. */
+/** Stock lives at variant level: one row per size + colour combination. A product WITHOUT colours stores `color: null` (never a fake name). */
 const variantSchema = new mongoose.Schema(
   {
     size: { type: String, required: true, trim: true },
-    color: { type: String, required: true, trim: true },
+    color: { type: String, trim: true, default: null, set: (v) => (v == null || v === '' ? null : v) },
     stock: { type: Number, required: true, min: [0, 'Stock cannot be negative'], default: 0, validate: { validator: Number.isInteger, message: 'Stock must be a whole number' } },
   },
   { _id: false }
 );
+
+/** The one key every layer uses for a size + colour row. A colourless row has the key "size|" (no colour name is ever invented). */
+export const variantKey = (size, color) => `${size}|${color ?? ''}`;
 
 const productSchema = new mongoose.Schema(
   {
@@ -44,7 +47,8 @@ const productSchema = new mongoose.Schema(
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: [true, 'Category is required'], index: true },
     gender: { type: String, enum: { values: GENDERS, message: 'Gender must be men, women or unisex' }, required: true, index: true },
     sizes: { type: [String], validate: { validator: (v) => v.length >= 1, message: 'At least one size is required' } },
-    colors: { type: [colorSchema], validate: { validator: (v) => v.length >= 1, message: 'At least one colour is required' } },
+    /** Empty = the product has no colour options. Its stock rows then carry `color: null`. */
+    colors: { type: [colorSchema], default: [] },
     variants: { type: [variantSchema], default: [] },
     /** Kept in sync automatically (salePrice ?? price) so the shop can filter and sort by what customers actually pay. */
     effectivePrice: { type: Number, min: 0, index: true },
@@ -102,19 +106,22 @@ productSchema.pre('validate', function checkProduct(next) {
 
   const sizes = new Set(this.sizes);
   const colors = new Set(this.colors.map((c) => c.name));
+  const hasColours = colors.size > 0;
   const seen = new Set();
   for (const v of this.variants) {
-    const key = `${v.size}|${v.color}`;
+    const key = variantKey(v.size, v.color);
     if (!sizes.has(v.size)) this.invalidate('variants', `Variant size "${v.size}" is not one of the product sizes`);
-    else if (!colors.has(v.color)) this.invalidate('variants', `Variant colour "${v.color}" is not one of the product colours`);
-    else if (seen.has(key)) this.invalidate('variants', `Duplicate variant ${v.size} / ${v.color}`);
+    else if (hasColours && v.color == null) this.invalidate('variants', `Variant ${v.size} has no colour, but this product has colours`);
+    else if (!hasColours && v.color != null) this.invalidate('variants', `Variant colour "${v.color}" given, but this product has no colours`);
+    else if (hasColours && !colors.has(v.color)) this.invalidate('variants', `Variant colour "${v.color}" is not one of the product colours`);
+    else if (seen.has(key)) this.invalidate('variants', `Duplicate variant ${v.size}${v.color ? ` / ${v.color}` : ''}`);
     seen.add(key);
   }
   next();
 });
 
 productSchema.methods.getStock = function getStock(size, color) {
-  return this.variants.find((v) => v.size === size && v.color === color)?.stock ?? 0;
+  return this.variants.find((v) => v.size === size && (v.color ?? null) === (color ?? null))?.stock ?? 0;
 };
 
 /** Finds a slug not used by another product: "name", "name-2", "name-3"... */

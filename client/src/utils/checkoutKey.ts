@@ -6,7 +6,7 @@
 export const newCheckoutKey = (): string => `co_${Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 
 export interface CheckoutPayloadForKey {
-  items: { productId: string; size: string; color: string; quantity: number }[];
+  items: { productId: string; size: string; color: string | null; quantity: number }[]; // null = a product without colour options
   couponCode?: string | null;
   customer: { fullName: string; email: string; phone: string };
   shippingAddress: { address: string; city: string; notes?: string };
@@ -15,7 +15,7 @@ export interface CheckoutPayloadForKey {
 
 /** Same order, same text. The order of the cart lines does not matter; everything the server would act on does. */
 export function checkoutFingerprint(p: CheckoutPayloadForKey): string {
-  const items = p.items.map((i) => [i.productId, i.size, i.color, i.quantity] as const).sort((a, b) => (a.join('|') < b.join('|') ? -1 : a.join('|') > b.join('|') ? 1 : 0));
+  const items = p.items.map((i) => [i.productId, i.size, i.color ?? '', i.quantity] as const).sort((a, b) => (a.join('|') < b.join('|') ? -1 : a.join('|') > b.join('|') ? 1 : 0));
   return JSON.stringify([items, p.couponCode ?? null, p.customer.fullName, p.customer.email, p.customer.phone, p.shippingAddress.address, p.shippingAddress.city, p.shippingAddress.notes ?? '', p.paymentMethod]);
 }
 

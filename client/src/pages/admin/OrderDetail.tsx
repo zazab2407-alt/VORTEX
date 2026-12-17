@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { adminService } from '../../services/admin';
+import { variantLabel } from '../../utils/orderItemLabel';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useToast } from '../../context/ToastContext';
@@ -149,7 +150,7 @@ export default function OrderDetail() {
           {o.items.map((i, idx) => (
             <li key={idx} className="flex gap-4 py-3">
               <div className="h-20 w-16 shrink-0 overflow-hidden bg-neutral-100"><Img {...productImage(i.slug, i.image)} alt={i.name} className="h-full w-full object-cover" /></div>
-              <div className="min-w-0 flex-1 text-sm"><p className="font-semibold">{i.name}</p><p className="text-neutral-500">{i.color} / {i.size}</p><p className="text-neutral-500">{i.quantity} &times; {formatPrice(i.unitPrice)}</p></div>
+              <div className="min-w-0 flex-1 text-sm"><p className="font-semibold">{i.name}</p><p className="text-neutral-500">{variantLabel(i)}</p><p className="text-neutral-500">{i.quantity} &times; {formatPrice(i.unitPrice)}</p></div>
               <p className="font-bold">{formatPrice(i.lineTotal)}</p>
             </li>
           ))}

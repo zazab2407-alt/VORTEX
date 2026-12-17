@@ -31,7 +31,7 @@ describe('Product Details UX', () => {
   });
   test('addToCart is still the single place that validates selection and calls the cart', () => {
     assert.equal((pd.match(/cart\.addItem\(/g) ?? []).length, 1);
-    assert.match(pd, /if \(!size \|\| !color\) return toast/);
+    assert.match(pd, /if \(!size \|\| \(needsColour && !color\)\) return toast/); // a product WITH colours still needs one; a colourless product needs only a size
   });
 });
 
@@ -55,17 +55,36 @@ describe('Checkout UX', () => {
     assert.match(checkout, /id="checkout-desktop-reason"/);
     assert.match(checkout, /aria-describedby=\{blockedReason \? 'checkout-desktop-reason' : undefined\}/);
   });
-  test('the desktop reason is hidden on small screens (the mobile bar has its own)', () => {
-    assert.match(checkout, /id="checkout-desktop-reason" role="status" className="mt-2 text-center text-xs text-neutral-700 max-lg:hidden"/);
+  test('the desktop reason is shown only on large screens (the mobile bar has its own)', () => {
+    // The reason is rendered inside the desktop branch (useMediaQuery min-width 1024px), so small screens never get it. Structure check.
+    assert.match(checkout, /\{desktop && \(/);
+    assert.match(checkout, /id="checkout-desktop-reason"/);
   });
-  test('validation, the stock/coupon-aware order request and the account check are untouched', () => {
-    assert.match(checkout, /function validate\(f: Form\)/);
-    assert.match(checkout, /const errs = validate\(form\);/);
-    assert.match(checkout, /await sendCheckout\(keys\.current, orderService\.create, order\)/);
-    assert.match(checkout, /scopeFor\(session\?\.id\) !== scope/);
-    assert.match(checkout, /paymentMethod: 'cod' as const/);
+  test('an invalid form sends nothing and reports the errors (behaviour, via runSubmit)', async () => {
+    const { loadTsx: load } = await import('./helpers/loadTsx.mjs');
+    const { runSubmit, createSubmitGuard } = load('utils/checkoutSubmit.ts');
+    let sent = 0;
+    const gate = { quote: { hasIssues: false }, loading: false, error: null, itemCount: 2 };
+    const outcome = await runSubmit({ form: { fullName: '', email: 'x', phone: '', city: '', address: '', notes: '' }, gate, guard: createSubmitGuard(), onStart() {}, accountStillMatches: async () => true, send: async () => { sent += 1; } });
+    assert.equal(outcome.status, 'invalid');
+    assert.ok(outcome.errors.fullName, 'the name error is reported');
+    assert.equal(sent, 0, 'no order request is sent for an invalid form');
   });
-  test('the submit guard still blocks double submission', () => {
-    assert.match(checkout, /if \(inFlight\.current\) return;/);
+  test('a second submit while one is running does nothing at all (behaviour, via runSubmit)', async () => {
+    const { loadTsx: load } = await import('./helpers/loadTsx.mjs');
+    const { runSubmit, createSubmitGuard } = load('utils/checkoutSubmit.ts');
+    const form = { fullName: 'Sam Taylor', email: 'sam@example.com', phone: '+20 100 123 4567', city: 'Cairo', address: '12 Nile Street, Floor 3', notes: '' };
+    const gate = { quote: { hasIssues: false }, loading: false, error: null, itemCount: 2 };
+    const guard = createSubmitGuard();
+    let sent = 0;
+    let release;
+    const slow = () => new Promise((resolve) => { release = resolve; });
+    const first = runSubmit({ form, gate, guard, onStart() {}, accountStillMatches: async () => true, send: async () => { sent += 1; await slow(); return 'ok'; } });
+    await new Promise((r) => { setImmediate(r); });
+    const second = await runSubmit({ form, gate, guard, onStart() {}, accountStillMatches: async () => true, send: async () => { sent += 1; return 'ok'; } });
+    assert.equal(second.status, 'busy');
+    release();
+    assert.equal((await first).status, 'sent');
+    assert.equal(sent, 1, 'only one order request was sent');
   });
 });

@@ -55,7 +55,7 @@ export default function Contact() {
   const formAvailable = loaded && config.contact.formEnabled;
   const contactLines = [
     config.contact.email && { label: 'Email', value: config.contact.email, href: `mailto:${config.contact.email}` },
-    config.contact.phone && { label: 'Phone', value: config.contact.phone, href: `tel:${config.contact.phone.replace(/\s+/g, '')}` },
+    ...(config.contact.phone ?? '').split('/').map((n) => n.trim()).filter(Boolean).map((n) => ({ label: 'Phone', value: n, href: `tel:${n.replace(/\s+/g, '')}` })),
     config.contact.address && { label: 'Address', value: config.contact.address, href: undefined },
   ].filter(Boolean) as { label: string; value: string; href?: string }[];
 

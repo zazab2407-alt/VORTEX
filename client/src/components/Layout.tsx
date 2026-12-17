@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import AnnouncementBar from './AnnouncementBar';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import CartDrawer from './CartDrawer';
 import ErrorBoundary from './ErrorBoundary';
+import { PageSpinner } from './RouteGuards';
 
 export default function Layout() {
   const { pathname, search } = useLocation();
@@ -20,7 +21,8 @@ export default function Layout() {
       <main className="flex-1">
         {/* A crashing page shows the fallback here while the navbar, footer and cart drawer keep working; changing route resets it */}
         <ErrorBoundary scope="route" resetKey={pathname} homeLink={<Link to="/" className="btn btn-outline">Back to Store</Link>}>
-          <Outlet />
+          {/* Lazy pages load inside the layout: the header, footer and cart drawer stay on screen while a page's code arrives. */}
+          <Suspense fallback={<PageSpinner />}><Outlet /></Suspense>
         </ErrorBoundary>
       </main>
       <Footer />

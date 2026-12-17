@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { config } from '../config/env.js';
 import { isPlainEmail } from '../config/settings.js';
 import { formatMoney } from '../utils/currency.js';
-import { orderLink, renderAccountExists, renderContact, renderOrderConfirmation, renderPasswordReset, renderVerification } from './emailTemplates.js';
+import { orderLink, renderAccountExists, renderContact, renderOrderConfirmation, renderPasswordReset, renderRegistrationOtp } from './emailTemplates.js';
 
 let transport = null;
 let testTransport = null;
@@ -54,12 +54,14 @@ export function buildConfirmationEmail(order, opts = {}) {
 }
 
 /** Sends with a time limit. Resolves { sent: true } ONLY after the mail server accepted the message; never throws. */
-async function deliver(mail, { timeoutMs, label }) {
+async function deliver(mail, { timeoutMs, label, detailed = false }) {
   const t = getTransport();
   if (!t) return { sent: false, reason: 'not_configured' };
   let timer;
   const pending = t.sendMail({ from: config.smtp.from, ...mail });
   let timedOut = false;
+  // `detailed` callers (the outbox) also learn WHY it failed; everyone else keeps the original { sent, reason } shape.
+  const failed = (extra = {}) => (detailed ? { sent: false, reason: 'failed', ...extra } : { sent: false, reason: 'failed' });
   try {
     await Promise.race([
       pending,
@@ -68,6 +70,9 @@ async function deliver(mail, { timeoutMs, label }) {
     return { sent: true };
   } catch (err) {
     console.error(`[mail] ${label} not sent (${why(err)})`);
+    // A permanent refusal (SMTP 5xx: bad address, rejected sender, policy) will fail the same way every time; anything else may succeed later.
+    const permanent = Number(err?.responseCode) >= 500 && Number(err?.responseCode) < 600;
+    if (permanent) { pending.catch(() => {}); return failed({ permanent: true, code: String(why(err)) }); }
     if (timedOut) {
       // The SMTP request is NOT cancelled by our time limit: Nodemailer keeps going until its own connection/socket
       // timeouts. The message may still be accepted, so log the real outcome instead of leaving it unknown.
@@ -76,9 +81,10 @@ async function deliver(mail, { timeoutMs, label }) {
         (late) => console.error(`[mail] ${label}: confirmed not sent after the time limit (${why(late)})`),
       );
     } else pending.catch(() => {});
-    return { sent: false, reason: 'failed' };
+    return failed({ permanent: false, code: String(why(err)) });
   } finally { clearTimeout(timer); }
 }
+
 
 /**
  * Resolves { sent: true } ONLY after the mail server accepted the message. Never throws: an order must not fail
@@ -86,11 +92,11 @@ async function deliver(mail, { timeoutMs, label }) {
  */
 // Runs in the background (queueOrderNotification), so nobody waits on it: allow the transport's own timeouts (8 s connect + 8 s greeting,
 // 15 s socket) to decide instead of declaring failure at 5 s while the message may still be on its way.
-export async function sendOrderConfirmation(order, { timeoutMs = 30000 } = {}) {
+export async function sendOrderConfirmation(order, { timeoutMs = 30000 } = {}, { detailed = false } = {}) {
   if (!getTransport()) return { sent: false, reason: 'not_configured' };
   // Refuse addresses with quotes, commas, brackets etc.: they are valid in theory but are how mail gets redirected to another domain
-  if (!isPlainEmail(order.customer.email)) return { sent: false, reason: 'failed' };
-  return deliver({ to: order.customer.email, ...buildConfirmationEmail(order) }, { timeoutMs, label: 'order confirmation' });
+  if (!isPlainEmail(order.customer.email)) return detailed ? { sent: false, reason: 'failed', permanent: true, code: 'invalid_address' } : { sent: false, reason: 'failed' };
+  return deliver({ to: order.customer.email, ...buildConfirmationEmail(order) }, { timeoutMs, label: 'order confirmation', detailed });
 }
 
 export function buildPasswordResetEmail({ name, link, minutes }) {
@@ -109,24 +115,25 @@ export async function sendPasswordReset({ email, name }, link, { minutes, timeou
   return deliver({ to: email, ...buildPasswordResetEmail({ name, link, minutes }) }, { timeoutMs, label: 'password reset' });
 }
 
-export function buildVerificationEmail({ name, link, hours }) {
+export function buildRegistrationOtpEmail({ name, code, minutes }) {
   const text = [
-    `Hello ${oneLine(name, 80)},`, '', `Thank you for creating a ${config.store.name} account. To finish, confirm that this email address is yours by opening this link:`, '', link, '',
-    `The link works once and expires in ${hours} hours. You will not be able to log in until you have opened it. If you did not create this account, ignore this email: nothing will happen.`,
+    `Hello ${oneLine(name, 80)},`, '', `Your ${config.store.name} verification code is:`, '', String(code), '',
+    `Enter it on the sign-up page to finish creating your account. The code works once and expires in ${minutes} minutes. Your account is only created after you enter it.`, '',
+    `Never share this code with anyone: ${config.store.name} will never ask for it. If you did not try to sign up, ignore this email: nothing will happen.`,
   ].join('\n');
-  const html = renderVerification({ name: oneLine(name, 80), link, hours });
-  return { subject: oneLine(`Confirm your ${config.store.name} email address`, 120), text, html };
+  const html = renderRegistrationOtp({ name: oneLine(name, 80), code, minutes });
+  return { subject: oneLine(`Your ${config.store.name} verification code: ${code}`, 120), text, html };
 }
 
-/** The link is a secret: it goes into the message and nowhere else (never logged). */
-export async function sendVerificationEmail({ email, name }, link, { hours, timeoutMs = 8000 }) {
+/** The code is a secret: it goes into the message and nowhere else (never logged; deliver() logs only a label and an error reason). */
+export async function sendRegistrationOtpEmail({ email, name }, code, { minutes, timeoutMs = 8000 }) {
   if (!getTransport()) return { sent: false, reason: 'not_configured' };
   if (!isPlainEmail(email)) return { sent: false, reason: 'failed' };
-  return deliver({ to: email, ...buildVerificationEmail({ name, link, hours }) }, { timeoutMs, label: 'email verification' });
+  return deliver({ to: email, ...buildRegistrationOtpEmail({ name, code, minutes }) }, { timeoutMs, label: 'registration code' });
 }
 
 /**
- * Sent instead of a verification link when someone signs up with an address that already has an account. It carries no secret.
+ * Sent instead of a verification code when someone signs up with an address that already has an account. It carries no secret.
  * Sending it (rather than saying nothing) keeps the website's answer and timing identical for new and existing addresses.
  */
 export function buildAccountExistsEmail({ name, loginUrl, resetUrl }) {

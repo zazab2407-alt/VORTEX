@@ -8,10 +8,12 @@ import { formatPrice } from '../../utils/format';
 import ErrorState from '../../components/ErrorState';
 import Img from '../../components/Img';
 import { productImage } from '../../utils/productImage';
+import { useOrderEventRefresh } from '../../context/AdminEventsContext';
 
 export default function Dashboard() {
   useDocumentTitle('Admin dashboard');
   const { data, loading, error, reload } = useAsync((s) => adminService.stats(s), []);
+  useOrderEventRefresh(reload); // totals, recent orders and pending count update when a new order arrives
   if (error) return <ErrorState error={error} onRetry={reload} title="We could not load the dashboard" />;
 
   const cards = data ? [

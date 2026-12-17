@@ -6,7 +6,8 @@ import { useToast } from '../context/ToastContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useCartQuote } from '../hooks/useCartQuote';
 import { cartService } from '../services/shop';
-import { formatPrice } from '../utils/format';
+import { formatPrice, variantKey } from '../utils/format';
+import { lineKey } from '../utils/cartLines';
 import Img from '../components/Img';
 import { productImage } from '../utils/productImage';
 import QuantitySelector from '../components/QuantitySelector';
@@ -23,7 +24,7 @@ export default function Cart() {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
 
-  const lineFor = (key: string) => quote?.lines.find((l) => `${l.productId}|${l.size}|${l.color}` === key);
+  const lineFor = (key: string) => quote?.lines.find((l) => lineKey(l.productId, l.size, l.color) === key);
   const unavailable = c.items.filter((i) => { const q = lineFor(i.key); return q && (q.status === 'unavailable' || q.status === 'out_of_stock'); });
   const blocked = !quote || quote.hasIssues || !!error;
 
@@ -62,7 +63,8 @@ export default function Cart() {
               const q = lineFor(i.key);
               const bad = q && q.status !== 'ok';
               const o = q?.options;
-              const stockOf = (s: string, col: string) => o?.stock[`${s}|${col}`] ?? 0;
+              const stockOf = (s: string, col: string | null) => o?.stock[variantKey(s, col)] ?? 0;
+              const hasColours = (o?.colors.length ?? 0) > 0;
               return (
                 <li key={i.key} className="flex gap-4 py-5 sm:gap-6">
                   <Link to={`/product/${i.slug}`} className="h-32 w-28 shrink-0 overflow-hidden bg-neutral-100 sm:h-40 sm:w-32">
@@ -78,12 +80,16 @@ export default function Cart() {
                             <select id={`size-${i.key}`} className={sel} value={i.size} onChange={(e) => c.changeVariant(i.key, e.target.value, i.color, stockOf(e.target.value, i.color))}>
                               {o.sizes.map((s) => <option key={s} value={s} disabled={s !== i.size && stockOf(s, i.color) <= 0}>{s}{stockOf(s, i.color) <= 0 ? ' (sold out)' : ''}</option>)}
                             </select>
-                            <label className="sr-only" htmlFor={`color-${i.key}`}>Colour</label>
-                            <select id={`color-${i.key}`} className={sel} value={i.color} onChange={(e) => c.changeVariant(i.key, i.size, e.target.value, stockOf(i.size, e.target.value))}>
-                              {o.colors.map((col) => <option key={col.name} value={col.name} disabled={col.name !== i.color && stockOf(i.size, col.name) <= 0}>{col.name}{stockOf(i.size, col.name) <= 0 ? ' (sold out)' : ''}</option>)}
-                            </select>
+                            {hasColours && (
+                              <>
+                                <label className="sr-only" htmlFor={`color-${i.key}`}>Colour</label>
+                                <select id={`color-${i.key}`} className={sel} value={i.color ?? ''} onChange={(e) => c.changeVariant(i.key, i.size, e.target.value, stockOf(i.size, e.target.value))}>
+                                  {o.colors.map((col) => <option key={col.name} value={col.name} disabled={col.name !== i.color && stockOf(i.size, col.name) <= 0}>{col.name}{stockOf(i.size, col.name) <= 0 ? ' (sold out)' : ''}</option>)}
+                                </select>
+                              </>
+                            )}
                           </div>
-                        ) : <p className="text-sm text-neutral-500">Colour: {i.color} &middot; Size: {i.size}</p>}
+                        ) : <p className="text-sm text-neutral-500">{i.color ? `Colour: ${i.color} · ` : ''}Size: {i.size}</p>}
                         <p className="mt-1 text-sm">
                           {q?.originalPrice != null && <span className="mr-2 text-neutral-400 line-through">{formatPrice(q.originalPrice)}</span>}
                           <span className={q?.originalPrice != null ? 'font-semibold text-brand' : ''}>{formatPrice(q?.unitPrice ?? i.unitPrice)}</span>

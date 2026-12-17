@@ -39,8 +39,10 @@ export function errorHandler(err, _req, res, _next) {
   }
 
   if (status >= 500) {
+    // Full detail goes to the server log only. The client gets a generic message in EVERY environment (a database error can name
+    // internal hosts, collections or driver text, so nothing from it is sent back).
     console.error('[error]', err);
-    if (config.isProd) message = 'Something went wrong on our side. Please try again.';
+    message = 'Something went wrong on our side. Please try again.';
   }
   const body = { success: false, message };
   if (errors) body.errors = errors;

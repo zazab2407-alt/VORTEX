@@ -40,10 +40,18 @@ export async function saveProductImage(buffer) {
   return { url: `/uploads/products/${name}`, width: out.info.width, height: out.info.height, size: out.info.size };
 }
 
-/** Deletes an uploaded file once no product or category uses it any more. Anything that is not one of our files is ignored. */
+/**
+ * Is this upload still needed? A product, a category, OR an order that stored it still shows it (order history, the admin order
+ * page, the confirmation e-mail). Orders keep their own copy of the image path, so replacing a product's photo must never break them.
+ */
+export async function isUploadInUse(url) {
+  const { Product, Category, Order } = await import('../models/index.js');
+  return Boolean(await Product.exists({ images: url }) || await Category.exists({ image: url }) || await Order.exists({ 'items.image': url }));
+}
+
+/** Deletes an uploaded file once nothing uses it any more (see isUploadInUse). Anything that is not one of our files is ignored. */
 export async function deleteUploadIfUnused(url) {
   if (!URL_RE.test(url ?? '')) return;
-  const { Product, Category } = await import('../models/index.js');
-  if (await Product.exists({ images: url }) || await Category.exists({ image: url })) return;
+  if (await isUploadInUse(url)) return;
   await fs.unlink(path.join(DIR, path.basename(url))).catch((e) => { if (e.code !== 'ENOENT') throw e; });
 }

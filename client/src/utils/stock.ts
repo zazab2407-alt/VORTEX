@@ -18,9 +18,9 @@ export const stockFieldKey = (variantKey: string): string => `stock:${variantKey
  */
 export function validateStock(
   sizes: string[],
-  colorNames: string[],
+  colorNames: readonly (string | null)[],
   stock: Record<string, string>,
-  variantKey: (size: string, color: string) => string,
+  variantKey: (size: string, color: string | null) => string,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const size of sizes) {
@@ -80,9 +80,9 @@ export function applyBulkStock(
   operation: BulkOperation,
   rawAmount: string,
   sizes: string[],
-  colorNames: string[],
+  colorNames: readonly (string | null)[],
   stock: Record<string, string>,
-  variantKey: (size: string, color: string) => string,
+  variantKey: (size: string, color: string | null) => string,
 ): BulkResult {
   const amountMessage = bulkAmountError(rawAmount, operation);
   if (amountMessage) return { ok: false, error: amountMessage, field: 'amount' };

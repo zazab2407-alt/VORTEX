@@ -32,10 +32,12 @@ export const forgotPasswordBody = [
   body('email').isString().withMessage('Email is required').bail().trim().isEmail().withMessage('Please enter a valid email address').isLength({ max: 254 }).withMessage('Email is too long'),
 ];
 
-export const resendVerificationBody = forgotPasswordBody;
+export const resendRegistrationCodeBody = forgotPasswordBody;
 
-export const verifyEmailBody = [
-  body('token').isString().withMessage('This verification link is not valid').bail().isLength({ min: 20, max: 200 }).withMessage('This verification link is not valid'),
+/** The code is exactly 6 digits. Anything else is refused before the database is touched (and does not count as a guess). */
+export const verifyRegistrationBody = [
+  body('email').isString().withMessage('Email is required').bail().trim().isEmail().withMessage('Please enter a valid email address').isLength({ max: 254 }).withMessage('Email is too long'),
+  body('otp').isString().withMessage('Enter the 6-digit code').bail().matches(/^\d{6}$/).withMessage('Enter the 6-digit code'),
 ];
 
 export const resetPasswordBody = [

@@ -96,6 +96,18 @@ export const PRIVACY_DOC: PolicyDoc = {
       ],
     },
     {
+      heading: 'How we use your information',
+      paragraphs: [
+        'We use it to process and deliver your orders, to send you messages about them and to answer you when you contact us. Payment is cash on delivery, so this website does not collect card details.',
+      ],
+    },
+    {
+      heading: 'Your choices',
+      paragraphs: [
+        'To ask what personal information we hold about you, or to have it corrected or deleted, contact us using the details on the Contact page.',
+      ],
+    },
+    {
       heading: 'Cookies and browser storage',
       paragraphs: [
         'Logging in uses a cookie named vortex_token. It is marked httpOnly, so page scripts cannot read it, and it is needed to keep you logged in.',
@@ -129,9 +141,33 @@ export const RETURNS_DOC: PolicyDoc = {
       ],
     },
     {
-      heading: 'Returns, refunds and damaged or incorrect items',
+      heading: 'Returns',
       paragraphs: [
-        'For any question about a return, a refund, or an item that arrived damaged or is not the one you ordered, please contact us through the Contact page and include your order number.',
+        'You may return an item within 14 days of receiving it. The item must be unused and still have its tags.',
+      ],
+    },
+    {
+      heading: 'Faulty items',
+      paragraphs: [
+        'If an item is faulty, you may return it within 30 days of receiving it.',
+      ],
+    },
+    {
+      heading: 'Refunds',
+      paragraphs: [
+        'Refunds are paid by bank transfer within 14 working days.',
+      ],
+    },
+    {
+      heading: 'Delivery',
+      paragraphs: [
+        'Delivery usually takes 2 to 5 business days. The shipping cost is shown at checkout before you place your order.',
+      ],
+    },
+    {
+      heading: 'How to ask for a return or report a problem',
+      paragraphs: [
+        'Contact us through the Contact page and include your order number. Do the same if an item arrived damaged or is not the one you ordered.',
       ],
     },
   ],

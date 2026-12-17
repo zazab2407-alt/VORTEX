@@ -8,6 +8,7 @@ process.env.MONGO_URI = 'mongodb://127.0.0.1:1/unused';
 process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-123';
 process.env.NODE_ENV = 'production';
 process.env.CLIENT_URL = 'http://localhost:5173';
+process.env.ALLOW_LOCAL_REHEARSAL = '1'; // production mode on this computer only: the startup check would otherwise refuse localhost
 const { default: app } = await import('../src/app.js');
 const { config } = await import('../src/config/env.js');
 

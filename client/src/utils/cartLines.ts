@@ -3,7 +3,8 @@ import type { CartItem, QuoteLine } from '../types';
 // The arithmetic of a cart's lines. Pure functions (no React, DOM or storage) so the plain Node test runner can import this file.
 // CartContext applies these to the state of ONE scope (guest or one account); nothing here knows about accounts.
 
-export const lineKey = (productId: string, size: string, color: string): string => `${productId}|${size}|${color}`;
+/** One line per product + size + colour. A colourless line uses an empty colour part (old and new carts of colour-less products match). */
+export const lineKey = (productId: string, size: string, color: string | null): string => `${productId}|${size}|${color ?? ''}`;
 
 export const cartCount = (lines: CartItem[]): number => lines.reduce((s, i) => s + i.quantity, 0);
 /** Quick local estimate for the drawer. Real prices, discounts and totals always come from the server quote. */
@@ -33,7 +34,7 @@ export const setLineQuantity = (lines: CartItem[], key: string, qty: number): Ca
 export const removeLine = (lines: CartItem[], key: string): CartItem[] => lines.filter((i) => i.key !== key);
 
 /** Switches a line to another size/colour; merges with an existing line for that variant (quantities add, within the stock limit). */
-export function changeLineVariant(lines: CartItem[], key: string, size: string, color: string, maxStock: number): CartItem[] {
+export function changeLineVariant(lines: CartItem[], key: string, size: string, color: string | null, maxStock: number): CartItem[] {
   const line = lines.find((i) => i.key === key);
   if (!line) return lines;
   const newKey = lineKey(line.productId, size, color);

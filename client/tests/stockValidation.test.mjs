@@ -110,7 +110,7 @@ describe('ProductForm.tsx is wired to the validation', () => {
     assert.ok(!/form\.stock\[[^\]]*\]\s*\?\?\s*0/.test(src));
   });
   test('stock inputs are text inputs (so "020", "2.5", "abc" are seen as typed) with an inline, accessible error', () => {
-    assert.match(src, /type="text"[^>]*aria-label=\{`Stock for /);
+    assert.match(src, /type="text"[^>]*aria-label=\{[^}]*Stock for /); // the label is "Stock for <size> <colour>", or "Stock for <size>" for a colourless product
     assert.match(src, /aria-invalid=\{!!err\}/);
     assert.match(src, /role="alert"[^>]*>\{err\}<\/p>/);
   });

@@ -21,6 +21,12 @@ const fakeOrder = (n) => ({
   items: [{ quantity: 1, name: 'Item', size: 'M', color: 'Black', lineTotal: 10 }], subtotal: 10, discount: 0, shippingCost: 0, total: 10,
   shippingAddress: { address: '1 Test St', city: 'Cairo' },
 });
+// The outbox reads the order from the database when it sends (as in real checkout), so the test order must exist there first.
+const saveOrder = async (n) => {
+  const order = fakeOrder(n);
+  await mongoose.connection.collection('orders').insertOne(order);
+  return order;
+};
 
 describe('draining queued confirmation emails on shutdown', { skip }, () => {
   const sink = createMailSink();
@@ -30,7 +36,7 @@ describe('draining queued confirmation emails on shutdown', { skip }, () => {
 
   test('waits for a slow email that is still being sent, then reports that everything finished', async () => {
     sink.delayMs = 300;
-    queueOrderNotification(fakeOrder(1));
+    queueOrderNotification(await saveOrder(1));
     assert.equal(sink.sent.length, 0, 'the email is still in flight when shutdown starts');
     assert.equal(await drainNotifications(5000), true);
     assert.equal(sink.sent.length, 1, 'it was delivered before the database could be closed');
@@ -38,21 +44,21 @@ describe('draining queued confirmation emails on shutdown', { skip }, () => {
 
   test('waits for every queued email, not just the first', async () => {
     sink.delayMs = 150;
-    for (const n of [2, 3, 4]) queueOrderNotification(fakeOrder(n));
+    for (const n of [2, 3, 4]) queueOrderNotification(await saveOrder(n));
     assert.equal(await drainNotifications(5000), true);
     assert.equal(sink.sent.length, 3);
   });
 
   test('a failed email still counts as finished (the failure is recorded; shutdown is not held up)', async () => {
     sink.failWith = 'ECONNECTION';
-    queueOrderNotification(fakeOrder(5));
+    queueOrderNotification(await saveOrder(5));
     assert.equal(await drainNotifications(5000), true);
     assert.equal(sink.sent.length, 0);
   });
 
   test('a mail server that hangs cannot keep the process alive: draining gives up after the limit', async () => {
     sink.delayMs = 1500;
-    queueOrderNotification(fakeOrder(6));
+    queueOrderNotification(await saveOrder(6));
     const t0 = Date.now();
     assert.equal(await drainNotifications(100), false, 'reports that it gave up');
     assert.ok(Date.now() - t0 < 1000, `returned after ${Date.now() - t0} ms, not after the 1500 ms send`);

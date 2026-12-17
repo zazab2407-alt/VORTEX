@@ -1,4 +1,5 @@
 import { Coupon, Product } from '../models/index.js';
+import { variantKey } from '../models/Product.js';
 import { config } from '../config/env.js';
 import { round2 } from '../utils/money.js';
 import { hiddenCategoryIds } from './visibility.js';
@@ -6,7 +7,9 @@ import { hiddenCategoryIds } from './visibility.js';
 export const shippingFor = (amountAfterDiscount) =>
   amountAfterDiscount <= 0 || amountAfterDiscount >= config.shipping.freeThreshold ? 0 : config.shipping.flatRate;
 
-const keyOf = (i) => `${i.productId}|${i.size}|${i.color}`;
+/** A line is identified by product + size + colour. A colourless line has colour null (absent in old carts is the same thing). */
+const keyOf = (i) => `${i.productId}|${i.size}|${i.color ?? ''}`;
+const sameColour = (a, b) => (a ?? null) === (b ?? null);
 
 /**
  * The single source of truth for money. The browser only says WHAT it wants (product, size, colour, quantity, coupon code);
@@ -15,9 +18,10 @@ const keyOf = (i) => `${i.productId}|${i.size}|${i.color}`;
 export async function buildQuote({ items, couponCode }) {
   // The same variant listed twice is one line
   const merged = new Map();
-  for (const it of items) {
+  for (const raw of items) {
+    const it = { ...raw, color: raw.color ?? null };
     const k = keyOf(it);
-    merged.set(k, merged.has(k) ? { ...merged.get(k), quantity: merged.get(k).quantity + it.quantity } : { ...it });
+    merged.set(k, merged.has(k) ? { ...merged.get(k), quantity: merged.get(k).quantity + it.quantity } : it);
   }
   const wanted = [...merged.values()];
   const products = await Product.find({ _id: { $in: [...new Set(wanted.map((w) => w.productId))] } }).lean();
@@ -29,9 +33,9 @@ export async function buildQuote({ items, couponCode }) {
     const base = { productId: String(w.productId), size: w.size, color: w.color, quantity: w.quantity };
     if (!p || !p.isActive || hidden.has(String(p.category))) return { ...base, name: p?.name ?? 'Unavailable product', slug: p?.slug, image: p?.images?.[0], status: 'unavailable', available: 0, message: 'This product is no longer available' };
 
-    const variant = p.variants.find((v) => v.size === w.size && v.color === w.color);
+    const variant = p.variants.find((v) => v.size === w.size && sameColour(v.color, w.color));
     const unitPrice = p.salePrice ?? p.price;
-    const stock = Object.fromEntries(p.variants.map((v) => [`${v.size}|${v.color}`, v.stock]));
+    const stock = Object.fromEntries(p.variants.map((v) => [variantKey(v.size, v.color), v.stock]));
     const line = {
       ...base, name: p.name, slug: p.slug, image: p.images[0], unitPrice, originalPrice: p.salePrice != null ? p.price : undefined,
       lineTotal: round2(unitPrice * w.quantity), available: variant?.stock ?? 0,
@@ -42,6 +46,7 @@ export async function buildQuote({ items, couponCode }) {
     if (w.quantity > variant.stock) return { ...line, status: 'insufficient', message: `Only ${variant.stock} left in stock` };
     return { ...line, status: 'ok' };
   });
+
 
   const subtotal = round2(lines.filter((l) => l.status !== 'unavailable').reduce((s, l) => s + l.lineTotal, 0));
 

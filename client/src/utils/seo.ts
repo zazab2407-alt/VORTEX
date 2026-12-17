@@ -38,8 +38,31 @@ export function siteOrigin(value: string | undefined): string | null {
   } catch { return null; }
 }
 
-export function sitemapXml(origin: string): string {
-  const urls = Object.keys(PUBLIC_ROUTES).map((path) => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
+/** The public address of a product page. Must match the storefront route /product/:slug. */
+export const productPath = (slug: string): string => `/product/${encodeURIComponent(slug)}`;
+
+/** A slug the sitemap may publish: one path segment, nothing that could break out of a URL or an XML element. */
+export const isSitemapSlug = (slug: unknown): slug is string => typeof slug === 'string' && slug.length >= 1 && slug.length <= 200 && !/[\s/\\?#%<>"'&]/.test(slug) && slug !== '.' && slug !== '..';
+
+/** The sitemaps.org limit for one file. */
+export const SITEMAP_MAX_URLS = 50_000;
+
+const xmlText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/**
+ * The static public pages plus one entry per product slug. Slugs come from the PUBLIC product API (active, not deleted), are checked
+ * with isSitemapSlug, de-duplicated, and capped at the sitemap limit. With no slugs it is exactly the static sitemap.
+ */
+export function sitemapXml(origin: string, productSlugs: readonly string[] = []): string {
+  const paths = [...Object.keys(PUBLIC_ROUTES)];
+  const seen = new Set(paths);
+  for (const slug of productSlugs) {
+    if (!isSitemapSlug(slug)) continue;
+    const path = productPath(slug);
+    if (seen.has(path)) continue;
+    seen.add(path); paths.push(path);
+  }
+  const urls = paths.slice(0, SITEMAP_MAX_URLS).map((path) => `  <url><loc>${xmlText(origin + path)}</loc></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 

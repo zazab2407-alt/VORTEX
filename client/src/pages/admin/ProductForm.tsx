@@ -15,14 +15,16 @@ import Field from '../../components/Field';
 import ErrorState from '../../components/ErrorState';
 import Img, { isPlaceholderSrc } from '../../components/Img';
 import { productImage } from '../../utils/productImage';
-import { LEAVE_MESSAGE, baselineFrom, buildStockChanges, classifySaveError, formSnapshot, hasUnsavedChanges, refreshBaseline } from '../../utils/productSave';
+import { LEAVE_MESSAGE, baselineFrom, buildStockChanges, classifySaveError, colourSwitchProblem, formSnapshot, hasUnsavedChanges, refreshBaseline } from '../../utils/productSave';
 import { UploadTracker } from '../../utils/uploadTracker';
 
 interface FormState {
   name: string; description: string; sizeGuide: string; price: string; salePrice: string; category: string; gender: Gender;
   sizes: string[]; colors: ColorOption[]; stock: Record<string, string>; images: string[]; isFeatured: boolean; isActive: boolean;
+  /** Does this product have colour options? No = its stock rows have colour null; the colour list is kept (not sent) so Yes restores it. */
+  multiColour: boolean;
 }
-const EMPTY: FormState = { name: '', description: '', sizeGuide: '', price: '', salePrice: '', category: '', gender: 'men', sizes: [], colors: [], stock: {}, images: [], isFeatured: false, isActive: true };
+const EMPTY: FormState = { name: '', description: '', sizeGuide: '', price: '', salePrice: '', category: '', gender: 'men', sizes: [], colors: [], stock: {}, images: [], isFeatured: false, isActive: true, multiColour: true };
 const MAX_IMAGES = 10;
 
 const Section = ({ title, children, hint }: { title: string; children: React.ReactNode; hint?: string }) => (
@@ -66,6 +68,7 @@ export default function ProductForm() {
     const loaded: FormState = {
       name: p.name, description: p.description, sizeGuide: p.sizeGuide ?? '', price: String(p.price), salePrice: p.salePrice != null ? String(p.salePrice) : '', category: p.categoryId ?? '', gender: p.gender,
       sizes: p.sizes, colors: p.colors, stock: Object.fromEntries(Object.entries(p.stock).map(([k, v]) => [k, String(v)])), images: p.images, isFeatured: !!p.isFeatured, isActive: p.isActive !== false,
+      multiColour: p.colors.length > 0,
     };
     setForm(loaded);
     setOriginal(p.stock);
@@ -76,6 +79,14 @@ export default function ProductForm() {
   }, [product.data]);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
+  // The stock columns: one per colour, or a single colourless column (colour null, never a made-up name) when the product has no colours.
+  const columns: (string | null)[] = form.multiColour ? form.colors.map((c) => c.name) : [null];
+  // Whether the saved product had colours (the switch is checked against what the server holds, not what is on screen).
+  const loadedColoured = (product.data?.colors.length ?? 0) > 0;
+  const setMultiColour = (on: boolean) => {
+    set('multiColour', on);
+    setErrors((prev) => { const next = { ...prev }; delete next.colors; return next; });
+  };
 
   // ---- leaving with unsaved changes -------------------------------------------------------------------------------------------
   const dirty = hasUnsavedChanges(formSnapshot(form), savedSnapshot);
@@ -123,7 +134,7 @@ export default function ProductForm() {
 
   // Bulk stock update changes the form state only. Nothing is sent to the server: saving still goes through save() and validate().
   const applyBulk = () => {
-    const colorNames = form.colors.map((c) => c.name);
+    const colorNames = columns;
     const result = applyBulkStock(bulk.operation, bulk.amount, form.sizes, colorNames, form.stock, variantKey);
     if (!result.ok) {
       setBulk((b) => ({ ...b, error: result.error, note: '' }));
@@ -162,9 +173,14 @@ export default function ProductForm() {
     if (sale !== null && (Number.isNaN(sale) || sale < 0 || sale >= price)) e.salePrice = 'Sale price must be lower than the regular price';
     if (!form.category) e.category = 'Choose a category';
     if (!form.sizes.length) e.sizes = 'Choose at least one size';
-    if (!form.colors.length) e.colors = 'Choose at least one colour';
+    if (form.multiColour && !form.colors.length) e.colors = 'Add at least one colour, or answer No if this product has no colour options';
+    if (!isNew) {
+      // A switch between "with colours" and "without" is refused while stock would be lost or moved (see colourSwitchProblem).
+      const switchMessage = colourSwitchProblem({ wasColoured: loadedColoured, nowColoured: form.multiColour, original, stock: form.stock, parse: parseStock });
+      if (switchMessage) e.colors = switchMessage;
+    }
     if (!form.images.length) e.images = 'Add at least one image';
-    Object.assign(e, validateStock(form.sizes, form.colors.map((c) => c.name), form.stock, variantKey));
+    Object.assign(e, validateStock(form.sizes, columns, form.stock, variantKey));
     return e;
   };
 
@@ -175,21 +191,22 @@ export default function ProductForm() {
     if (Object.keys(errs).length) { toast('Please fix the highlighted fields', 'error'); return; }
     setBusy(true);
     // validate() has already guaranteed that every stock value is a valid non-negative integer, so nothing is coerced here
-    const stockOf = (s: string, c: string) => parseStock(form.stock[variantKey(s, c)]);
+    const stockOf = (s: string, c: string | null) => parseStock(form.stock[variantKey(s, c)]);
     const base: Omit<ProductInput, 'salePrice' | 'variants'> = {
       name: form.name.trim(), description: form.description.trim(), sizeGuide: form.sizeGuide.trim(), price: Number(form.price), images: form.images, category: form.category,
-      gender: form.gender, sizes: form.sizes, colors: form.colors, isFeatured: form.isFeatured, isActive: form.isActive,
+      gender: form.gender, sizes: form.sizes, colors: form.multiColour ? form.colors : [], isFeatured: form.isFeatured, isActive: form.isActive,
     };
     try {
       if (isNew) {
-        const variants = form.sizes.flatMap((size) => form.colors.map((c) => ({ size, color: c.name, stock: stockOf(size, c.name) })));
+        // One row per size and column: a colour, or null for a product without colour options. No colour name is ever invented.
+        const variants = form.sizes.flatMap((size) => columns.map((c) => ({ size, color: c, stock: stockOf(size, c) })));
         const created = await adminService.createProduct({ ...base, salePrice: form.salePrice.trim() === '' ? undefined : Number(form.salePrice), variants });
         discard(tracker.current.afterSave(created.images ?? form.images));
         toast('Product created');
       } else {
         // ONE atomic request: the details and the stock edits are saved together or not at all. The server checks that nobody else saved
         // the details first (expectedRevision) and that every edited stock cell still holds the value that was shown (expectedStock).
-        const stockChanges = buildStockChanges(form.sizes, form.colors.map((c) => c.name), form.stock, original, variantKey, parseStock);
+        const stockChanges = buildStockChanges(form.sizes, columns, form.stock, original, variantKey, parseStock);
         const saved = await adminService.updateProduct(id!, { ...base, salePrice: form.salePrice.trim() === '' ? null : Number(form.salePrice), expectedRevision: revision, ...(stockChanges.length && { stockChanges }) });
         discard(tracker.current.afterSave(saved.images ?? form.images));
         toast('Product saved');
@@ -310,7 +327,14 @@ export default function ProductForm() {
         <div className="mt-3 flex max-w-xs gap-2"><input className="input" placeholder="Custom size" aria-label="Custom size" value={customSize} maxLength={12} onChange={(e) => setCustomSize(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSize(); } }} /><button type="button" className="btn btn-outline !px-4 !py-2.5" onClick={addSize}>Add</button></div>
         {errors.sizes && <p role="alert" className="mt-2 text-sm text-red-600">{errors.sizes}</p>}
 
-        <h3 className="mb-2 mt-6 text-sm font-semibold">Colours</h3>
+        <h3 className="mb-2 mt-6 text-sm font-semibold">Does this product have multiple colours?</h3>
+        <div role="radiogroup" aria-label="Does this product have multiple colours?" className="flex gap-2">
+          <button type="button" role="radio" aria-checked={form.multiColour} onClick={() => setMultiColour(true)} className={chip(form.multiColour)}>Yes</button>
+          <button type="button" role="radio" aria-checked={!form.multiColour} onClick={() => setMultiColour(false)} className={chip(!form.multiColour)}>No</button>
+        </div>
+        {!form.multiColour && <p className="mt-2 text-sm text-neutral-500">Sold without colour options: each size has one stock count. No colour is recorded.</p>}
+        {form.multiColour && (<>
+        <h4 className="mb-2 mt-6 text-sm font-semibold">Colours</h4>
         <div className="flex flex-wrap gap-2">
           {[...FILTER_COLORS, ...form.colors.filter((c) => !FILTER_COLORS.some((p) => p.name === c.name))].map((c) => {
             const on = form.colors.some((x) => x.name === c.name);
@@ -322,11 +346,12 @@ export default function ProductForm() {
           <input type="color" aria-label="Custom colour value" value={customColor.hex} onChange={(e) => setCustomColor({ ...customColor, hex: e.target.value })} className="h-11 w-12 shrink-0 cursor-pointer border border-neutral-300 bg-white p-1" />
           <button type="button" className="btn btn-outline !px-4 !py-2.5" onClick={addColor}>Add</button>
         </div>
+        </>)}
         {errors.colors && <p role="alert" className="mt-2 text-sm text-red-600">{errors.colors}</p>}
       </Section>
 
       <Section title="Stock" hint="Units available for every size and colour. Customers cannot order more than this.">
-        {form.sizes.length > 0 && form.colors.length > 0 && (
+        {form.sizes.length > 0 && columns.length > 0 && (
           <div role="group" aria-labelledby="bulk-stock-title" className="mb-5 border border-neutral-200 bg-neutral-50 p-4">
             <h3 id="bulk-stock-title" className="text-sm font-semibold uppercase tracking-wider">Bulk stock update</h3>
             <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -347,16 +372,18 @@ export default function ProductForm() {
             {bulk.note && !bulk.error && <p role="status" className="mt-2 text-sm text-neutral-700">{bulk.note}</p>}
           </div>
         )}
-        {!form.sizes.length || !form.colors.length ? <p className="text-sm text-neutral-500">Choose at least one size and one colour to set stock.</p> : (
+        {!form.sizes.length || !columns.length ? <p className="text-sm text-neutral-500">Choose at least one size{form.multiColour ? ' and one colour' : ''} to set stock.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-max text-sm">
-              <thead><tr><th className="py-2 pr-4 text-left font-semibold">Size</th>{form.colors.map((c) => <th key={c.name} className="px-2 py-2 text-left font-semibold"><span className="mr-1.5 inline-block h-3 w-3 rounded-full border border-black/20 align-middle" style={{ background: c.hex }} />{c.name}</th>)}</tr></thead>
+              <thead><tr><th className="py-2 pr-4 text-left font-semibold">Size</th>{columns.map((c) => c === null
+                ? <th key="stock" className="px-2 py-2 text-left font-semibold">Stock</th>
+                : <th key={c} className="px-2 py-2 text-left font-semibold"><span className="mr-1.5 inline-block h-3 w-3 rounded-full border border-black/20 align-middle" style={{ background: form.colors.find((x) => x.name === c)?.hex }} />{c}</th>)}</tr></thead>
               <tbody>
                 {form.sizes.map((s) => (
                   <tr key={s} className="border-t border-neutral-200">
                     <th scope="row" className="py-2 pr-4 text-left font-semibold">{s}</th>
-                    {form.colors.map((c) => {
-                      const key = variantKey(s, c.name), errKey = stockFieldKey(key), err = errors[errKey], errId = `stock-err-${errKey.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+                    {columns.map((c) => {
+                      const key = variantKey(s, c), errKey = stockFieldKey(key), err = errors[errKey], errId = `stock-err-${errKey.replace(/[^A-Za-z0-9_-]/g, '_')}`;
                       // Text (not type="number") so the characters that were really typed are validated, e.g. "020", "2.5", "-5", "abc".
                       const onStock = (value: string) => {
                         setForm((f) => ({ ...f, stock: { ...f.stock, [key]: value } }));
@@ -368,8 +395,8 @@ export default function ProductForm() {
                         });
                       };
                       return (
-                        <td key={c.name} className="p-1.5 align-top">
-                          <input type="text" inputMode="numeric" autoComplete="off" aria-label={`Stock for ${s} ${c.name}`} aria-invalid={!!err} aria-describedby={err ? errId : undefined}
+                        <td key={c ?? 'stock'} className="p-1.5 align-top">
+                          <input type="text" inputMode="numeric" autoComplete="off" aria-label={c ? `Stock for ${s} ${c}` : `Stock for ${s}`} aria-invalid={!!err} aria-describedby={err ? errId : undefined}
                             className={`input !w-24 !px-3 !py-2 ${err ? '!border-red-500' : ''}`} value={form.stock[key] ?? ''} placeholder="0" onChange={(e) => onStock(e.target.value)} />
                           {err && <p id={errId} role="alert" className="mt-1 max-w-[11rem] whitespace-normal text-xs text-red-600">{err}</p>}
                         </td>

@@ -248,7 +248,7 @@ describe('order confirmation', () => {
 describe('the other emails share the identity and keep their behaviour', () => {
   const emails = {
     'password reset': M.buildPasswordResetEmail({ name: 'Sara Ali', link: 'https://vortex-store.com/reset-password#abc123', minutes: 30 }),
-    'email verification': M.buildVerificationEmail({ name: 'Sara Ali', link: 'https://vortex-store.com/verify-email#abc123', hours: 24 }),
+    'registration code': M.buildRegistrationOtpEmail({ name: 'Sara Ali', code: '048213', minutes: 10 }),
     'account notice': M.buildAccountExistsEmail({ name: 'Sara Ali', loginUrl: 'https://vortex-store.com/login', resetUrl: 'https://vortex-store.com/forgot-password' }),
     'contact form': M.buildContactEmail({ name: 'Sara Ali', email: 'sara@example.com', topic: 'Order help', message: 'Hello,\nwhere is my order?' }),
   };
@@ -272,11 +272,14 @@ describe('the other emails share the identity and keep their behaviour', () => {
     assert.equal(subject, 'Reset your VORTEX password');
     assert.ok(text.includes('https://vortex-store.com/reset-password#abc123') && text.includes('expires in 30 minutes'));
   });
-  test('email verification: the button, the 24 hour expiry and the "cannot log in yet" warning', () => {
-    const { html: h, subject } = emails['email verification'];
-    assert.match(h, /<a href="https:\/\/vortex-store\.com\/verify-email#abc123" style="[^"]*">CONFIRM MY EMAIL ADDRESS<\/a>/);
-    assert.ok(plain(h).includes('CONFIRM YOUR EMAIL') && plain(h).includes('expires in 24 hours') && plain(h).includes('You will not be able to log in until you have opened it'));
-    assert.equal(subject, 'Confirm your VORTEX email address');
+  test('registration code: the 6 digits, the 10 minute expiry, the do-not-share warning, and NO link', () => {
+    const { html: h, text, subject } = emails['registration code'];
+    for (const d of '048213') assert.ok(h.includes(`>${d}</td>`), `digit ${d} has its own cell`);
+    assert.ok(plain(h).includes('VERIFY YOUR EMAIL') && plain(h).includes('Your code: 048213') && plain(h).includes('expires in 10 minutes') && /Never share this code/.test(plain(h)));
+    assert.equal(subject, 'Your VORTEX verification code: 048213');
+    assert.ok(text.includes('048213') && text.includes('expires in 10 minutes') && /Never share this code/.test(text));
+    assert.doesNotMatch(text, /https?:\/\//, 'the plain-text version has no link at all');
+    assert.doesNotMatch(h, /verify-email|#token=|CONFIRM MY EMAIL/i, 'the HTML has no verification link or button');
   });
   test('account notice: no confirmation link and no secret, only log in and reset', () => {
     const { html: h, text } = emails['account notice'];

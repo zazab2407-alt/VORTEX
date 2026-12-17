@@ -25,7 +25,7 @@ const itemSchema = new mongoose.Schema(
     slug: { type: String },
     image: { type: String },
     size: { type: String, required: true },
-    color: { type: String, required: true },
+    color: { type: String, default: null, set: (v) => (v == null || v === '' ? null : v) }, // null = the product has no colour options
     unitPrice: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: [1, 'Quantity must be at least 1'], validate: { validator: Number.isInteger, message: 'Quantity must be a whole number' } },
     lineTotal: { type: Number, required: true, min: 0 },
