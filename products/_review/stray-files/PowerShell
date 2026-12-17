@@ -1,0 +1,29 @@
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'SECURITY_HARDENING.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/.env.example', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/App.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/components/Img.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/context/CartContext.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/pages/Wishlist.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/utils/wishlistStore.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/tests/storageShape.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/tests/wishlistStore.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/tsconfig.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/.env.example', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/src/controllers/wishlistController.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/tests/wishlist.test.mjs', LF will be replaced by CRLF the next time Git touches it
+ README.md                                    | 26 [32m+++++++++++++++++++[m[31m-------[m
+ SECURITY_HARDENING.md                        |  4 [32m+++[m[31m-[m
+ client/.env.example                          |  3 [32m+++[m
+ client/src/App.tsx                           |  6 [32m+++[m[31m---[m
+ client/src/components/Img.tsx                |  6 [32m++++[m[31m--[m
+ client/src/context/CartContext.tsx           | 26 [32m+++++++++++++++++++++++[m[31m---[m
+ client/src/pages/Wishlist.tsx                |  2 [32m+[m[31m-[m
+ client/src/utils/wishlistStore.ts            | 13 [32m+++++++[m[31m------[m
+ client/tests/storageShape.test.mjs           |  7 [32m++++[m[31m---[m
+ client/tests/wishlistStore.test.mjs          | 21 [32m+++++++++++++++++++[m[31m--[m
+ client/tsconfig.json                         |  1 [32m+[m
+ server/.env.example                          |  5 [32m+++++[m
+ server/src/controllers/wishlistController.js |  9 [32m++++[m[31m-----[m
+ server/tests/wishlist.test.mjs               | 18 [32m+++++++++++++++[m[31m---[m
+ 14 files changed, 111 insertions(+), 36 deletions(-)
