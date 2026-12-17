@@ -1,0 +1,5 @@
+
+> vortex-client@1.0.0 sync:fallback
+> node scripts/sync-fallback-status.mjs --check
+
+FALLBACK client/src/data/fallbackStatus.ts is out of date: run npm run sync:fallback

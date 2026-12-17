@@ -1,0 +1,6 @@
+
+> vortex-client@1.0.0 prebuild
+> node scripts/sync-fallback-status.mjs --check
+
+FALLBACK client/src/data/fallbackStatus.ts is out of date: run npm run sync:fallback
+FALLBACK real photos waiting for review (the placeholder is shown until they are approved): lagoon-two-piece-set (missing)

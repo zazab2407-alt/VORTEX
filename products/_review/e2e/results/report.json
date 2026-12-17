@@ -1,0 +1,456 @@
+{
+ "startedAt": "2026-12-11T22:11:07.053Z",
+ "browser": "Microsoft Edge 158 via Playwright (headless)",
+ "pages": [
+  {
+   "viewport": "desktop",
+   "page": "shop",
+   "path": "/shop",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/shop\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/shop\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/shop"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-shop.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "pdp-lagoon",
+   "path": "/product/lagoon-two-piece-set",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/lagoon-two-piece-set\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/lagoon-two-piece-set\", waiting until \"networ",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/lagoon-two-piece-set"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-pdp-lagoon.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "pdp-titan-verified-real",
+   "path": "/product/titan-compression-tank",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/titan-compression-tank\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/titan-compression-tank\", waiting until \"ne",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/titan-compression-tank"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-pdp-titan-verified-real.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "pdp-stealth-verified-real",
+   "path": "/product/stealth-windrunner-jacket",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/stealth-windrunner-jacket\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/stealth-windrunner-jacket\", waiting unt",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/stealth-windrunner-jacket"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-pdp-stealth-verified-real.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "pdp-cadence-unreviewed-landscape",
+   "path": "/product/cadence-crop-tee",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/cadence-crop-tee\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/cadence-crop-tee\", waiting until \"networkidle\"\u001b[",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/cadence-crop-tee"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-pdp-cadence-unreviewed-landscape.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "pdp-pace-pending-real",
+   "path": "/product/pace-running-tights",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/pace-running-tights\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/pace-running-tights\", waiting until \"networki",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/pace-running-tights"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-pdp-pace-pending-real.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "pdp-pacific-placeholder",
+   "path": "/product/pacific-swim-cap",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/pacific-swim-cap\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/pacific-swim-cap\", waiting until \"networkidle\"\u001b[",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/pacific-swim-cap"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-pdp-pacific-placeholder.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "pdp-grip-approved-stored",
+   "path": "/product/grip-training-gloves",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/grip-training-gloves\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/grip-training-gloves\", waiting until \"networ",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/grip-training-gloves"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-pdp-grip-approved-stored.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "pdp-hydra-approved-stored",
+   "path": "/product/hydra-shaker-bottle",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/hydra-shaker-bottle\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/hydra-shaker-bottle\", waiting until \"networki",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/hydra-shaker-bottle"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-pdp-hydra-approved-stored.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "cart",
+   "path": "/cart",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/cart\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/cart\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/cart"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-cart.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "checkout",
+   "path": "/checkout",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/checkout\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/checkout\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/checkout"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-checkout.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "admin-dashboard",
+   "path": "/admin",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/admin\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-admin-dashboard.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "admin-products",
+   "path": "/admin/products",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin/products\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/admin/products\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin/products"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-admin-products.png"
+  },
+  {
+   "viewport": "desktop",
+   "page": "admin-product-form-lagoon",
+   "path": "/admin/products/000000000000000000000015",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin/products/000000000000000000000015\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/admin/products/000000000000000000000015\",",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin/products/000000000000000000000015"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "desktop-admin-product-form-lagoon.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "shop",
+   "path": "/shop",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/shop\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/shop\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/shop"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-shop.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "pdp-lagoon",
+   "path": "/product/lagoon-two-piece-set",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/lagoon-two-piece-set\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/lagoon-two-piece-set\", waiting until \"networ",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/lagoon-two-piece-set"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-pdp-lagoon.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "pdp-titan-verified-real",
+   "path": "/product/titan-compression-tank",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/titan-compression-tank\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/titan-compression-tank\", waiting until \"ne",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/titan-compression-tank"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-pdp-titan-verified-real.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "pdp-stealth-verified-real",
+   "path": "/product/stealth-windrunner-jacket",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/stealth-windrunner-jacket\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/stealth-windrunner-jacket\", waiting unt",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/stealth-windrunner-jacket"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-pdp-stealth-verified-real.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "pdp-cadence-unreviewed-landscape",
+   "path": "/product/cadence-crop-tee",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/cadence-crop-tee\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/cadence-crop-tee\", waiting until \"networkidle\"\u001b[",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/cadence-crop-tee"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-pdp-cadence-unreviewed-landscape.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "pdp-pace-pending-real",
+   "path": "/product/pace-running-tights",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/pace-running-tights\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/pace-running-tights\", waiting until \"networki",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/pace-running-tights"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-pdp-pace-pending-real.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "pdp-pacific-placeholder",
+   "path": "/product/pacific-swim-cap",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/pacific-swim-cap\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/pacific-swim-cap\", waiting until \"networkidle\"\u001b[",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/pacific-swim-cap"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-pdp-pacific-placeholder.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "pdp-grip-approved-stored",
+   "path": "/product/grip-training-gloves",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/grip-training-gloves\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/grip-training-gloves\", waiting until \"networ",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/grip-training-gloves"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-pdp-grip-approved-stored.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "pdp-hydra-approved-stored",
+   "path": "/product/hydra-shaker-bottle",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/hydra-shaker-bottle\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/product/hydra-shaker-bottle\", waiting until \"networki",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/hydra-shaker-bottle"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-pdp-hydra-approved-stored.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "cart",
+   "path": "/cart",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/cart\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/cart\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/cart"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-cart.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "checkout",
+   "path": "/checkout",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/checkout\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/checkout\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/checkout"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-checkout.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "admin-dashboard",
+   "path": "/admin",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/admin\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-admin-dashboard.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "admin-products",
+   "path": "/admin/products",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin/products\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/admin/products\", waiting until \"networkidle\"\u001b[22m\n",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin/products"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-admin-products.png"
+  },
+  {
+   "viewport": "mobile",
+   "page": "admin-product-form-lagoon",
+   "path": "/admin/products/000000000000000000000015",
+   "finalUrl": "about:blank",
+   "status": "navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin/products/000000000000000000000015\nCall log:\n  \u001b[2m- navigating to \"http://127.0.0.1:5173/admin/products/000000000000000000000015\",",
+   "consoleMsgs": [],
+   "failedRequests": [
+    "net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin/products/000000000000000000000015"
+   ],
+   "imageResponses": [],
+   "images": {
+    "error": "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+   },
+   "screenshot": "mobile-admin-product-form-lagoon.png"
+  }
+ ],
+ "unmockedApi": [],
+ "finishedAt": "2026-12-11T22:11:14.575Z"
+}

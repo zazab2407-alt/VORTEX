@@ -1,0 +1,8 @@
+{
+ "status": 200,
+ "images": [
+  "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp",
+  "/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp"
+ ],
+ "slug": "visual-upload-tee"
+}

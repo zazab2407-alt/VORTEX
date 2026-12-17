@@ -1,0 +1,14 @@
+import { createRequire } from 'node:module';
+const require = createRequire('F:/vortex/products/_review/e2e/');
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'http://localhost:5174';
+const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+const page = await ctx.newPage();
+await page.route('**/api/products/**', async (r) => { await new Promise((x) => setTimeout(x, 1200)); r.continue(); });
+await page.goto(BASE + '/product/hydra-shaker-bottle', { waitUntil: 'commit' });
+await page.waitForTimeout(700);
+await page.screenshot({ path: 'F:/vortex/products/_perf_audit/pdp-skeleton.png' });
+await page.waitForTimeout(2200);
+await page.screenshot({ path: 'F:/vortex/products/_perf_audit/pdp-loaded.png' });
+await browser.close();

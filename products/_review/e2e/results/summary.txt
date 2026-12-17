@@ -1,0 +1,150 @@
+== [desktop] shop  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/shop
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/shop", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/shop']
+== [desktop] pdp-lagoon  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/lagoon-two-piece-set
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/lagoon-two-piece-set", waiting until "networ
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/lagoon-two-piece-set']
+== [desktop] pdp-titan-verified-real  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/titan-compression-tank
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/titan-compression-tank", waiting until "ne
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/titan-compression-tank']
+== [desktop] pdp-stealth-verified-real  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/stealth-windrunner-jacket
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/stealth-windrunner-jacket", waiting unt
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/stealth-windrunner-jacket']
+== [desktop] pdp-cadence-unreviewed-landscape  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/cadence-crop-tee
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/cadence-crop-tee", waiting until "networkidle"[
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/cadence-crop-tee']
+== [desktop] pdp-pace-pending-real  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/pace-running-tights
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/pace-running-tights", waiting until "networki
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/pace-running-tights']
+== [desktop] pdp-pacific-placeholder  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/pacific-swim-cap
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/pacific-swim-cap", waiting until "networkidle"[
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/pacific-swim-cap']
+== [desktop] pdp-grip-approved-stored  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/grip-training-gloves
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/grip-training-gloves", waiting until "networ
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/grip-training-gloves']
+== [desktop] pdp-hydra-approved-stored  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/hydra-shaker-bottle
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/hydra-shaker-bottle", waiting until "networki
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/hydra-shaker-bottle']
+== [desktop] cart  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/cart
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/cart", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/cart']
+== [desktop] checkout  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/checkout
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/checkout", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/checkout']
+== [desktop] admin-dashboard  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/admin", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin']
+== [desktop] admin-products  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin/products
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/admin/products", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin/products']
+== [desktop] admin-product-form-lagoon  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin/products/000000000000000000000015
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/admin/products/000000000000000000000015",
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin/products/000000000000000000000015']
+== [mobile] shop  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/shop
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/shop", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/shop']
+== [mobile] pdp-lagoon  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/lagoon-two-piece-set
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/lagoon-two-piece-set", waiting until "networ
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/lagoon-two-piece-set']
+== [mobile] pdp-titan-verified-real  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/titan-compression-tank
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/titan-compression-tank", waiting until "ne
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/titan-compression-tank']
+== [mobile] pdp-stealth-verified-real  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/stealth-windrunner-jacket
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/stealth-windrunner-jacket", waiting unt
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/stealth-windrunner-jacket']
+== [mobile] pdp-cadence-unreviewed-landscape  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/cadence-crop-tee
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/cadence-crop-tee", waiting until "networkidle"[
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/cadence-crop-tee']
+== [mobile] pdp-pace-pending-real  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/pace-running-tights
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/pace-running-tights", waiting until "networki
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/pace-running-tights']
+== [mobile] pdp-pacific-placeholder  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/pacific-swim-cap
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/pacific-swim-cap", waiting until "networkidle"[
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/pacific-swim-cap']
+== [mobile] pdp-grip-approved-stored  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/grip-training-gloves
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/grip-training-gloves", waiting until "networ
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/grip-training-gloves']
+== [mobile] pdp-hydra-approved-stored  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/product/hydra-shaker-bottle
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/product/hydra-shaker-bottle", waiting until "networki
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/product/hydra-shaker-bottle']
+== [mobile] cart  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/cart
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/cart", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/cart']
+== [mobile] checkout  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/checkout
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/checkout", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/checkout']
+== [mobile] admin-dashboard  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/admin", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin']
+== [mobile] admin-products  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin/products
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/admin/products", waiting until "networkidle"[22m
+
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin/products']
+== [mobile] admin-product-form-lagoon  final=about:blank  status=navigation_error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/admin/products/000000000000000000000015
+Call log:
+  [2m- navigating to "http://127.0.0.1:5173/admin/products/000000000000000000000015",
+   EVAL ERROR: page.evaluate: Execution context was destroyed, most likely because of a navigation
+   FAILED REQUESTS: ['net::ERR_CONNECTION_REFUSED http://127.0.0.1:5173/admin/products/000000000000000000000015']

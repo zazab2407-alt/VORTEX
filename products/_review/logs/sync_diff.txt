@@ -1,0 +1,11 @@
+Comparing files ..\PRODUCTS\_REVIEW\LOGS\fallbackStatus.before.ts and SRC\DATA\FALLBACKSTATUS.TS
+***** ..\PRODUCTS\_REVIEW\LOGS\fallbackStatus.before.ts
+  "insight-running-socks-3-pack": "placeholder",
+  "lagoon-two-piece-set": "missing",
+  "lotus-wide-leg-pants": "placeholder",
+***** SRC\DATA\FALLBACKSTATUS.TS
+  "insight-running-socks-3-pack": "placeholder",
+  "lagoon-two-piece-set": "blocked",
+  "lotus-wide-leg-pants": "placeholder",
+*****
+

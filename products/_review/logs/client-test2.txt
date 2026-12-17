@@ -1,0 +1,1342 @@
+
+> vortex-client@1.0.0 test
+> node --test "tests/**/*.test.mjs"
+
+▶ HTTP 429 is never reported as "server not responding"
+  ✔ the API's own 429 message is shown as sent (it already says how long to wait) (1.2398ms)
+  ✔ REGRESSION: a non-JSON 429 (proxy, host or CDN rate limit) used to say "server not responding" (0.5557ms)
+  ✔ a non-JSON 429 with Retry-After tells the shopper how long to wait (0.359ms)
+  ✔ a 429 whose JSON has no message still gets the 429 text (0.3067ms)
+✔ HTTP 429 is never reported as "server not responding" (5.5731ms)
+▶ everything else keeps its existing behaviour
+  ✔ an API error message is shown as sent (0.3385ms)
+  ✔ 5xx without a usable message, and a non-JSON 5xx, mean the server is not responding (0.2335ms)
+  ✔ a 2xx that is not JSON (the API is not what answered) means the server is not responding (0.1794ms)
+  ✔ a non-JSON 4xx (for example a proxy 403 or 413) is a generic failure, not an outage (0.2441ms)
+  ✔ JSON 4xx without a message uses the generic text (0.2209ms)
+✔ everything else keeps its existing behaviour (1.7867ms)
+▶ Retry-After parsing
+  ✔ whole seconds (0.4166ms)
+  ✔ an HTTP date (0.1399ms)
+  ✔ absent, zero, negative, past dates and garbage give null (1.5348ms)
+✔ Retry-After parsing (2.3912ms)
+▶ wiring: the real client code uses it
+  ✔ http.ts builds its error text through failureMessage and no longer hard-codes the outage text (0.1925ms)
+  ✔ http.ts passes the Retry-After header through (0.0738ms)
+  ✔ ErrorState gives 429 its own title (0.0666ms)
+✔ wiring: the real client code uses it (0.5955ms)
+▶ Increase by
+  ✔ adds the amount to every stock cell (3 -> 13, 0 -> 10) (2.3042ms)
+  ✔ works on a single cell grid and on 1 (0.4594ms)
+  ✔ the result is a valid stock value everywhere (saving would accept it) (0.4503ms)
+✔ Increase by (9.9312ms)
+▶ Decrease by
+  ✔ subtracts the amount from every stock cell (10 -> 8) (7.2322ms)
+  ✔ never produces negative stock (1 -> 0, 0 stays 0) (1.7214ms)
+  ✔ a huge amount floors every cell at 0 (no negative, no "-0") (0.3021ms)
+  ✔ subtracting exactly the stock gives 0 (0.6732ms)
+✔ Decrease by (17.8632ms)
+▶ Set all to
+  ✔ replaces every cell with exactly the amount (0.3088ms)
+  ✔ 0 is allowed and sets every cell to zero (0.2704ms)
+  ✔ fills a new product whose cells are still empty or missing (0.2143ms)
+  ✔ repairs cells that hold invalid text (0.1914ms)
+✔ Set all to (1.3811ms)
+▶ invalid amounts change nothing
+  ✔ increase: rejects empty (0.8381ms)
+  ✔ increase: rejects missing (0.097ms)
+  ✔ increase: rejects null (2.4436ms)
+  ✔ increase: rejects only a space (0.1539ms)
+  ✔ increase: rejects negative (0.2319ms)
+  ✔ increase: rejects plus sign (0.1464ms)
+  ✔ increase: rejects decimal (0.6113ms)
+  ✔ increase: rejects trailing dot (0.6361ms)
+  ✔ increase: rejects letters (0.9502ms)
+  ✔ increase: rejects digit and letter (0.3323ms)
+  ✔ increase: rejects leading zero 010 (0.1517ms)
+  ✔ increase: rejects double zero 00 (0.1369ms)
+  ✔ increase: rejects leading zero 05 (0.1282ms)
+  ✔ increase: rejects exponent (0.0807ms)
+  ✔ increase: rejects hex (0.1164ms)
+  ✔ increase: rejects thousands separator (0.0868ms)
+  ✔ increase: rejects spaces around (0.0796ms)
+  ✔ increase: rejects above the safe integer range (0.1005ms)
+  ✔ decrease: rejects empty (0.1066ms)
+  ✔ decrease: rejects missing (0.1287ms)
+  ✔ decrease: rejects null (0.1369ms)
+  ✔ decrease: rejects only a space (0.5903ms)
+  ✔ decrease: rejects negative (0.4089ms)
+  ✔ decrease: rejects plus sign (0.2968ms)
+  ✔ decrease: rejects decimal (0.2277ms)
+  ✔ decrease: rejects trailing dot (0.0942ms)
+  ✔ decrease: rejects letters (1.1746ms)
+  ✔ decrease: rejects digit and letter (0.1045ms)
+  ✔ decrease: rejects leading zero 010 (0.086ms)
+  ✔ decrease: rejects double zero 00 (0.082ms)
+  ✔ decrease: rejects leading zero 05 (0.1369ms)
+  ✔ decrease: rejects exponent (0.1076ms)
+  ✔ decrease: rejects hex (0.2593ms)
+  ✔ decrease: rejects thousands separator (0.0716ms)
+  ✔ decrease: rejects spaces around (0.0604ms)
+  ✔ decrease: rejects above the safe integer range (0.058ms)
+  ✔ set: rejects empty (0.0569ms)
+  ✔ set: rejects missing (0.05ms)
+  ✔ set: rejects null (0.0491ms)
+  ✔ set: rejects only a space (0.0475ms)
+  ✔ set: rejects negative (0.0481ms)
+  ✔ set: rejects plus sign (0.0465ms)
+  ✔ set: rejects decimal (0.0835ms)
+  ✔ set: rejects trailing dot (0.0568ms)
+  ✔ set: rejects letters (0.0557ms)
+  ✔ set: rejects digit and letter (0.0494ms)
+  ✔ set: rejects leading zero 010 (0.0459ms)
+  ✔ set: rejects double zero 00 (0.0635ms)
+  ✔ set: rejects leading zero 05 (0.0678ms)
+  ✔ set: rejects exponent (0.0675ms)
+  ✔ set: rejects hex (0.0671ms)
+  ✔ set: rejects thousands separator (0.0622ms)
+  ✔ set: rejects spaces around (0.0497ms)
+  ✔ set: rejects above the safe integer range (0.0515ms)
+  ✔ an invalid amount is never converted to 0 (Set all to "" does not zero the stock) (0.2156ms)
+✔ invalid amounts change nothing (16.4355ms)
+▶ empty and leading-zero amounts are rejected, zero rules per operation
+  ✔ empty and "010" are rejected with the stock error message (0.139ms)
+  ✔ "0" is refused for Increase by and Decrease by (amount must be greater than zero) (0.1595ms)
+  ✔ "0" is accepted for Set all to; other valid amounts are accepted everywhere (0.1281ms)
+✔ empty and leading-zero amounts are rejected, zero rules per operation (0.6408ms)
+▶ empty cells count as 0 for Increase by / Decrease by (this calculation only)
+  ✔ Increase by 10: empty cells become 10, a cell with 3 becomes 13 (0.2996ms)
+  ✔ Decrease by 10: empty cells become 0 and a cell with 3 becomes 0 (never negative) (0.1808ms)
+  ✔ a new product (no entry at all for any cell) behaves like all-empty cells (0.1795ms)
+  ✔ mixed empty and valid cells: each is handled on its own (0.184ms)
+  ✔ every processed cell ends up with an explicit, valid number (the empty ones too), so saving accepts them (0.2474ms)
+  ✔ the stock passed in is not changed (empty cells stay empty there) (0.1288ms)
+  ✔ Set all to keeps working on empty cells as before (0.1506ms)
+  ✔ the overflow protection still applies next to empty cells (0.131ms)
+✔ empty cells count as 0 for Increase by / Decrease by (this calculation only) (1.8891ms)
+▶ invalid NON-empty cells still block the whole Increase / Decrease
+  ✔ increase: letters is refused, with no partial update, even next to valid and empty cells (0.6847ms)
+  ✔ increase: digit and letter is refused, with no partial update, even next to valid and empty cells (0.1251ms)
+  ✔ increase: decimal is refused, with no partial update, even next to valid and empty cells (0.1051ms)
+  ✔ increase: negative is refused, with no partial update, even next to valid and empty cells (0.0749ms)
+  ✔ increase: negative zero is refused, with no partial update, even next to valid and empty cells (0.0646ms)
+  ✔ increase: plus sign is refused, with no partial update, even next to valid and empty cells (0.0691ms)
+  ✔ increase: leading zero 020 is refused, with no partial update, even next to valid and empty cells (0.0722ms)
+  ✔ increase: double zero 00 is refused, with no partial update, even next to valid and empty cells (0.0734ms)
+  ✔ increase: only a space is refused, with no partial update, even next to valid and empty cells (0.107ms)
+  ✔ increase: space around a number is refused, with no partial update, even next to valid and empty cells (0.1113ms)
+  ✔ increase: exponent is refused, with no partial update, even next to valid and empty cells (0.1063ms)
+  ✔ increase: hex is refused, with no partial update, even next to valid and empty cells (0.0675ms)
+  ✔ increase: thousands separator is refused, with no partial update, even next to valid and empty cells (0.0639ms)
+  ✔ increase: above the safe integer range is refused, with no partial update, even next to valid and empty cells (0.1001ms)
+  ✔ decrease: letters is refused, with no partial update, even next to valid and empty cells (0.0696ms)
+  ✔ decrease: digit and letter is refused, with no partial update, even next to valid and empty cells (0.0605ms)
+  ✔ decrease: decimal is refused, with no partial update, even next to valid and empty cells (0.0806ms)
+  ✔ decrease: negative is refused, with no partial update, even next to valid and empty cells (0.0724ms)
+  ✔ decrease: negative zero is refused, with no partial update, even next to valid and empty cells (0.064ms)
+  ✔ decrease: plus sign is refused, with no partial update, even next to valid and empty cells (1.3279ms)
+  ✔ decrease: leading zero 020 is refused, with no partial update, even next to valid and empty cells (0.1324ms)
+  ✔ decrease: double zero 00 is refused, with no partial update, even next to valid and empty cells (0.2043ms)
+  ✔ decrease: only a space is refused, with no partial update, even next to valid and empty cells (0.0864ms)
+  ✔ decrease: space around a number is refused, with no partial update, even next to valid and empty cells (0.1743ms)
+  ✔ decrease: exponent is refused, with no partial update, even next to valid and empty cells (0.1113ms)
+  ✔ decrease: hex is refused, with no partial update, even next to valid and empty cells (0.0874ms)
+  ✔ decrease: thousands separator is refused, with no partial update, even next to valid and empty cells (0.0797ms)
+  ✔ decrease: above the safe integer range is refused, with no partial update, even next to valid and empty cells (0.1965ms)
+  ✔ every invalid cell is reported, empty and missing cells are not (0.1354ms)
+  ✔ an invalid cell is never treated as 0 (Decrease would otherwise leave it at 0) (0.0793ms)
+  ✔ the amount is still checked first and keeps its own message (0.0676ms)
+  ✔ Set all to still repairs invalid cells in one go (0.1897ms)
+✔ invalid NON-empty cells still block the whole Increase / Decrease (6.2626ms)
+▶ normal stock validation is unchanged: empty cells that were not processed still block saving
+  ✔ empty and missing cells are still invalid for validateStock (the save check) (0.1574ms)
+  ✔ a refused bulk operation does not fill empty cells, so they still block the save (0.095ms)
+  ✔ an empty cell the bulk update never touched (e.g. a size added afterwards) still blocks the save (0.1498ms)
+  ✔ manually clearing a cell after a bulk operation is reported again by the save check (0.1635ms)
+✔ normal stock validation is unchanged: empty cells that were not processed still block saving (0.7088ms)
+▶ limits and other cells
+  ✔ an increase that would leave the safe-integer range is refused as a whole (0.1604ms)
+  ✔ cells of sizes/colours that are no longer on the form are left exactly as they are (0.1135ms)
+  ✔ the input map is never mutated and a new object is returned (0.1179ms)
+  ✔ no sizes or no colours: nothing to change (0.088ms)
+✔ limits and other cells (0.6388ms)
+▶ manual editing after a bulk operation
+  ✔ a cell can be edited by hand afterwards and a following bulk operation uses the edited value (0.1861ms)
+  ✔ typing something invalid into a cell afterwards is reported by the existing validation (the save stays blocked) (0.1646ms)
+✔ manual editing after a bulk operation (0.4565ms)
+▶ saving keeps using the existing validation
+  ✔ a bulk result passes the same check as typed values, and the numbers are exactly the shown values (0.1235ms)
+  ✔ a refused bulk operation leaves invalid cells invalid, so the save is still blocked (0.0889ms)
+✔ saving keeps using the existing validation (0.2812ms)
+▶ ProductForm.tsx is wired to the bulk helper and never saves by itself
+  ✔ applyBulk exists and uses the shared helper (0.2553ms)
+  ✔ applying only changes the form state: no API call, no save(), no navigation, no toast (0.2467ms)
+  ✔ the Apply button is type="button" and Enter in the amount input applies instead of submitting the form (0.1848ms)
+  ✔ the controls are the required ones, placed above the stock table (3.6354ms)
+  ✔ the amount is a text input, so what was typed (e.g. "010") is validated, not a number input (0.3177ms)
+  ✔ the existing save validation is still in place and the message is still defined only once (0.3221ms)
+✔ ProductForm.tsx is wired to the bulk helper and never saves by itself (5.3301ms)
+▶ guest cart operations: add, update, remove
+  ✔ adding a product creates a line with a stable key and the requested quantity (1.6677ms)
+  ✔ adding the same variant again raises the quantity instead of adding a second line (0.5507ms)
+  ✔ a different size or colour is a different line (0.2688ms)
+  ✔ setLineQuantity changes only the chosen line (0.8828ms)
+  ✔ removeLine removes only the chosen line; an unknown key changes nothing (0.2939ms)
+  ✔ count and subtotal reflect the lines (the subtotal is only a local estimate; the server prices the order) (0.243ms)
+  ✔ inputs are never mutated (0.369ms)
+✔ guest cart operations: add, update, remove (6.4783ms)
+▶ stock and quantity limits
+  ✔ a variant with no stock cannot be added (0.4588ms)
+  ✔ adding more than the stock is refused and the cart is unchanged (0.1935ms)
+  ✔ the message counts what the cart already holds (0.1937ms)
+  ✔ exactly the stock is allowed (0.1587ms)
+  ✔ setLineQuantity never goes below 1 or above the line's stock (0.165ms)
+  ✔ a line whose stock fell to 0 can still be set to 1 (never 0) so it can be reviewed and removed (0.0984ms)
+✔ stock and quantity limits (1.6468ms)
+▶ duplicate variants and variant changes
+  ✔ changing a line to a variant that is already in the cart merges them, capped at the new stock (0.2141ms)
+  ✔ changing to a new variant renames the line and keeps the quantity within the new stock (0.1205ms)
+  ✔ an unknown key or an unchanged variant changes nothing (0.207ms)
+✔ duplicate variants and variant changes (0.7074ms)
+▶ guest to account merge quantity rules
+  ✔ duplicate variants add up once, other lines are appended after the account's own lines (0.3784ms)
+  ✔ quantities never exceed the stock limit (0.1115ms)
+  ✔ a guest line larger than its own stock limit is brought back within it (0.0893ms)
+  ✔ merging twice the SAME guest cart would double it, which is why the guest cart is removed right after a successful merge (0.2972ms)
+  ✔ an empty guest cart changes nothing (0.1501ms)
+✔ guest to account merge quantity rules (1.2537ms)
+▶ applying the server quote (stock and price are the server's decision)
+  ✔ quantities above the available stock are trimmed and the product name is reported (0.3422ms)
+  ✔ the server price and stock limit replace what was saved (0.1567ms)
+  ✔ unavailable lines are left exactly as they are (the page shows them as unavailable) (0.1159ms)
+  ✔ a quote that changes nothing returns the very same array (no pointless re-render) (0.1341ms)
+  ✔ quote lines for products that are not in the cart are ignored (0.1251ms)
+✔ applying the server quote (stock and price are the server's decision) (1.1074ms)
+▶ guest cart
+  ✔ a guest starts empty and sees only the guest cart (4.7854ms)
+  ✔ the guest coupon belongs to the guest and survives a reload (1.3403ms)
+  ✔ a guest never sees an account's cart, even one saved moments ago on the same browser (0.9826ms)
+✔ guest cart (8.1355ms)
+▶ guest -> login: the guest cart is merged into the account
+  ✔ lines are merged, duplicates add up once, and the guest cart is cleared afterwards (1.7136ms)
+  ✔ rendering the same login twice (React StrictMode, a re-mount) never doubles the quantities (0.8854ms)
+  ✔ stock limits are respected: a merged line never exceeds its stock (0.4398ms)
+  ✔ the guest coupon is NOT given to the account; the account keeps its own (0.4364ms)
+  ✔ if merging fails, the guest data is preserved (recoverable) and the account never sees anyone else's data (0.3976ms)
+✔ guest -> login: the guest cart is merged into the account (4.8453ms)
+▶ account switching on one browser
+  ✔ A logs out: the guest cart is empty and A's data stays saved only under A (0.4736ms)
+  ✔ A -> B without a reload: B sees only B's cart and coupon, never A's (checked on every field) (0.5142ms)
+  ✔ B -> A restores A's original cart and coupon, with nothing B did (0.3669ms)
+  ✔ an account with no saved cart starts empty even if another account saved one a second ago (0.1912ms)
+  ✔ accounts are told apart by id only: similar-looking ids do not share a cart (0.2566ms)
+✔ account switching on one browser (2.1872ms)
+▶ coupon isolation
+  ✔ each account and the guest have separate coupons (0.3834ms)
+  ✔ removing the coupon for one scope leaves the others (0.2212ms)
+✔ coupon isolation (0.7777ms)
+▶ legacy unowned cart
+  ✔ the first account to sign in does not receive it, and it is deleted (0.2418ms)
+  ✔ a guest does not receive it either (0.3037ms)
+  ✔ it cannot reach a second account afterwards (0.194ms)
+✔ legacy unowned cart (0.9359ms)
+▶ reload and unavailable storage
+  ✔ reload persistence: mounting again restores the same cart and coupon for the same account or guest (0.4044ms)
+  ✔ corrupt saved data is ignored instead of crashing (0.3476ms)
+  ✔ blocked storage: the cart still renders (empty) and nothing throws (0.4434ms)
+✔ reload and unavailable storage (1.3974ms)
+▶ Navbar counter and cart surfaces use the same source of truth
+  ✔ the count is the sum of quantities of the active scope's lines (0.3004ms)
+  ✔ Navbar, Cart page and CartDrawer all read the cart from useCart() (no private copies) (0.8806ms)
+✔ Navbar counter and cart surfaces use the same source of truth (1.3426ms)
+▶ source wiring: logout, checkout, confirmation page and quote requests
+  ✔ CartContext: guest merge runs once per mount (state initializer), not during every render (0.2555ms)
+  ✔ CartContext: the cart is keyed by scope and clears the remembered order whenever the account changes (0.1389ms)
+  ✔ logout is confirmed by the server BEFORE the page forgets the user (behaviour covered in logout.test.mjs) (0.2326ms)
+  ✔ Checkout sends only the signed-in account's own cart lines (from useCart), priced by the server, cash on delivery (0.3355ms)
+  ✔ Checkout verifies the signed-in account still matches this cart BEFORE creating the order (0.1351ms)
+  ✔ an order that finishes after the account changed clears THAT account's saved cart and never navigates the new account (0.2366ms)
+  ✔ the confirmation state is tagged with the account and only trusted for that account (0.1164ms)
+  ✔ quote requests are cancelled when the cart changes or is replaced, and a cancelled answer is never applied (0.201ms)
+✔ source wiring: logout, checkout, confirmation page and quote requests (2.0246ms)
+▶ scopes and keys
+  ✔ guests and each account get different scopes and storage keys (1.051ms)
+✔ scopes and keys (2.417ms)
+▶ account isolation
+  ✔ account B never sees account A cart, even on the same browser (1.2224ms)
+  ✔ logout (guest scope) never shows the previous account cart (0.2889ms)
+  ✔ switching back to A restores only A cart, after B has used the browser (0.2753ms)
+✔ account isolation (2.1909ms)
+▶ guest to account merge
+  ✔ guest items move into the account and the guest cart is cleared (0.7817ms)
+  ✔ same variant adds quantities but never goes beyond the stock limit (0.4265ms)
+  ✔ merging never reduces what the account already had (0.8143ms)
+  ✔ merge is deterministic: account lines first, then guest lines in order (0.5125ms)
+  ✔ merge is idempotent: running it again after success changes nothing (0.3821ms)
+  ✔ a failed write keeps the guest cart: nothing is lost (0.556ms)
+  ✔ an unreadable account cart is left alone and the guest cart is kept (0.3732ms)
+  ✔ invalid guest lines are dropped, valid ones are merged (0.2343ms)
+✔ guest to account merge (4.747ms)
+▶ coupons are never transferred between scopes
+  ✔ a guest coupon is NOT moved onto the account; it is discarded together with the merged guest cart (0.3078ms)
+  ✔ the account keeps its own coupon untouched when a guest cart is merged (0.2235ms)
+  ✔ account A's coupon never reaches account B or the guest (0.1714ms)
+  ✔ a guest who stays a guest keeps the guest coupon (nothing to merge into) (0.1217ms)
+  ✔ when the guest cart cannot be merged, the guest coupon stays recoverable too (0.1812ms)
+✔ coupons are never transferred between scopes (1.3327ms)
+▶ legacy unscoped cart (ownerless data is deleted, never adopted)
+  ✔ an account that signs in first does NOT receive the legacy cart or coupon, and the legacy keys are deleted (0.2397ms)
+  ✔ a guest does NOT receive the legacy cart or coupon either (0.1197ms)
+  ✔ the legacy data is gone for everyone afterwards (a second account cannot get it either) (0.1489ms)
+  ✔ cleanup never touches the new, owned keys (0.2109ms)
+  ✔ cleanup survives a storage that refuses removal, and the legacy value is still never read (0.202ms)
+  ✔ clearScope removes only that scope's cart and coupon (0.218ms)
+✔ legacy unscoped cart (ownerless data is deleted, never adopted) (1.5066ms)
+▶ wiring in the app (source checks)
+  ✔ App mounts the cart through CartScopedProvider, inside AuthProvider (0.6407ms)
+  ✔ the cart is re-mounted per scope (key) so accounts never share state or in-flight requests (0.3378ms)
+  ✔ no code reads the old shared cart keys directly anymore (0.3337ms)
+  ✔ cartScope.ts is pure: no React, DOM or import.meta (0.5583ms)
+✔ wiring in the app (source checks) (2.138ms)
+✔ reports a missing file together with the place that refers to it (10.7689ms)
+✔ finds references in server source, html and css, and groups repeated paths (13.1043ms)
+✔ ignores external URLs, uploads and paths built at runtime (14.5482ms)
+✔ the file name must match exactly, including upper and lower case (5.7474ms)
+✖ every image this project refers to exists, including the ones built by code (240.2687ms)
+▶ newCheckoutKey
+  ✔ is unique, prefixed and url-safe (8.6524ms)
+✔ newCheckoutKey (10.4245ms)
+▶ checkoutFingerprint
+  ✔ identical orders have identical fingerprints, whatever the order of the cart lines (0.4653ms)
+  ✔ every field the server acts on changes it (0.5361ms)
+✔ checkoutFingerprint (1.3963ms)
+▶ sendCheckout (what the checkout page calls)
+  ✔ RETRY OF AN UNCHANGED ORDER after a failure keeps the SAME key (a network failure may have created the order) (1.9119ms)
+  ✔ CHANGED CART after a failure gets a NEW key (0.3928ms)
+  ✔ a changed form field or coupon after a failure also gets a new key (0.7993ms)
+  ✔ the new key is then kept for retries of the changed order (0.4755ms)
+  ✔ changing the order and changing it BACK before retrying keeps the original key (it is the same order again) (0.4164ms)
+  ✔ without any failure the key never changes, even if the payload does (nothing was sent and failed) (0.3335ms)
+  ✔ the original error is rethrown unchanged (0.584ms)
+  ✔ the key is sent inside the order body, next to the order fields (0.2096ms)
+✔ sendCheckout (what the checkout page calls) (5.9543ms)
+▶ the checkout page uses it
+  ✔ through sendCheckout and one key keeper per page visit, with no leftover fixed key (0.2622ms)
+✔ the checkout page uses it (0.426ms)
+▶ shippingProgress (pure)
+  ✔ remaining: percent is the share of the threshold already reached (2.697ms)
+  ✔ nothing remaining means unlocked (0.2812ms)
+  ✔ no quote yet: loading, or unavailable after a failure, never "unlocked" (0.2408ms)
+  ✔ percent is clamped to 0..100 and survives a zero threshold (0.2614ms)
+  ✔ a quote already on screen keeps showing while the next one loads (0.2475ms)
+✔ shippingProgress (pure) (7.7095ms)
+▶ CartDrawer
+  ✔ a closed drawer renders nothing and never asks for a quote (180.1477ms)
+  ✔ an empty cart never asks for a quote either (30.7528ms)
+  ✔ it asks for the quote ONCE, read-only (it must not trim the cart or toast: the cart page does that) (27.1942ms)
+  ✔ COUPON: $120 in the cart but only $90 after a $30 coupon: it says $10.00 more, NOT "unlocked" (the old local maths got this wrong) (19.8215ms)
+  ✔ free shipping reached according to the server: unlocked, full bar, no discount row without a discount (23.7436ms)
+  ✔ while the first quote loads it does not guess: no "unlocked", no amount (17.1783ms)
+  ✔ when the quote fails it says shipping is calculated at checkout (no invented number) (15.8506ms)
+  ✔ the subtotal row is still shown (15.8893ms)
+  ✔ the drawer no longer carries a copy of the shipping threshold (0.6255ms)
+✔ CartDrawer (332.4245ms)
+▶ tokenFromHash
+  ✔ reads the token from the URL fragment (2.4805ms)
+  ✔ anything missing, too short, too long or with odd characters counts as no token (0.9112ms)
+  ✔ a token in the query string is NOT accepted (the link uses the fragment, which never reaches a server log) (0.3675ms)
+✔ tokenFromHash (15.7979ms)
+▶ needsEmailConfirmation
+  ✔ only a 403 that carries the EMAIL_NOT_VERIFIED code (0.4333ms)
+  ✔ the code and the link lifetime match the server (3.2161ms)
+✔ needsEmailConfirmation (4.0926ms)
+▶ registration no longer signs anyone in
+  ✔ the auth context does not set the user after registering, and register returns nothing (0.9083ms)
+  ✔ the auth service returns nothing from register and uses the verification endpoints (1.0681ms)
+  ✔ the register page shows a "check your email" step and never says whether the address was new (0.6921ms)
+  ✔ the login page offers a new link only after the 403 confirmation answer (0.4611ms)
+✔ registration no longer signs anyone in (4.0583ms)
+▶ the confirmation page
+  ✔ does nothing on load: the one-time link is used only when the customer presses the button (0.3743ms)
+  ✔ reads the token from the fragment only, and does not sign anyone in (0.3119ms)
+  ✔ the route exists and is kept out of search engines (0.5329ms)
+✔ the confirmation page (1.4956ms)
+▶ toError and stateFromError (error-state handling)
+  ✔ keeps real Error objects (1.33ms)
+  ✔ wraps strings and other thrown values in an Error (0.3817ms)
+  ✔ a caught error sets hasError (0.2315ms)
+  ✔ throwing null or undefined still counts as an error (hasError is separate from error) (0.3318ms)
+  ✔ the initial state has no error (0.939ms)
+✔ toError and stateFromError (error-state handling) (5.1306ms)
+▶ isChunkLoadError (chunk-load error detection)
+  ✔ detects: Failed to fetch dynamically imported module: https (0.9738ms)
+  ✔ detects: error loading dynamically imported module: https:/ (0.6858ms)
+  ✔ detects: Importing a module script failed. (0.6117ms)
+  ✔ detects: Loading chunk 12 failed. (0.8731ms)
+  ✔ detects: Loading CSS chunk vendors failed. (0.5586ms)
+  ✔ detects: Unable to preload CSS for /assets/index-abc.css (0.327ms)
+  ✔ detects ChunkLoadError by name (0.2918ms)
+  ✔ ordinary errors and non-errors are not chunk errors (0.2607ms)
+✔ isChunkLoadError (chunk-load error detection) (6.0325ms)
+▶ describeError (what users see)
+  ✔ production never contains the raw error message or any technical details (0.5968ms)
+  ✔ production hides details for non-Error throws too (0.3416ms)
+  ✔ development shows the error name and message (0.2123ms)
+  ✔ chunk errors get their own reload-oriented message (0.538ms)
+✔ describeError (what users see) (2.2249ms)
+▶ reset behaviour
+  ✔ same key: no change (null), so the error stays on screen (0.4049ms)
+  ✔ changed key (navigation) clears the error and stores the new key (0.1973ms)
+  ✔ a healthy boundary just records the new key (0.1208ms)
+  ✔ route sequence: crash on /shop, stay, then recover on /cart (0.1664ms)
+  ✔ same pathname with a new error after reset is caught again (0.2015ms)
+  ✔ Try Again clears the error and keeps the key (0.1656ms)
+✔ reset behaviour (1.7164ms)
+▶ logging
+  ✔ log heading names the scope and error (0.187ms)
+✔ logging (0.3095ms)
+▶ wiring and safety checks on the source files
+  ✔ the boundary and its helper import no router, context, provider or hook (0.7907ms)
+  ✔ uses the required React hooks, logs the component stack with console.error (0.3363ms)
+  ✔ no network reporting and no storage access (0.3247ms)
+  ✔ reload happens only from a click, never automatically (0.2894ms)
+  ✔ development-only details are gated by import.meta.env.DEV (0.1278ms)
+  ✔ main.tsx wraps the whole App (providers included) in the boundary (0.1566ms)
+  ✔ Layout wraps only the Outlet, resets on pathname, and leaves the shell outside (0.2422ms)
+✔ wiring and safety checks on the source files (2.6373ms)
+✔ a caller id is used by both the label and the input (6.1173ms)
+✔ a caller id is used by the label of a textarea (0.6245ms)
+✔ without an id, each field gets its own id and its label points to it (0.6141ms)
+✔ error and hint descriptions follow the caller id (0.6451ms)
+✔ other input props are still passed through (0.3696ms)
+▶ Home best sellers rely on the server ranking, not on a private field
+  ✔ the product list is requested with sort=best (0.8108ms)
+  ✔ Home never sorts by `sold` (the public payload does not include it) (0.376ms)
+✔ Home best sellers rely on the server ranking, not on a private field (5.8176ms)
+▶ Img: primary image failure and fallback failure
+  ✔ a working photo is shown as is, with no fallback marker (27.8504ms)
+  ✔ when the photo fails, the fallback is shown and marked (24.063ms)
+  ✔ when the fallback fails too, a branded block with the product name is shown, never a broken image (8.4011ms)
+  ✔ no photo at all goes straight to the fallback; no fallback either gives the block (18.8172ms)
+  ✔ a fallback identical to the photo is not retried (6.2447ms)
+  ✔ a new src or fallbackSrc starts again from the first image (5.6028ms)
+  ✔ fallbackSrc is a component prop and is not passed on to the <img> element (6.3424ms)
+✔ Img: primary image failure and fallback failure (99.8998ms)
+▶ all 40 products: the image chain ends on the right fallback
+  ✔ every product resolves to its own fallback file, and no two products share one (1.0179ms)
+  ✔ even if every file fails, a product only ever shows its own images and then the plain block (219.7398ms)
+✔ all 40 products: the image chain ends on the right fallback (221.097ms)
+▶ fallback files
+  ✖ all 40 exist as real WebP files, one per product, with no strays (the same check as npm run check:images) (80.5715ms)
+✖ fallback files (80.8311ms)
+▶ confirmedLogout
+  ✔ clears the user only AFTER the server confirmed (6.7375ms)
+  ✔ a 401 means the session was already gone: the user is cleared and no error is thrown (0.5072ms)
+  ✔ 503: the user is NOT cleared and the very same error is thrown (0.3338ms)
+  ✔ 500: the user is NOT cleared and the very same error is thrown (0.2086ms)
+  ✔ 429: the user is NOT cleared and the very same error is thrown (0.2182ms)
+  ✔ 403: the user is NOT cleared and the very same error is thrown (6.2029ms)
+  ✔ offline (no status): the user is NOT cleared and the very same error is thrown (0.3919ms)
+  ✔ status 0: the user is NOT cleared and the very same error is thrown (0.2806ms)
+✔ confirmedLogout (17.0363ms)
+▶ logoutFailureMessage
+  ✔ 503 gets its own clear message (0.4772ms)
+  ✔ network failures say the server could not be reached (0.313ms)
+  ✔ other errors keep the real message (0.1932ms)
+  ✔ every failure message states plainly that the user is NOT signed out and is still signed in (0.4258ms)
+✔ logoutFailureMessage (1.8526ms)
+▶ logoutAndReport (what the buttons do)
+  ✔ success: success message, then redirect (0.4337ms)
+  ✔ 503: an error message, NO success message, NO redirect (0.2661ms)
+  ✔ offline: error message only (0.1775ms)
+✔ logoutAndReport (what the buttons do) (1.1172ms)
+▶ AuthContext.logout is wired to the confirmed flow
+  ✔ success: the server is asked once, and the session is not re-read (117.5428ms)
+  ✔ 503: logout() rejects with the real error and does not quietly re-read the session (21.1146ms)
+  ✔ 401: resolves (already signed out) (17.5029ms)
+✔ AuthContext.logout is wired to the confirmed flow (156.655ms)
+▶ the buttons on both pages
+  ✔ Account: the Log out button is enabled normally and disabled with a busy label while signing out (113.2451ms)
+  ✔ AdminLayout: both Log out buttons use the shared flow and are disabled while signing out (21.8912ms)
+✔ the buttons on both pages (135.3749ms)
+▶ choosing a colour / size never leaves an impossible combination
+  ✔ a colour that the selected size is not sold in clears the size, with a reason (1.6095ms)
+  ✔ a colour that IS sold in the selected size keeps it, and says nothing (0.24ms)
+  ✔ with no size chosen yet, any colour is fine (0.1469ms)
+  ✔ a size that the selected colour is not sold in clears the colour, with a reason (0.2273ms)
+  ✔ a size that is sold in the selected colour keeps it (0.1615ms)
+✔ choosing a colour / size never leaves an impossible combination (3.8508ms)
+▶ reconcile: the product data changed under the customer
+  ✔ a still-available pair is untouched (0.4902ms)
+  ✔ a pair that went out of stock is cleared (both), with a notice (0.2752ms)
+  ✔ a size or colour that no longer exists is cleared on its own (0.2851ms)
+  ✔ only one half selected is never cleared for stock reasons (the other half is unknown) (0.2191ms)
+  ✔ nothing selected stays nothing (0.2118ms)
+✔ reconcile: the product data changed under the customer (2.1161ms)
+▶ radio keyboard model
+  ✔ ArrowRight / ArrowDown go to the next option, ArrowLeft / ArrowUp to the previous (0.3854ms)
+  ✔ it wraps around at both ends (0.1264ms)
+  ✔ disabled (unavailable) options are skipped (0.1208ms)
+  ✔ Home and End jump to the first and last ENABLED option (0.0833ms)
+  ✔ with focus on nothing known, arrows start from the ends (0.1121ms)
+  ✔ other keys are not handled (Tab, Enter, Space, letters), so the browser keeps its behaviour (0.1056ms)
+  ✔ nothing enabled: nothing to select (0.0841ms)
+  ✔ a single enabled option stays on itself (0.069ms)
+✔ radio keyboard model (1.3966ms)
+▶ roving tabindex: exactly one radio per group is in the Tab order
+  ✔ the selected option, when it is enabled (0.145ms)
+  ✔ otherwise the first enabled option (0.0799ms)
+  ✔ none when everything is disabled (0.0625ms)
+✔ roving tabindex: exactly one radio per group is in the Tab order (0.4548ms)
+▶ ProductDetail markup
+  ✖ each group has exactly ONE radio in the Tab order (roving tabindex), and every radio knows its value (82.4885ms)
+  ✖ with nothing selected the tab stop is the first available option (48.2268ms)
+  ✖ an option that is out of stock everywhere is disabled and is never the tab stop (46.2434ms)
+  ✖ the groups are real radio groups with checked state and the keyboard handler attached in source (32.7409ms)
+  ✔ the cleared-selection reconcile effect is registered before any early return (hooks order) (1.1954ms)
+✖ ProductDetail markup (211.3901ms)
+▶ Account switcher (item 21): honest buttons, not fake tabs
+  ✔ no tab roles are claimed (the tab pattern needs arrow keys, roving focus and aria-controls that were never there) (0.2454ms)
+  ✔ a labelled group of toggle buttons, with exactly one pressed (Profile first) (0.3296ms)
+  ✔ every switcher button is type="button" and the content is a labelled section (0.0925ms)
+  ✔ they are ordinary buttons, so Tab / Enter / Space work with no extra key handling (0.2455ms)
+✔ Account switcher (item 21): honest buttons, not fake tabs (1.0857ms)
+✔ only a real "sent" answer claims that the email was sent (1.9928ms)
+✔ a missing email address is not printed as a blank or "undefined" (0.4816ms)
+✔ a queued email is neither a warning nor a claim that it was sent (0.3396ms)
+✔ the precise emailStatus decides; the old yes/no is only a fallback (0.287ms)
+✔ confirmation page: email sent (172.338ms)
+✔ confirmation page: email not sent keeps the success message and asks to save the number (20.7492ms)
+✔ confirmation page: a queued email shows the calm "we are sending it" note and NOT the warning (16.3779ms)
+✔ confirmation page: a queued status kept in the browser (after a reload) is shown the same way (17.3701ms)
+✔ confirmation page: a recorded failure still warns (12.3941ms)
+✔ confirmation page: restored from the browser after a reload, with missing details (13.2426ms)
+✔ checkout offers no online payment and still sends cash on delivery (1.1124ms)
+▶ policy content is approved text only
+  ✔ data/policies.ts has no placeholder, drafting note or unfinished-policy wording (1.257ms)
+  ✔ components/PolicyPage.tsx has no placeholder, drafting note or unfinished-policy wording (0.2592ms)
+  ✔ pages/Contact.tsx has no placeholder, drafting note or unfinished-policy wording (0.189ms)
+  ✔ the Returns page does not state a return period, which has not been decided (0.3302ms)
+  ✔ no policy page shows internal configuration names to customers (0.2902ms)
+  ✔ the cancellation rule shown matches the server (customers: pending or confirmed only) (1.2304ms)
+✔ policy content is approved text only (5.2383ms)
+▶ policy page layout
+  ✔ every policy page ends with a link to the Contact page (0.2467ms)
+  ✔ the page is a single article with one h1 (0.2562ms)
+✔ policy page layout (0.7915ms)
+✔ the price slider follows the highest price, including far above 150 (3.6975ms)
+✔ empty or unknown data uses a fallback range (0.3225ms)
+✔ a price already chosen stays inside the range (0.1684ms)
+✔ Tab wraps inside a dialog and brings lost focus back (0.169ms)
+▶ approval list
+  ✔ exactly the five visually checked photos are approved (1.566ms)
+  ✔ approval is by slug, and an unknown or missing slug is never approved (0.2955ms)
+✔ approval list (3.1194ms)
+▶ productImage: which image a product shows
+  ✔ an approved product shows its own photo, with its placeholder as the fallback (0.4965ms)
+  ✔ an unapproved product shows only its placeholder, even when a photo is stored (0.3462ms)
+  ✔ every product without an approved or verified photo (30) uses its own placeholder and never its stored photo (0.4007ms)
+  ✔ an approved product with no stored photo falls back to its placeholder (0.1668ms)
+  ✔ a product with no slug gets no image at all, so the branded block is shown instead (0.1881ms)
+✔ productImage: which image a product shows (2.0539ms)
+▶ placeholders exist
+  ✔ there is a placeholder file for every product in the catalogue (40) (1.3718ms)
+  ✔ productFallbackSrc points at the same file names the test checks (0.1684ms)
+✔ placeholders exist (1.8458ms)
+▶ rendered storefront card
+  ✔ an unapproved product renders its placeholder and no stored photo (4.938ms)
+  ✔ an approved product renders its own photo (0.719ms)
+✔ rendered storefront card (5.8579ms)
+▶ every product image on the site goes through productImage
+  ✔ components/ProductCard.tsx uses productImage and never a raw product photo (0.8201ms)
+  ✔ components/CartDrawer.tsx uses productImage and never a raw product photo (0.2753ms)
+  ✔ components/OrderView.tsx uses productImage and never a raw product photo (0.2903ms)
+  ✖ pages/ProductDetail.tsx uses productImage and never a raw product photo (2.0423ms)
+  ✔ pages/Cart.tsx uses productImage and never a raw product photo (0.6078ms)
+  ✔ pages/Checkout.tsx uses productImage and never a raw product photo (0.4718ms)
+  ✔ pages/admin/Dashboard.tsx uses productImage and never a raw product photo (0.2562ms)
+  ✔ pages/admin/Products.tsx uses productImage and never a raw product photo (0.2469ms)
+  ✔ pages/admin/OrderDetail.tsx uses productImage and never a raw product photo (0.2372ms)
+  ✔ pages/admin/ProductForm.tsx uses productImage and never a raw product photo (1.4599ms)
+  ✖ ProductDetail shows only one thumbnail for an unapproved product (2.7071ms)
+  ✔ the product card hover photo is limited to approved products (0.3502ms)
+✖ every product image on the site goes through productImage (10.6634ms)
+▶ Product Details UX
+  ✔ the selected thumbnail is announced with aria-current (1.0071ms)
+  ✔ the mobile purchase bar reuses addToCart and is hidden on large screens (0.2934ms)
+  ✔ the page leaves room under the fixed bar (0.158ms)
+  ✔ the main button says what is missing instead of a bare "Add to cart" (0.1798ms)
+  ✔ the related section is hidden once loaded and empty, but still shown while loading or on success (0.1532ms)
+  ✔ addToCart is still the single place that validates selection and calls the cart (0.2364ms)
+✔ Product Details UX (3.5271ms)
+▶ Cart UX
+  ✔ a mobile total + Checkout bar exists, is hidden on large screens, and follows the same blocked rule (0.2961ms)
+  ✔ the page leaves room under the fixed bar (0.1623ms)
+  ✔ the blocked rule itself is unchanged (0.1575ms)
+✔ Cart UX (0.9242ms)
+▶ Checkout UX
+  ✔ the desktop button explains why it is disabled, linked with aria-describedby (1.4142ms)
+  ✔ the desktop reason is hidden on small screens (the mobile bar has its own) (0.1331ms)
+  ✔ validation, the stock/coupon-aware order request and the account check are untouched (0.1303ms)
+  ✔ the submit guard still blocks double submission (0.0751ms)
+✔ Checkout UX (1.973ms)
+▶ readResetToken
+  ✔ reads the token from the hash, with or without the leading # (0.9996ms)
+  ✔ finds it among other hash parameters (0.2145ms)
+  ✔ URL-decoded value (1.8526ms)
+  ✔ no token, empty token, whitespace-only or absurdly long tokens give "" (0.4326ms)
+  ✔ a token in the QUERY string is not accepted (only the hash is ever used) (0.2045ms)
+✔ readResetToken (5.2148ms)
+▶ withoutHash
+  ✔ keeps path and query, drops the hash (1.0223ms)
+✔ withoutHash (1.2748ms)
+▶ ResetPassword page
+  ✔ with a token in the hash the form is shown (121.8281ms)
+  ✔ the token is never written into the page markup (24.6446ms)
+  ✔ without a token the page asks for the emailed link (55.6954ms)
+✔ ResetPassword page (202.6001ms)
+▶ the page scrubs the hash (wiring check; the real effect is verified in the browser)
+  ✔ replaces the history entry (replace: true) with the hash-free location, and reads the token into state (0.2455ms)
+✔ the page scrubs the hash (wiring check; the real effect is verified in the browser) (0.3726ms)
+▶ path classification
+  ✔ admin area is /admin and everything below it, nothing else (0.9626ms)
+  ✔ customer-only pages are recognised, with exact path boundaries (0.2979ms)
+✔ path classification (2.5694ms)
+▶ admin users never see the storefront
+  ✔ admin on / is redirected to the dashboard (1.2093ms)
+  ✔ admin on /shop is redirected to the dashboard (0.1661ms)
+  ✔ admin on /shop?gender=men is redirected to the dashboard (0.1318ms)
+  ✔ admin on /product/flux-high-waist-leggings is redirected to the dashboard (0.111ms)
+  ✔ admin on /cart is redirected to the dashboard (0.1331ms)
+  ✔ admin on /checkout is redirected to the dashboard (0.1448ms)
+  ✔ admin on /wishlist is redirected to the dashboard (0.186ms)
+  ✔ admin on /account is redirected to the dashboard (0.3124ms)
+  ✔ admin on /orders/VTX-260101-ABCDEFGH is redirected to the dashboard (0.1233ms)
+  ✔ admin on /order-confirmation/VTX-260101-ABCDEFGH is redirected to the dashboard (0.0808ms)
+  ✔ admin on /track-order is redirected to the dashboard (0.0603ms)
+  ✔ admin on /login is redirected to the dashboard (0.0431ms)
+  ✔ admin on /register is redirected to the dashboard (0.0463ms)
+  ✔ admin on /faq is redirected to the dashboard (0.0368ms)
+  ✔ admin on the root URL goes to the dashboard (0.1095ms)
+  ✔ admin cannot reach customer-only routes, directly or through navigation (0.1048ms)
+✔ admin users never see the storefront (6.0873ms)
+▶ admins stay in the admin area
+  ✔ admin on /admin is allowed (0.3482ms)
+  ✔ admin on /admin/orders is allowed (0.0691ms)
+  ✔ admin on /admin/orders/64b7f0f0f0f0f0f0f0f0f0f0 is allowed (0.0561ms)
+  ✔ admin on /admin/products is allowed (0.0584ms)
+  ✔ admin on /admin/products/new is allowed (0.0807ms)
+  ✔ admin on /admin/products/64b7f0f0f0f0f0f0f0f0f0f0 is allowed (0.0658ms)
+  ✔ admin on /admin/categories is allowed (0.0473ms)
+  ✔ admin on /admin/coupons is allowed (0.0725ms)
+  ✔ admin on /admin/customers is allowed (0.162ms)
+  ✔ admin on /admin/customers/64b7f0f0f0f0f0f0f0f0f0f0 is allowed (0.0631ms)
+✔ admins stay in the admin area (1.604ms)
+▶ customers keep the storefront and cannot enter the admin area
+  ✔ customer on / is allowed (0.431ms)
+  ✔ customer on /shop is allowed (0.0566ms)
+  ✔ customer on /shop?gender=men is allowed (0.1259ms)
+  ✔ customer on /product/flux-high-waist-leggings is allowed (0.0428ms)
+  ✔ customer on /cart is allowed (0.0394ms)
+  ✔ customer on /checkout is allowed (0.1294ms)
+  ✔ customer on /wishlist is allowed (0.0676ms)
+  ✔ customer on /account is allowed (0.0624ms)
+  ✔ customer on /orders/VTX-260101-ABCDEFGH is allowed (0.1327ms)
+  ✔ customer on /order-confirmation/VTX-260101-ABCDEFGH is allowed (0.062ms)
+  ✔ customer on /track-order is allowed (0.0598ms)
+  ✔ customer on /login is allowed (0.0931ms)
+  ✔ customer on /register is allowed (0.0485ms)
+  ✔ customer on /faq is allowed (0.0527ms)
+  ✔ customer on /admin is forbidden (0.0904ms)
+  ✔ customer on /admin/orders is forbidden (0.0781ms)
+  ✔ customer on /admin/orders/64b7f0f0f0f0f0f0f0f0f0f0 is forbidden (0.0479ms)
+  ✔ customer on /admin/products is forbidden (0.0836ms)
+  ✔ customer on /admin/products/new is forbidden (0.0489ms)
+  ✔ customer on /admin/products/64b7f0f0f0f0f0f0f0f0f0f0 is forbidden (0.0455ms)
+  ✔ customer on /admin/categories is forbidden (0.1024ms)
+  ✔ customer on /admin/coupons is forbidden (0.0468ms)
+  ✔ customer on /admin/customers is forbidden (0.0373ms)
+  ✔ customer on /admin/customers/64b7f0f0f0f0f0f0f0f0f0f0 is forbidden (0.0471ms)
+✔ customers keep the storefront and cannot enter the admin area (2.7265ms)
+▶ guests
+  ✔ guests can browse and use cart and checkout as before (0.1947ms)
+  ✔ guests are sent to log in for the admin area, keeping the admin page as next (0.1075ms)
+✔ guests (0.4118ms)
+▶ refresh and session loading (no redirect loops, no flashing)
+  ✔ while the session loads nothing redirects, for any path (1.2364ms)
+  ✔ refreshing /admin/orders as an admin stays on /admin/orders (0.1431ms)
+  ✔ refreshing the root as an admin lands on the dashboard after loading, not the storefront (0.0773ms)
+  ✔ every redirect target is itself allowed for that role (no loops) (0.4103ms)
+  ✔ the role comes from the auth state only: a customer cannot pass /admin by claiming a role in the URL (0.0751ms)
+✔ refresh and session loading (no redirect loops, no flashing) (2.1577ms)
+▶ where a user goes after login or registration
+  ✔ an admin logging in is opened on the Admin Dashboard (0.2089ms)
+  ✔ an admin with a storefront "next" (e.g. /account) still goes to the dashboard (0.0777ms)
+  ✔ an admin deep link into the admin area is honoured (0.0521ms)
+  ✔ a customer logging in or registering goes to the storefront homepage by default, not the account page (0.1143ms)
+  ✔ the default customer destination is allowed for customers (no redirect loop, no loading flash) (0.0733ms)
+  ✔ a customer is still sent to a valid safe "next" destination (0.2763ms)
+  ✔ names that only start with "admin" are ordinary pages, not the admin area (0.1153ms)
+  ✔ a customer is never sent into the admin area (0.0817ms)
+  ✔ a customer cannot reach the admin area with a disguised "next" (query, hash, case, encoding, dot segments) (0.154ms)
+  ✔ an admin still defaults to /admin and is never sent to the storefront (0.1144ms)
+  ✔ an admin deep link keeps working after the customer change (0.0659ms)
+  ✔ whatever the input, an admin always ends in the admin area and a customer never does (0.1825ms)
+✔ where a user goes after login or registration (2.0315ms)
+▶ wiring: the pages and guards use these rules
+  ✔ App wraps the whole storefront in StorefrontRoute and keeps the admin area behind RequireAdmin (0.6533ms)
+  ✔ the storefront guard and the admin guard both use resolveRoute (0.4455ms)
+  ✔ login and registration use postLoginPath for every redirect (0.671ms)
+  ✔ the account page stays reachable from the navbar and the footer (0.4747ms)
+  ✔ the customer account page no longer offers an Admin Dashboard button (0.2928ms)
+  ✔ the storefront navbar no longer links to the admin dashboard (0.2316ms)
+  ✔ the admin layout has no link back to the storefront (0.3005ms)
+  ✔ the old customer-only wrapper is gone (replaced by the storefront guard) (0.3085ms)
+✔ wiring: the pages and guards use these rules (3.742ms)
+▶ safeNext rejects open-redirect attempts
+  ✔ rejects protocol-relative (1.1632ms)
+  ✔ rejects triple slash (0.1934ms)
+  ✔ rejects slash + backslash (0.1191ms)
+  ✔ rejects backslash only (0.0953ms)
+  ✔ rejects absolute https (0.121ms)
+  ✔ rejects absolute http (0.1035ms)
+  ✔ rejects javascript scheme (0.0795ms)
+  ✔ rejects data scheme (0.1108ms)
+  ✔ rejects bare host (0.1578ms)
+  ✔ rejects tab inside (browsers delete it, leaving //) (0.237ms)
+  ✔ rejects newline inside (0.152ms)
+  ✔ rejects carriage return inside (0.0909ms)
+  ✔ rejects space inside (0.1078ms)
+  ✔ rejects NUL inside (0.0981ms)
+  ✔ rejects unicode line separator (0.1147ms)
+  ✔ rejects leading space (0.0426ms)
+  ✔ rejects leading tab before // (0.0459ms)
+  ✔ rejects empty (0.0477ms)
+  ✔ rejects null (0.0362ms)
+✔ safeNext rejects open-redirect attempts (5.0496ms)
+▶ safeNext keeps legitimate same-site destinations unchanged
+  ✔ allows "/" (0.1994ms)
+  ✔ allows "/account" (0.0828ms)
+  ✔ allows "/admin" (0.0551ms)
+  ✔ allows "/admin/products/new" (0.0447ms)
+  ✔ allows "/orders/VTX-261122-ABCD2345" (0.5311ms)
+  ✔ allows "/product/flux-high-waist-leggings?size=M&color=Black" (0.2224ms)
+  ✔ allows "/checkout#payment" (2.4422ms)
+  ✔ allows "/shop?category=women&sort=price-asc" (0.1149ms)
+  ✔ allows "/%2F/evil.com" (0.1881ms)
+  ✔ allows "/shop?next=//evil.com" (0.0856ms)
+✔ safeNext keeps legitimate same-site destinations unchanged (4.539ms)
+▶ round trip through the route guards
+  ✔ /account survives encode -> URLSearchParams -> safeNext (0.2408ms)
+  ✔ /orders/VTX-1 survives encode -> URLSearchParams -> safeNext (0.1176ms)
+  ✔ /admin/orders?status=pending&page=2 survives encode -> URLSearchParams -> safeNext (0.0816ms)
+  ✔ /checkout survives encode -> URLSearchParams -> safeNext (0.0755ms)
+  ✔ an attacker-built login link cannot smuggle an external destination (0.2699ms)
+✔ round trip through the route guards (0.9855ms)
+▶ with the real router
+  ✔ every attack ends on the fallback page, on this site (68.1258ms)
+  ✔ legitimate destinations are reached exactly (0.3793ms)
+✔ with the real router (68.7375ms)
+▶ router API used by the app is still exported (declarative mode)
+  ✔ BrowserRouter (0.2897ms)
+  ✔ Routes (0.0833ms)
+  ✔ Route (0.0544ms)
+  ✔ Link (0.0436ms)
+  ✔ NavLink (0.0404ms)
+  ✔ Navigate (0.032ms)
+  ✔ Outlet (0.0295ms)
+  ✔ useNavigate (0.0752ms)
+  ✔ useLocation (0.0474ms)
+  ✔ useParams (0.0881ms)
+  ✔ useSearchParams (0.0652ms)
+✔ router API used by the app is still exported (declarative mode) (1.2339ms)
+✔ public pages are indexed and have their own description (1.9355ms)
+✔ private, admin and unknown pages are not indexed (0.2601ms)
+✔ robots.txt blocks every private page and no public page (2.1059ms)
+✔ the sitemap lists only public pages, and only with a real address (0.4801ms)
+✔ product descriptions are one short line (0.6133ms)
+✔ the static page has a title and a default description (3.2251ms)
+▶ parseShopParams: numbers (Number.isFinite, plain decimals only)
+  ✔ valid prices and page are read (3.5234ms)
+  ✔ malformed numbers are dropped, not turned into NaN (0.9346ms)
+  ✔ negative prices are dropped; zero is a real price (0.215ms)
+  ✔ page: never below 1, never fractional, never NaN, capped (0.2727ms)
+  ✔ whatever is parsed is always finite (0.3034ms)
+✔ parseShopParams: numbers (Number.isFinite, plain decimals only) (6.8428ms)
+▶ parseShopParams: whitelists
+  ✔ sort: only the four known values; anything else becomes the default (0.4321ms)
+  ✔ gender: men, women, unisex only (0.3619ms)
+  ✔ collection: new, best, sale only (0.2859ms)
+  ✔ text filters drop blanks, "undefined"/"null" leftovers and oversize values; real values are trimmed (0.6047ms)
+  ✔ unknown parameters are ignored, and a fully valid URL round-trips (0.452ms)
+✔ parseShopParams: whitelists (5.6912ms)
+▶ shopTitle
+  ✔ men, women AND unisex each get their own title (unisex used to read "Women's Gear") (0.2718ms)
+  ✔ collection beats gender beats search; default otherwise (0.1312ms)
+✔ shopTitle (0.5745ms)
+▶ Shop page
+  ✔ the API receives sanitized filters even for a nasty URL (197.361ms)
+  ✔ valid parameters are passed through unchanged (28.8551ms)
+  ✔ titles: unisex is "Unisex Gear" (the document title and the heading) (67.005ms)
+  ✔ the sort selector shows the chosen value, and an unsupported sort falls back to Newest (36.0893ms)
+  ✔ malformed chips cannot appear: a bad price range shows no price chip (14.9579ms)
+✔ Shop page (344.6361ms)
+▶ Home: no duplicate catalogue request (item 19)
+  ✔ the homepage asks for the catalogue exactly once (0.4453ms)
+✔ Home: no duplicate catalogue request (item 19) (0.5249ms)
+▶ filter drawer (item 20)
+  ✔ uses the shared dialog hook on the drawer panel (initial focus, Tab trap, Escape, scroll lock, focus restore) (0.0872ms)
+  ✔ closes itself if the window grows past the breakpoint (otherwise the page stays scroll-locked behind a hidden dialog) (0.0642ms)
+✔ filter drawer (item 20) (0.2328ms)
+▶ canShop
+  ✔ admins cannot shop (0.8678ms)
+  ✔ customers can shop (0.2324ms)
+  ✔ guests (no user) can shop (0.168ms)
+  ✔ the notice explains the restriction (0.2555ms)
+✔ canShop (4.7968ms)
+▶ account tabs by role
+  ✔ customers keep My orders, Profile and Password (0.8834ms)
+  ✔ admins lose My orders but keep Profile and Password (1.1997ms)
+  ✔ the input list is not mutated (0.1681ms)
+✔ account tabs by role (2.6084ms)
+▶ the error message
+  ✔ is exactly the required text (2.0599ms)
+✔ the error message (6.1373ms)
+▶ valid stock values
+  ✔ accepts "0" (0.5165ms)
+  ✔ accepts "1" (0.2896ms)
+  ✔ accepts "9" (0.3037ms)
+  ✔ accepts "10" (0.1305ms)
+  ✔ accepts "25" (0.085ms)
+  ✔ accepts "100" (0.0952ms)
+  ✔ accepts "1000000" (0.126ms)
+  ✔ accepts "9007199254740991" (0.1765ms)
+  ✔ 0 is a value, not "empty" (3.7561ms)
+✔ valid stock values (7.3158ms)
+▶ invalid stock values (each gets the error message)
+  ✔ rejects empty string (0.6632ms)
+  ✔ rejects missing (undefined) (0.1235ms)
+  ✔ rejects null (0.0752ms)
+  ✔ rejects negative (0.0761ms)
+  ✔ rejects negative zero (0.0924ms)
+  ✔ rejects plus sign (0.0642ms)
+  ✔ rejects letters (0.0843ms)
+  ✔ rejects letter after digit (0.071ms)
+  ✔ rejects letter before digit (0.102ms)
+  ✔ rejects leading zero 020 (0.1055ms)
+  ✔ rejects leading zero 030 (0.0601ms)
+  ✔ rejects double zero 00 (0.0629ms)
+  ✔ rejects triple zero (0.0761ms)
+  ✔ rejects leading zero 05 (0.0531ms)
+  ✔ rejects decimal 2.5 (0.055ms)
+  ✔ rejects trailing dot (0.0736ms)
+  ✔ rejects leading dot (0.0559ms)
+  ✔ rejects decimal zero 0.0 (0.0553ms)
+  ✔ rejects exponent (0.0508ms)
+  ✔ rejects hex (0.0691ms)
+  ✔ rejects thousands separator (0.0734ms)
+  ✔ rejects NaN (0.0761ms)
+  ✔ rejects Infinity (0.0539ms)
+  ✔ rejects leading space (0.0502ms)
+  ✔ rejects trailing space (0.0822ms)
+  ✔ rejects only a space (0.0856ms)
+  ✔ rejects trailing newline (0.0546ms)
+  ✔ rejects arabic-indic digits (0.1337ms)
+  ✔ rejects fullwidth digits (0.1095ms)
+  ✔ rejects above the safe integer range (0.1024ms)
+  ✔ rejects far above the safe integer range (0.1874ms)
+✔ invalid stock values (each gets the error message) (4.8177ms)
+▶ validating every size/colour field
+  ✔ all valid -> no errors, so the save may proceed (0.271ms)
+  ✔ several invalid fields are all reported, each under its own key; valid ones are not (0.4986ms)
+  ✔ combinations that have no value at all are invalid (nothing is silently treated as 0) (0.2113ms)
+  ✔ the error disappears once the value becomes valid (0.2183ms)
+  ✔ stale values of sizes/colours that were removed from the form are ignored (0.1261ms)
+  ✔ no sizes or no colours -> nothing to validate (0.2181ms)
+✔ validating every size/colour field (1.9946ms)
+▶ saving
+  ✔ is blocked while any stock input is invalid (the form refuses to submit when the error map is not empty) (0.9726ms)
+  ✔ succeeds when all values are valid, and the numbers sent are exactly the typed values (0 stays 0, nothing is coerced) (0.2091ms)
+  ✔ existing valid stock values are preserved unchanged (0.2779ms)
+✔ saving (2.082ms)
+▶ ProductForm.tsx is wired to the validation
+  ✔ validate() includes the stock check, so an invalid stock input blocks the save (0.776ms)
+  ✔ the old silent coercion of stock to 0 is gone (0.3463ms)
+  ✔ stock inputs are text inputs (so "020", "2.5", "abc" are seen as typed) with an inline, accessible error (0.2912ms)
+  ✔ the message is not redefined in the form (single source of truth) (0.1107ms)
+✔ ProductForm.tsx is wired to the validation (2.1696ms)
+▶ readStored (missing, invalid and throwing storage)
+  ✔ missing key returns the initial value (1.6645ms)
+  ✔ empty string returns the initial value (0.1863ms)
+  ✔ invalid JSON returns the initial value (0.3069ms)
+  ✔ getItem throwing returns the initial value (0.4111ms)
+  ✔ a throwing sanitizer returns the initial value instead of crashing (0.3958ms)
+  ✔ valid JSON is sanitized, not trusted (1.0439ms)
+  ✔ without a sanitizer the parsed value is returned as before (0.2077ms)
+  ✔ reads the requested key only (0.1998ms)
+✔ readStored (missing, invalid and throwing storage) (6.1334ms)
+▶ sanitizeIds (wishlist)
+  ✔ wrong top-level types become an empty list (0.3475ms)
+  ✔ mixed values keep only strings, in their original order (0.5517ms)
+  ✔ valid lists are preserved exactly, including order and duplicates (0.1384ms)
+  ✔ does not judge whether a string is a real product id (the existing isValidId filter does that) (0.6751ms)
+  ✔ does not mutate its input (1.5991ms)
+✔ sanitizeIds (wishlist) (3.7106ms)
+▶ sanitizeCartItems and isCartItem (cart lines)
+  ✔ wrong top-level types become an empty cart (0.4542ms)
+  ✔ non-object entries are dropped (null, arrays, primitives) (0.1496ms)
+  ✔ a valid line is kept unchanged, as the same object (0.3542ms)
+  ✔ the cart key is never generated, rewritten or compared with productId/size/color (0.1228ms)
+  ✔ every required field is needed (0.1356ms)
+  ✔ string fields must be strings (no coercion) (0.9092ms)
+  ✔ numeric fields must be finite numbers (no coercion) (0.2762ms)
+  ✔ quantity must be an integer of at least 1 (0.2513ms)
+  ✔ image may be absent (a product without images is saved without it) but never a non-string (0.2044ms)
+  ✔ extra unknown fields do not make a line invalid and are preserved (0.0955ms)
+  ✔ mixed valid and invalid lines: valid ones are kept in their original order (0.3326ms)
+  ✔ does not mutate its input array or the line objects (0.8255ms)
+  ✔ survives a JSON round trip, which is how saved carts come back (0.2299ms)
+✔ sanitizeCartItems and isCartItem (cart lines) (5.0956ms)
+▶ sanitizeCoupon
+  ✔ keeps non-empty strings exactly as saved (0.1411ms)
+  ✔ everything else becomes null (0.1292ms)
+  ✔ works through readStored for a saved coupon (0.0932ms)
+✔ sanitizeCoupon (0.5761ms)
+▶ source wiring (hook and contexts)
+  ✔ storageShape.ts is pure: no React, DOM, storage globals or import.meta in its code (1.5748ms)
+  ✔ the hook reads through readStored and accepts an optional sanitizer (0.3023ms)
+  ✔ the hook still survives localStorage itself being unavailable (0.2434ms)
+  ✔ the hook keeps its existing save-effect unchanged (0.1585ms)
+  ✔ CartContext sanitizes the account-scoped cart and coupon (0.1308ms)
+  ✔ WishlistContext no longer keeps the wishlist in localStorage (accounts: server only; guests: none) (0.1847ms)
+  ✔ the existing product-id filtering is still in place (28.0843ms)
+  ✔ no other file calls useLocalStorage without a decision about its sanitizer (1.0763ms)
+✔ source wiring (hook and contexts) (32.9147ms)
+▶ ToastQueue timers
+  ✔ a toast disappears when its own timer fires, after TOAST_MS (2.1876ms)
+  ✔ dismissing a toast clears its timer (0.2996ms)
+  ✔ toasts pushed out by newer ones lose their timers immediately (replacement) (0.5729ms)
+  ✔ a STALE timer can never remove a newer message (0.4589ms)
+  ✔ ids are never reused, even after dismissals (0.3357ms)
+  ✔ dispose (unmount) clears every pending timer and every toast, and the queue still works afterwards (0.4096ms)
+  ✔ subscribers are notified once per real change and the snapshot is stable otherwise (0.3173ms)
+  ✔ a timer that fires for an already-dismissed toast does nothing (0.2367ms)
+✔ ToastQueue timers (6.7503ms)
+▶ ToastList accessibility
+  ✔ error toasts are role="alert" (3.2238ms)
+  ✔ success toasts are role="status" (polite), never alert (0.5975ms)
+  ✔ mixed list: each toast has the right role and a labelled dismiss button (0.5026ms)
+  ✔ an empty list renders an empty container (no stray roles) (0.1989ms)
+✔ ToastList accessibility (4.9575ms)
+▶ registry behaviour
+  ✔ a verified photo is used whatever the database stores, with its placeholder as the fallback (7.1184ms)
+  ✔ a registered product is not an "approved stored photo" product, so its stored extra photos never show (1.8255ms)
+  ✔ every other product behaves exactly as before (2.9783ms)
+  ✔ inherited object keys are never mistaken for slugs (0.4767ms)
+✔ registry behaviour (14.0453ms)
+▶ the real registry
+  ✔ the five previously approved stored photos are unchanged (0.6567ms)
+  ✔ every entry passes the documentation check (file, path, WebP, licence record) (40.101ms)
+  ✔ no photo is registered without a visual review: the registry only holds entries that pass check:images (33.9207ms)
+✔ the real registry (75.3924ms)
+▶ product gallery (primary photo first, then approved extras)
+  ✔ a verified product shows its primary photo first, then its extras, all with the placeholder as fallback (0.3573ms)
+  ✔ a verified product without extras shows exactly one image (5.2054ms)
+  ✔ an unverified, unapproved product shows one placeholder and never its stored photos (0.3203ms)
+  ✔ an approved product shows each of its stored photos (0.1736ms)
+  ✔ the real registry: every verified product gallery starts with its primary photo (0.2677ms)
+✔ product gallery (primary photo first, then approved extras) (6.6953ms)
+▶ server copy of the registry (used by order emails)
+  ✔ matches the client registry exactly (primary and extra photos) (1.7726ms)
+  ✔ verifiedPhotoFor never returns inherited keys (0.2099ms)
+✔ server copy of the registry (used by order emails) (2.1053ms)
+▶ extra photos follow the same documentation rules; numbered names are rejected
+  ✔ a numbered extra (a placeholder, not an approved photo) is rejected (36.5758ms)
+  ✔ a descriptive extra without its file or licence record is rejected (30.0285ms)
+  ✔ the registry as shipped has no extra photos yet (0.1856ms)
+✔ extra photos follow the same documentation rules; numbered names are rejected (67.093ms)
+▶ check:images rejects an incomplete registry entry
+  ✔ unknown product (9.9453ms)
+  ✔ a path the server validator would reject (7.8272ms)
+  ✔ a missing file (13.6398ms)
+  ✔ a missing licence record (7.8869ms)
+✔ check:images rejects an incomplete registry entry (39.5691ms)
+▶ sync-product-images.mjs path (prepared, never run by tests)
+  ✔ the path the script would store is accepted by the server LOCAL_IMAGE validator for all 40 products (0.4701ms)
+  ✔ the old flat path is what the validator rejects, which is why it was changed (0.0642ms)
+  ✔ the script reads and writes the demo folder only, and the client registry uses the same path shape (0.0737ms)
+✔ sync-product-images.mjs path (prepared, never run by tests) (0.7268ms)
+▶ wishlist page while the session is being checked
+  ✔ a SIGNED-IN customer sees a loading skeleton, not the sign-in panel (the bug) (190.88ms)
+  ✔ also while loading when the user object is already known (29.7349ms)
+  ✔ loading hides every other state too (empty, unavailable, error) (59.5168ms)
+✔ wishlist page while the session is being checked (281.4743ms)
+▶ wishlist page once the session is known (behaviour unchanged)
+  ✔ a guest sees the sign-in panel (16.5341ms)
+  ✔ a signed-in customer with nothing saved sees the empty state, not sign-in (13.5308ms)
+  ✔ a signed-in customer with saved products sees the grid (14.484ms)
+  ✔ the wishlist failing to load shows the error for a signed-in customer (22.3601ms)
+✔ wishlist page once the session is known (behaviour unchanged) (67.2448ms)
+▶ who owns the list
+  ✔ owner keys: loading, guest, admin and each customer are all different (0.8476ms)
+  ✔ cleanIds keeps valid unique ids in order and drops everything else (0.9249ms)
+✔ who owns the list (2.9593ms)
+▶ two accounts, two private wishlists
+  ✔ User A saves a product; User B does not see it and has an empty list and counter (6.7795ms)
+  ✔ adding for A does not change B, and removing for A does not change B (1.5588ms)
+  ✔ each account gets its own counter when they alternate (1.1284ms)
+  ✔ User A logs back in and gets their saved list restored (1.0057ms)
+  ✔ reloading the page restores the right account's list (a new store starts from the server) (1.1824ms)
+  ✔ the store cannot write a wishlist to the browser at all: it has no storage access, so lists are never shared between accounts (11.4619ms)
+✔ two accounts, two private wishlists (23.9954ms)
+▶ logout and account switching
+  ✔ logging out clears the active list at once (4.1771ms)
+  ✔ switching straight from A to B empties the list in the same step, before B's list arrives (1.2656ms)
+  ✔ while the session is loading no list is shown, and nothing can be saved (0.5758ms)
+  ✔ a slow response for A that arrives after B signed in is dropped (0.5387ms)
+  ✔ a slow response for A that arrives after logout is dropped (0.5146ms)
+  ✔ a failed save for A that is undone after B signed in does not touch B's list (1.248ms)
+  ✔ a failed save is undone for the same account (1.9814ms)
+  ✔ if the list cannot be loaded, nothing is shown and saving is refused until a retry works (1.8942ms)
+  ✔ admin accounts have no wishlist and send nothing (0.5889ms)
+✔ logout and account switching (13.7431ms)
+▶ guest wishlist: guests must have an empty wishlist
+  ✔ a guest always has an empty list, ready immediately, and nothing is requested from the server (1.5418ms)
+  ✔ a guest cannot save: the heart returns the sign-in action, the list stays empty and nothing is sent (0.3087ms)
+  ✔ a guest's empty list does not change when the same product is tapped repeatedly (0.3678ms)
+  ✔ an old guest list left in the browser by an earlier version is never read or shown (0.1571ms)
+  ✔ signing in starts from the account's own list, and signing out returns to an empty guest list (2.0171ms)
+  ✔ logging out in the middle of a save never leaks into the guest view (0.5546ms)
+✔ guest wishlist: guests must have an empty wishlist (5.4224ms)
+▶ long lists and cleaning up
+  ✔ a list of more than 50 products is kept in full (the 50-per-request limit only applies when the pages are fetched) (10.3478ms)
+  ✔ retain only hides missing products from the screen: it never deletes from the account (0.7849ms)
+  ✔ a product that becomes available again reappears the next time the list is loaded (0.5302ms)
+  ✔ toggling something that is not a product id does nothing (0.413ms)
+✔ long lists and cleaning up (12.3867ms)
+▶ quick repeated clicks
+  ✔ a remove is not sent until the add before it has finished, so they cannot be applied backwards (1.0993ms)
+  ✔ when every queued change fails, the screen returns to what the server still has (0.6081ms)
+  ✔ a change still queued for A is never sent once someone else is signed in (0.4698ms)
+✔ quick repeated clicks (2.4092ms)
+▶ failed changes restore the exact previous order
+  ✔ a failed removal puts the product back where it was (1.3781ms)
+  ✔ several removals in flight keep every position, whichever order they are answered in (1.8433ms)
+  ✔ remove then save again: every combination of answers ends with the server order and no duplicates (1.0217ms)
+  ✔ three quick taps with mixed failures still match the server (1.1095ms)
+  ✔ a removal that fails after switching accounts restores nothing into the new account (0.4527ms)
+  ✔ explicit removal sends exactly one remove request for that product (0.3574ms)
+✔ failed changes restore the exact previous order (6.5365ms)
+▶ empty is not the same as unavailable
+  ✔ nothing saved at all is "empty" (0.6104ms)
+  ✔ only unavailable products saved is "unavailable", and none of them is listed (0.4113ms)
+  ✔ hiding the last shown product on screen counts it as unavailable and deletes nothing (0.3882ms)
+  ✔ tapping a hidden product keeps its place if it works, and hides it again if it does not (0.5563ms)
+  ✔ loading, guest and load errors are never reported as empty (0.1788ms)
+  ✔ reload recovers from a failed load, and only then (0.6596ms)
+✔ empty is not the same as unavailable (3.1147ms)
+▶ the app is wired to the private wishlist
+  ✔ WishlistContext follows the signed-in user and no longer uses one shared localStorage key (0.3086ms)
+  ✔ the list on screen is empty until the store has switched to the current owner (0.0872ms)
+  ✔ the provider sits inside the auth provider so it can see who is signed in (0.325ms)
+  ✔ the store has no storage access at all, and the context tells guests to sign in (0.4206ms)
+  ✔ the service sends only a product id: no user id in the URL or body (0.2662ms)
+  ✔ the navbar counter reads the list of the current account (0.2987ms)
+  ✔ wishlist pages still fetch products in chunks of 50 and use the context list (0.5213ms)
+  ✔ the page tells "nothing saved" apart from "saved but unavailable" and never lists unavailable products (0.2756ms)
+  ✔ the context passes the load state and the unavailable count on, and the service reads them from the server (0.2404ms)
+✔ the app is wired to the private wishlist (3.1394ms)
+ℹ tests 780
+ℹ suites 132
+ℹ pass 772
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1348.2579
+
+✖ failing tests:
+
+test at tests\checkImages.test.mjs:60:1
+✖ every image this project refers to exists, including the ones built by code (240.2687ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'F:\vortex\client\src\utils\productFallback' imported from F:\vortex\client\src\utils\productImage.ts
+      at finalizeResolution (node:internal/modules/esm/resolve:241:11)
+      at moduleResolve (node:internal/modules/esm/resolve:846:10)
+      at defaultResolve (node:internal/modules/esm/resolve:973:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:766:56)
+      at #resolve (node:internal/modules/esm/loader:690:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:610:35)
+      at ModuleJob.syncLink (node:internal/modules/esm/module_job:277:33)
+      at ModuleJob.link (node:internal/modules/esm/module_job:389:17) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///F:/vortex/client/src/utils/productFallback'
+  }
+
+test at tests\imgFallback.test.mjs:112:3
+✖ all 40 exist as real WebP files, one per product, with no strays (the same check as npm run check:images) (80.5715ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'Fallback "balance-pilates-bodysuit2.webp" belongs to no product',
+  +   'Fallback "current-swim-shorts2.webp" belongs to no product'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///F:/vortex/client/tests/imgFallback.test.mjs:115:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Fallback "balance-pilates-bodysuit2.webp" belongs to no product', 'Fallback "current-swim-shorts2.webp" belongs to no product' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\optionPicker.test.mjs:99:3
+✖ each group has exactly ONE radio in the Tab order (roving tabindex), and every radio knows its value (82.4885ms)
+  TypeError [Error]: (0 , productImage_1.productGallery) is not a function
+      at ProductDetail (eval at load (file:///F:/vortex/client/tests/helpers/loadTsx.mjs:30:5), <anonymous>:125:53)
+      at Fb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:65:44)
+      at Ib (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:67:254)
+      at W (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:73:89)
+      at Eb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:82:216)
+      at Vb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:97:145)
+      at exports.renderToStaticMarkup (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:99:279)
+      at render (file:///F:/vortex/client/tests/optionPicker.test.mjs:94:12)
+      at TestContext.<anonymous> (file:///F:/vortex/client/tests/optionPicker.test.mjs:100:18)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+
+test at tests\optionPicker.test.mjs:107:3
+✖ with nothing selected the tab stop is the first available option (48.2268ms)
+  TypeError [Error]: (0 , productImage_1.productGallery) is not a function
+      at ProductDetail (eval at load (file:///F:/vortex/client/tests/helpers/loadTsx.mjs:30:5), <anonymous>:125:53)
+      at Fb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:65:44)
+      at Ib (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:67:254)
+      at W (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:73:89)
+      at Eb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:82:216)
+      at Vb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:97:145)
+      at exports.renderToStaticMarkup (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:99:279)
+      at render (file:///F:/vortex/client/tests/optionPicker.test.mjs:94:12)
+      at TestContext.<anonymous> (file:///F:/vortex/client/tests/optionPicker.test.mjs:108:18)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+
+test at tests\optionPicker.test.mjs:111:3
+✖ an option that is out of stock everywhere is disabled and is never the tab stop (46.2434ms)
+  TypeError [Error]: (0 , productImage_1.productGallery) is not a function
+      at ProductDetail (eval at load (file:///F:/vortex/client/tests/helpers/loadTsx.mjs:30:5), <anonymous>:125:53)
+      at Fb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:65:44)
+      at Ib (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:67:254)
+      at W (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:73:89)
+      at Eb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:82:216)
+      at Vb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:97:145)
+      at exports.renderToStaticMarkup (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:99:279)
+      at render (file:///F:/vortex/client/tests/optionPicker.test.mjs:94:12)
+      at TestContext.<anonymous> (file:///F:/vortex/client/tests/optionPicker.test.mjs:112:103)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+
+test at tests\optionPicker.test.mjs:115:3
+✖ the groups are real radio groups with checked state and the keyboard handler attached in source (32.7409ms)
+  TypeError [Error]: (0 , productImage_1.productGallery) is not a function
+      at ProductDetail (eval at load (file:///F:/vortex/client/tests/helpers/loadTsx.mjs:30:5), <anonymous>:125:53)
+      at Fb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:65:44)
+      at Ib (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:67:254)
+      at W (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:73:89)
+      at Eb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:82:216)
+      at Vb (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:97:145)
+      at exports.renderToStaticMarkup (F:\vortex\client\node_modules\react-dom\cjs\react-dom-server-legacy.node.production.min.js:99:279)
+      at render (file:///F:/vortex/client/tests/optionPicker.test.mjs:94:12)
+      at TestContext.<anonymous> (file:///F:/vortex/client/tests/optionPicker.test.mjs:116:18)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+
+test at tests\productImages.test.mjs:119:5
+✖ pages/ProductDetail.tsx uses productImage and never a raw product photo (2.0423ms)
+  AssertionError [ERR_ASSERTION]: uses productImage
+      at TestContext.<anonymous> (file:///F:/vortex/client/tests/productImages.test.mjs:121:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'import { useEffect, useMemo, useState, type KeyboardEvent } from \'react\';\nimport { Link, useParams } from \'react-router-dom\';\nimport { ChevronDown, Heart, RotateCcw, ShoppingBag, Truck } from \'lucide-react\';\nimport { productService } from \'../services/api\';\nimport { useAsync } from \'../hooks/useAsync\';\nimport { useDocumentTitle } from \'../hooks/useDocumentTitle\';\nimport { setDescription, setNoIndex } from \'../components/Seo\';\nimport { shortDescription } from \'../utils/seo\';\nimport { useCart } from \'../context/CartContext\';\nimport { useWishlist } from \'../context/WishlistContext\';\nimport { useToast } from \'../context/ToastContext\';\nimport { useAuth } from \'../context/AuthContext\';\nimport { discountPercent, formatPrice, variantKey } from \'../utils/format\';\nimport { useShopConfig } from \'../hooks/useShopConfig\';\nimport { ADMIN_SHOPPING_NOTICE, canShop } from \'../utils/shopperAccess\';\nimport { freeShippingLabel } from \'../utils/storeText\';\nimport Img from \'../components/Img\';\nimport { productGallery } from \'../utils/productImage\';\nimport { changed, chooseColor, chooseSize, nextRadioValue, reconcile, rovingTabStop } from \'../utils/optionPicker\';\nimport Rating from \'../components/Rating\';\nimport QuantitySelector from \'../components/QuantitySelector\';\nimport ProductGrid from \'../components/ProductGrid\';\nimport SectionHeading from \'../components/SectionHeading\';\nimport ErrorState from \'../components/ErrorState\';\nimport NotFound from \'./NotFound\';\nimport type { Product } from \'../types\';\n\nfunction Accordion({ title, children }: { title: string; children: React.ReactNode }) {\n  return (\n    <details className="group border-b border-neutral-200 py-4">\n      <summary className="flex cursor-pointer list-none items-center justify-between font-display text-xl font-bold uppercase tracking-wide">\n        {title}<ChevronDown size={18} className="transition-transform group-open:rotate-180" />\n      </summary>\n      <div className="mt-3 text-sm leading-relaxed text-neutral-600">{children}</div>\n    </details>\n  );\n}\n\nexport default function ProductDetail() {\n  const { slug = \'\' } = useParams();\n  const shop = useShopConfig();\n  const { data: product, loading, error, reload } = useAsync((s) => productService.bySlug(slug, s), [slug]);\n  const { data: related, loading: relLoading, error: relError } = useAsync((s) => (product ? productService.related(product, 4, s) : Promise.resolve([] as Product[])), [product?.id]);\n  const cart = useCart();\n  const wishlist = useWishlist();\n  const { toast } = useToast();\n  const { user } = useAuth();\n  const shopper = canShop(user?.role); // admins manage products here; they do not buy\n  const [img, setImg] = useState(0);\n  const [size, setSize] = useState<string | null>(null);\n  const [color, setColor] = useState<string | null>(null);\n  const [qty, setQty] = useState(1);\n  const [attempted, setAttempted] = useState(false);\n  const [notice, setNotice] = useState<string | null>(null); // why a selection was cleared (announced to screen readers)\n\n  useEffect(() => {\n    setImg(0); setColor(null); setQty(1); setAttempted(false); setNotice(null);\n    setSize(product && product.sizes.length === 1 ? product.sizes[0] : null);\n  }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps\n  useDocumentTitle(product?.name);\n  useEffect(() => {\n    if (product) setDescription(shortDescription(product.description));\n    else if (error) setNoIndex(true); // a product that cannot be shown should not be indexed\n  }, [product, error]);\n\n  const stock = useMemo(() => (product && size && color ? product.stock[variantKey(size, color)] ?? 0 : null), [product, size, color]);\n  useEffect(() => { if (stock !== null && qty > Math.max(stock, 1)) setQty(Math.max(stock, 1)); }, [stock, qty]);\n  // If the product data changes under the customer (refreshed stock, edited product) a selected size or colour that is no longer\n  // available is cleared, so Add to cart is never offered for something that cannot be bought. See utils/optionPicker.ts.\n  useEffect(() => {\n    if (!product) return;\n    const r = reconcile({ size, color }, (s, c) => product.stock[variantKey(s, c)] ?? 0, product.sizes, product.colors.map((c) => c.name));\n    if (changed({ size, color }, r)) { setSize(r.size); setColor(r.color); setNotice(r.notice); }\n  }, [product, size, color]);\n\n  if (loading) return <div className="container-x grid animate-pulse gap-10 py-10 lg:grid-cols-2"><div className="aspect-[4/5] bg-neutral-200" /><div className="space-y-4"><div className="h-10 w-2/3 bg-neutral-200" /><div className="h-6 w-1/4 bg-neutral-200" /><div className="h-40 bg-neutral-200" /></div></div>;\n  if (error) return <div className="container-x"><ErrorState error={error} onRetry={reload} /></div>;\n  if (!product) return <NotFound />;\n\n  const p = product;\n  const off = discountPercent(p);\n  const price = p.salePrice ?? p.price;\n  const sizeAvailable = (s: string) => (color ? (p.stock[variantKey(s, color)] ?? 0) > 0 : p.colors.some((c) => (p.stock[variantKey(s, c.name)] ?? 0) > 0));\n  const colorAvailable = (c: string) => (size ? (p.stock[variantKey(size, c)] ?? 0) > 0 : p.sizes.some((s) => (p.stock[variantKey(s, c)] ?? 0) > 0));\n  const stockOf = (s: string, c: string) => p.stock[variantKey(s, c)] ?? 0;\n  const pickColor = (c: string) => { const r = chooseColor({ size, color }, c, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };\n  const pickSize = (s: string) => { const r = chooseSize({ size, color }, s, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };\n  const colorNames = p.colors.map((c) => c.name);\n  const colorStop = rovingTabStop(colorNames, colorNames.map(colorAvailable), color);\n  const sizeStop = rovingTabStop(p.sizes, p.sizes.map(sizeAvailable), size);\n  // Radio-group keyboard model: arrows move AND select, Home/End jump, unavailable options are skipped. Only one radio per group is in the Tab order.\n  const radioKeys = (values: string[], enabled: boolean[], select: (v: string) => void) => (e: KeyboardEvent<HTMLDivElement>) => {\n    const from = (e.target as HTMLElement).closest<HTMLElement>(\'[role="radio"]\')?.dataset.value ?? null;\n    const next = nextRadioValue(values, enabled, from, e.key);\n    if (next === null) return;\n    e.preventDefault();\n    select(next);\n    Array.from(e.currentTarget.querySelectorAll<HTMLElement>(\'[role="radio"]\')).find((b) => b.dataset.value === next)?.focus();\n  };\n\n  const addToCart = () => {\n    setAttempted(true);\n    if (!size || !color) return toast(`Please select ${!size && !color ? \'a size and colour\' : !size ? \'a size\' : \'a colour\'}`, \'error\');\n    const res = cart.addItem({ productId: p.id, slug: p.slug, name: p.name, image: p.images[0], unitPrice: price, size, color, quantity: qty, maxStock: stock ?? 0 });\n    if (!res.ok) return toast(res.message, \'error\');\n    cart.openCart(); // the drawer itself is the confirmation\n  };\n\n  const liked = wishlist.has(p.id);\n  const stockLabel = stock === null ? \'Select a size and colour to see availability\'\n    : stock === 0 ? \'Out of stock\' : stock <= 3 ? `Only ${stock} left in stock` : \'In stock\';\n  const stockColor = stock === 0 ? \'text-red-600\' : stock !== null && stock <= 3 ? \'text-brand\' : stock === null ? \'text-neutral-500\' : \'text-green-700\';\n\n  // Verified products show their primary photo (plus approved extras); approved products their stored photos; everyone else one placeholder (utils/productImage.ts).\n  const shots = productGallery(p.slug, p.images);\n  return (\n    <div className="container-x py-6 pb-28 lg:py-10">\n      <nav className="mb-5 text-xs text-neutral-500" aria-label="Breadcrumb">\n        <Link to="/" className="hover:text-brand">Home</Link> / <Link to="/shop" className="hover:text-brand">Shop</Link> / <Link to={`/shop?category=${encodeURIComponent(p.category)}`} className="hover:text-brand">{p.category}</Link> / <span className="text-neutral-900">{p.name}</span>\n      </nav>\n\n      <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">\n        <div className="flex flex-col-reverse gap-3 self-start sm:flex-row lg:sticky lg:top-28">\n          <div className="flex gap-3 sm:flex-col">\n            {shots.map((shot, i) => (\n              <button key={i} onClick={() => setImg(i)} aria-label={`View image ${i + 1}`} aria-current={i === img ? \'true\' : undefined}\n                className={`aspect-square w-20 shrink-0 overflow-hidden border-2 bg-neutral-100 transition-colors ${i === img ? \'border-brand\' : \'border-transparent hover:border-neutral-400\'}`}>\n                <Img {...shot} alt="" className="h-full w-full object-cover" />\n              </button>\n            ))}\n          </div>\n          <div className="group relative flex-1 overflow-hidden bg-neutral-100">\n            <Img key={img} {...shots[img]} alt={p.name} loading="eager" className="aspect-[4/5] w-full animate-fade-in object-cover transition-transform duration-700 group-hover:scale-105" />\n            <div className="absolute left-4 top-4 flex flex-col gap-1.5">\n              {p.isNew && <span className="bg-neutral-950 px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">New</span>}\n              {off > 0 && <span className="bg-brand px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">-{off}%</span>}\n            </div>\n          </div>\n        </div>\n\n        <div>\n          <p className="text-sm uppercase tracking-wider text-neutral-500">{p.category} / {p.gender}</p>\n          <h1 className="mt-1 text-5xl font-extrabold leading-none sm:text-6xl">{p.name}</h1>\n          {p.reviewCount > 0 && <div className="mt-3"><Rating value={p.rating} count={p.reviewCount} size={16} /></div>}\n          <div className="mt-4 flex items-baseline gap-3">\n            <span className={`text-3xl font-bold ${p.salePrice ? \'text-brand\' : \'\'}`}>{formatPrice(price)}</span>\n            {p.salePrice && <span className="text-lg text-neutral-400 line-through">{formatPrice(p.price)}</span>}\n          </div>\n          <p cl'... 7866 more characters,
+    expected: /productImage\(/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\productImages.test.mjs:127:3
+✖ ProductDetail shows only one thumbnail for an unapproved product (2.7071ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /isApprovedPhoto\(p\.slug\) \? p\.images : \[undefined\]/. Input:
+  
+  "import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';\n" +
+    "import { Link, useParams } from 'react-router-dom';\n" +
+    "import { ChevronDown, Heart, RotateCcw, ShoppingBag, Truck } from 'lucide-react';\n" +
+    "import { productService } from '../services/api';\n" +
+    "import { useAsync } from '../hooks/useAsync';\n" +
+    "import { useDocumentTitle } from '../hooks/useDocumentTitle';\n" +
+    "import { setDescription, setNoIndex } from '../components/Seo';\n" +
+    "import { shortDescription } from '../utils/seo';\n" +
+    "import { useCart } from '../context/CartContext';\n" +
+    "import { useWishlist } from '../context/WishlistContext';\n" +
+    "import { useToast } from '../context/ToastContext';\n" +
+    "import { useAuth } from '../context/AuthContext';\n" +
+    "import { discountPercent, formatPrice, variantKey } from '../utils/format';\n" +
+    "import { useShopConfig } from '../hooks/useShopConfig';\n" +
+    "import { ADMIN_SHOPPING_NOTICE, canShop } from '../utils/shopperAccess';\n" +
+    "import { freeShippingLabel } from '../utils/storeText';\n" +
+    "import Img from '../components/Img';\n" +
+    "import { productGallery } from '../utils/productImage';\n" +
+    "import { changed, chooseColor, chooseSize, nextRadioValue, reconcile, rovingTabStop } from '../utils/optionPicker';\n" +
+    "import Rating from '../components/Rating';\n" +
+    "import QuantitySelector from '../components/QuantitySelector';\n" +
+    "import ProductGrid from '../components/ProductGrid';\n" +
+    "import SectionHeading from '../components/SectionHeading';\n" +
+    "import ErrorState from '../components/ErrorState';\n" +
+    "import NotFound from './NotFound';\n" +
+    "import type { Product } from '../types';\n" +
+    '\n' +
+    'function Accordion({ title, children }: { title: string; children: React.ReactNode }) {\n' +
+    '  return (\n' +
+    '    <details className="group border-b border-neutral-200 py-4">\n' +
+    '      <summary className="flex cursor-pointer list-none items-center justify-between font-display text-xl font-bold uppercase tracking-wide">\n' +
+    '        {title}<ChevronDown size={18} className="transition-transform group-open:rotate-180" />\n' +
+    '      </summary>\n' +
+    '      <div className="mt-3 text-sm leading-relaxed text-neutral-600">{children}</div>\n' +
+    '    </details>\n' +
+    '  );\n' +
+    '}\n' +
+    '\n' +
+    'export default function ProductDetail() {\n' +
+    "  const { slug = '' } = useParams();\n" +
+    '  const shop = useShopConfig();\n' +
+    '  const { data: product, loading, error, reload } = useAsync((s) => productService.bySlug(slug, s), [slug]);\n' +
+    '  const { data: related, loading: relLoading, error: relError } = useAsync((s) => (product ? productService.related(product, 4, s) : Promise.resolve([] as Product[])), [product?.id]);\n' +
+    '  const cart = useCart();\n' +
+    '  const wishlist = useWishlist();\n' +
+    '  const { toast } = useToast();\n' +
+    '  const { user } = useAuth();\n' +
+    '  const shopper = canShop(user?.role); // admins manage products here; they do not buy\n' +
+    '  const [img, setImg] = useState(0);\n' +
+    '  const [size, setSize] = useState<string | null>(null);\n' +
+    '  const [color, setColor] = useState<string | null>(null);\n' +
+    '  const [qty, setQty] = useState(1);\n' +
+    '  const [attempted, setAttempted] = useState(false);\n' +
+    '  const [notice, setNotice] = useState<string | null>(null); // why a selection was cleared (announced to screen readers)\n' +
+    '\n' +
+    '  useEffect(() => {\n' +
+    '    setImg(0); setColor(null); setQty(1); setAttempted(false); setNotice(null);\n' +
+    '    setSize(product && product.sizes.length === 1 ? product.sizes[0] : null);\n' +
+    '  }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps\n' +
+    '  useDocumentTitle(product?.name);\n' +
+    '  useEffect(() => {\n' +
+    '    if (product) setDescription(shortDescription(product.description));\n' +
+    '    else if (error) setNoIndex(true); // a product that cannot be shown should not be indexed\n' +
+    '  }, [product, error]);\n' +
+    '\n' +
+    '  const stock = useMemo(() => (product && size && color ? product.stock[variantKey(size, color)] ?? 0 : null), [product, size, color]);\n' +
+    '  useEffect(() => { if (stock !== null && qty > Math.max(stock, 1)) setQty(Math.max(stock, 1)); }, [stock, qty]);\n' +
+    '  // If the product data changes under the customer (refreshed stock, edited product) a selected size or colour that is no longer\n' +
+    '  // available is cleared, so Add to cart is never offered for something that cannot be bought. See utils/optionPicker.ts.\n' +
+    '  useEffect(() => {\n' +
+    '    if (!product) return;\n' +
+    '    const r = reconcile({ size, color }, (s, c) => product.stock[variantKey(s, c)] ?? 0, product.sizes, product.colors.map((c) => c.name));\n' +
+    '    if (changed({ size, color }, r)) { setSize(r.size); setColor(r.color); setNotice(r.notice); }\n' +
+    '  }, [product, size, color]);\n' +
+    '\n' +
+    '  if (loading) return <div className="container-x grid animate-pulse gap-10 py-10 lg:grid-cols-2"><div className="aspect-[4/5] bg-neutral-200" /><div className="space-y-4"><div className="h-10 w-2/3 bg-neutral-200" /><div className="h-6 w-1/4 bg-neutral-200" /><div className="h-40 bg-neutral-200" /></div></div>;\n' +
+    '  if (error) return <div className="container-x"><ErrorState error={error} onRetry={reload} /></div>;\n' +
+    '  if (!product) return <NotFound />;\n' +
+    '\n' +
+    '  const p = product;\n' +
+    '  const off = discountPercent(p);\n' +
+    '  const price = p.salePrice ?? p.price;\n' +
+    '  const sizeAvailable = (s: string) => (color ? (p.stock[variantKey(s, color)] ?? 0) > 0 : p.colors.some((c) => (p.stock[variantKey(s, c.name)] ?? 0) > 0));\n' +
+    '  const colorAvailable = (c: string) => (size ? (p.stock[variantKey(size, c)] ?? 0) > 0 : p.sizes.some((s) => (p.stock[variantKey(s, c)] ?? 0) > 0));\n' +
+    '  const stockOf = (s: string, c: string) => p.stock[variantKey(s, c)] ?? 0;\n' +
+    '  const pickColor = (c: string) => { const r = chooseColor({ size, color }, c, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };\n' +
+    '  const pickSize = (s: string) => { const r = chooseSize({ size, color }, s, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };\n' +
+    '  const colorNames = p.colors.map((c) => c.name);\n' +
+    '  const colorStop = rovingTabStop(colorNames, colorNames.map(colorAvailable), color);\n' +
+    '  const sizeStop = rovingTabStop(p.sizes, p.sizes.map(sizeAvailable), size);\n' +
+    '  // Radio-group keyboard model: arrows move AND select, Home/End jump, unavailable options are skipped. Only one radio per group is in the Tab order.\n' +
+    '  const radioKeys = (values: string[], enabled: boolean[], select: (v: string) => void) => (e: KeyboardEvent<HTMLDivElement>) => {\n' +
+    `    const from = (e.target as HTMLElement).closest<HTMLElement>('[role="radio"]')?.dataset.value ?? null;\n` +
+    '    const next = nextRadioValue(values, enabled, from, e.key);\n' +
+    '    if (next === null) return;\n' +
+    '    e.preventDefault();\n' +
+    '    select(next);\n' +
+    `    Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')).find((b) => b.dataset.value === next)?.focus();\n` +
+    '  };\n' +
+    '\n' +
+    '  const addToCart = () => {\n' +
+    '    setAttempted(true);\n' +
+    "    if (!size || !color) return toast(`Please select ${!size && !color ? 'a size and colour' : !size ? 'a size' : 'a colour'}`, 'error');\n" +
+    '    const res = cart.addItem({ productId: p.id, slug: p.slug, name: p.name, image: p.images[0], unitPrice: price, size, color, quantity: qty, maxStock: stock ?? 0 });\n' +
+    "    if (!res.ok) return toast(res.message, 'error');\n" +
+    '    cart.openCart(); // the drawer itself is the confirmation\n' +
+    '  };\n' +
+    '\n' +
+    '  const liked = wishlist.has(p.id);\n' +
+    "  const stockLabel = stock === null ? 'Select a size and colour to see availability'\n" +
+    "    : stock === 0 ? 'Out of stock' : stock <= 3 ? `Only ${stock} left in stock` : 'In stock';\n" +
+    "  const stockColor = stock === 0 ? 'text-red-600' : stock !== null && stock <= 3 ? 'text-brand' : stock === null ? 'text-neutral-500' : 'text-green-700';\n" +
+    '\n' +
+    '  // Verified products show their primary photo (plus approved extras); approved products their stored photos; everyone else one placeholder (utils/productImage.ts).\n' +
+    '  const shots = productGallery(p.slug, p.images);\n' +
+    '  return (\n' +
+    '    <div className="container-x py-6 pb-28 lg:py-10">\n' +
+    '      <nav className="mb-5 text-xs text-neutral-500" aria-label="Breadcrumb">\n' +
+    '        <Link to="/" className="hover:text-brand">Home</Link> / <Link to="/shop" className="hover:text-brand">Shop</Link> / <Link to={`/shop?category=${encodeURIComponent(p.category)}`} className="hover:text-brand">{p.category}</Link> / <span className="text-neutral-900">{p.name}</span>\n' +
+    '      </nav>\n' +
+    '\n' +
+    '      <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">\n' +
+    '        <div className="flex flex-col-reverse gap-3 self-start sm:flex-row lg:sticky lg:top-28">\n' +
+    '          <div className="flex gap-3 sm:flex-col">\n' +
+    '            {shots.map((shot, i) => (\n' +
+    "              <button key={i} onClick={() => setImg(i)} aria-label={`View image ${i + 1}`} aria-current={i === img ? 'true' : undefined}\n" +
+    "                className={`aspect-square w-20 shrink-0 overflow-hidden border-2 bg-neutral-100 transition-colors ${i === img ? 'border-brand' : 'border-transparent hover:border-neutral-400'}`}>\n" +
+    '                <Img {...shot} alt="" className="h-full w-full object-cover" />\n' +
+    '              </button>\n' +
+    '            ))}\n' +
+    '          </div>\n' +
+    '          <div className="group relative flex-1 overflow-hidden bg-neutral-100">\n' +
+    '            <Img key={img} {...shots[img]} alt={p.name} loading="eager" className="aspect-[4/5] w-full animate-fade-in object-cover transition-transform duration-700 group-hover:scale-105" />\n' +
+    '            <div className="absolute left-4 top-4 flex flex-col gap-1.5">\n' +
+    '              {p.isNew && <span className="bg-neutral-950 px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">New</span>}\n' +
+    '              {off > 0 && <span className="bg-brand px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">-{off}%</span>}\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '        </div>\n' +
+    '\n' +
+    '        <div>\n' +
+    '          <p className="text-sm uppercase tracking-wider text-neutral-500">{p.category} / {p.gender}</p>\n' +
+    '          <h1 className="mt-1 text-5xl font-extrabold leading-none sm:text-6xl">{p.name}</h1>\n' +
+    '          {p.reviewCount > 0 && <div className="mt-3"><Rating value={p.rating} count={p.reviewCount} size={16} /></div>}\n' +
+    '          <div className="mt-4 flex items-baseline gap-3">\n' +
+    "            <span className={`text-3xl font-bold ${p.salePrice ? 'text-brand' : ''}`}>{formatPrice(price)}</span>\n" +
+    '            {p.salePrice && <span className="text-lg text-neutral-400 line-through">{formatPrice(p.price)}</span>}\n' +
+    '          </div>\n' +
+    '          <p cl'... 7866 more characters
+  
+      at TestContext.<anonymous> (file:///F:/vortex/client/tests/productImages.test.mjs:129:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'import { useEffect, useMemo, useState, type KeyboardEvent } from \'react\';\nimport { Link, useParams } from \'react-router-dom\';\nimport { ChevronDown, Heart, RotateCcw, ShoppingBag, Truck } from \'lucide-react\';\nimport { productService } from \'../services/api\';\nimport { useAsync } from \'../hooks/useAsync\';\nimport { useDocumentTitle } from \'../hooks/useDocumentTitle\';\nimport { setDescription, setNoIndex } from \'../components/Seo\';\nimport { shortDescription } from \'../utils/seo\';\nimport { useCart } from \'../context/CartContext\';\nimport { useWishlist } from \'../context/WishlistContext\';\nimport { useToast } from \'../context/ToastContext\';\nimport { useAuth } from \'../context/AuthContext\';\nimport { discountPercent, formatPrice, variantKey } from \'../utils/format\';\nimport { useShopConfig } from \'../hooks/useShopConfig\';\nimport { ADMIN_SHOPPING_NOTICE, canShop } from \'../utils/shopperAccess\';\nimport { freeShippingLabel } from \'../utils/storeText\';\nimport Img from \'../components/Img\';\nimport { productGallery } from \'../utils/productImage\';\nimport { changed, chooseColor, chooseSize, nextRadioValue, reconcile, rovingTabStop } from \'../utils/optionPicker\';\nimport Rating from \'../components/Rating\';\nimport QuantitySelector from \'../components/QuantitySelector\';\nimport ProductGrid from \'../components/ProductGrid\';\nimport SectionHeading from \'../components/SectionHeading\';\nimport ErrorState from \'../components/ErrorState\';\nimport NotFound from \'./NotFound\';\nimport type { Product } from \'../types\';\n\nfunction Accordion({ title, children }: { title: string; children: React.ReactNode }) {\n  return (\n    <details className="group border-b border-neutral-200 py-4">\n      <summary className="flex cursor-pointer list-none items-center justify-between font-display text-xl font-bold uppercase tracking-wide">\n        {title}<ChevronDown size={18} className="transition-transform group-open:rotate-180" />\n      </summary>\n      <div className="mt-3 text-sm leading-relaxed text-neutral-600">{children}</div>\n    </details>\n  );\n}\n\nexport default function ProductDetail() {\n  const { slug = \'\' } = useParams();\n  const shop = useShopConfig();\n  const { data: product, loading, error, reload } = useAsync((s) => productService.bySlug(slug, s), [slug]);\n  const { data: related, loading: relLoading, error: relError } = useAsync((s) => (product ? productService.related(product, 4, s) : Promise.resolve([] as Product[])), [product?.id]);\n  const cart = useCart();\n  const wishlist = useWishlist();\n  const { toast } = useToast();\n  const { user } = useAuth();\n  const shopper = canShop(user?.role); // admins manage products here; they do not buy\n  const [img, setImg] = useState(0);\n  const [size, setSize] = useState<string | null>(null);\n  const [color, setColor] = useState<string | null>(null);\n  const [qty, setQty] = useState(1);\n  const [attempted, setAttempted] = useState(false);\n  const [notice, setNotice] = useState<string | null>(null); // why a selection was cleared (announced to screen readers)\n\n  useEffect(() => {\n    setImg(0); setColor(null); setQty(1); setAttempted(false); setNotice(null);\n    setSize(product && product.sizes.length === 1 ? product.sizes[0] : null);\n  }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps\n  useDocumentTitle(product?.name);\n  useEffect(() => {\n    if (product) setDescription(shortDescription(product.description));\n    else if (error) setNoIndex(true); // a product that cannot be shown should not be indexed\n  }, [product, error]);\n\n  const stock = useMemo(() => (product && size && color ? product.stock[variantKey(size, color)] ?? 0 : null), [product, size, color]);\n  useEffect(() => { if (stock !== null && qty > Math.max(stock, 1)) setQty(Math.max(stock, 1)); }, [stock, qty]);\n  // If the product data changes under the customer (refreshed stock, edited product) a selected size or colour that is no longer\n  // available is cleared, so Add to cart is never offered for something that cannot be bought. See utils/optionPicker.ts.\n  useEffect(() => {\n    if (!product) return;\n    const r = reconcile({ size, color }, (s, c) => product.stock[variantKey(s, c)] ?? 0, product.sizes, product.colors.map((c) => c.name));\n    if (changed({ size, color }, r)) { setSize(r.size); setColor(r.color); setNotice(r.notice); }\n  }, [product, size, color]);\n\n  if (loading) return <div className="container-x grid animate-pulse gap-10 py-10 lg:grid-cols-2"><div className="aspect-[4/5] bg-neutral-200" /><div className="space-y-4"><div className="h-10 w-2/3 bg-neutral-200" /><div className="h-6 w-1/4 bg-neutral-200" /><div className="h-40 bg-neutral-200" /></div></div>;\n  if (error) return <div className="container-x"><ErrorState error={error} onRetry={reload} /></div>;\n  if (!product) return <NotFound />;\n\n  const p = product;\n  const off = discountPercent(p);\n  const price = p.salePrice ?? p.price;\n  const sizeAvailable = (s: string) => (color ? (p.stock[variantKey(s, color)] ?? 0) > 0 : p.colors.some((c) => (p.stock[variantKey(s, c.name)] ?? 0) > 0));\n  const colorAvailable = (c: string) => (size ? (p.stock[variantKey(size, c)] ?? 0) > 0 : p.sizes.some((s) => (p.stock[variantKey(s, c)] ?? 0) > 0));\n  const stockOf = (s: string, c: string) => p.stock[variantKey(s, c)] ?? 0;\n  const pickColor = (c: string) => { const r = chooseColor({ size, color }, c, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };\n  const pickSize = (s: string) => { const r = chooseSize({ size, color }, s, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };\n  const colorNames = p.colors.map((c) => c.name);\n  const colorStop = rovingTabStop(colorNames, colorNames.map(colorAvailable), color);\n  const sizeStop = rovingTabStop(p.sizes, p.sizes.map(sizeAvailable), size);\n  // Radio-group keyboard model: arrows move AND select, Home/End jump, unavailable options are skipped. Only one radio per group is in the Tab order.\n  const radioKeys = (values: string[], enabled: boolean[], select: (v: string) => void) => (e: KeyboardEvent<HTMLDivElement>) => {\n    const from = (e.target as HTMLElement).closest<HTMLElement>(\'[role="radio"]\')?.dataset.value ?? null;\n    const next = nextRadioValue(values, enabled, from, e.key);\n    if (next === null) return;\n    e.preventDefault();\n    select(next);\n    Array.from(e.currentTarget.querySelectorAll<HTMLElement>(\'[role="radio"]\')).find((b) => b.dataset.value === next)?.focus();\n  };\n\n  const addToCart = () => {\n    setAttempted(true);\n    if (!size || !color) return toast(`Please select ${!size && !color ? \'a size and colour\' : !size ? \'a size\' : \'a colour\'}`, \'error\');\n    const res = cart.addItem({ productId: p.id, slug: p.slug, name: p.name, image: p.images[0], unitPrice: price, size, color, quantity: qty, maxStock: stock ?? 0 });\n    if (!res.ok) return toast(res.message, \'error\');\n    cart.openCart(); // the drawer itself is the confirmation\n  };\n\n  const liked = wishlist.has(p.id);\n  const stockLabel = stock === null ? \'Select a size and colour to see availability\'\n    : stock === 0 ? \'Out of stock\' : stock <= 3 ? `Only ${stock} left in stock` : \'In stock\';\n  const stockColor = stock === 0 ? \'text-red-600\' : stock !== null && stock <= 3 ? \'text-brand\' : stock === null ? \'text-neutral-500\' : \'text-green-700\';\n\n  // Verified products show their primary photo (plus approved extras); approved products their stored photos; everyone else one placeholder (utils/productImage.ts).\n  const shots = productGallery(p.slug, p.images);\n  return (\n    <div className="container-x py-6 pb-28 lg:py-10">\n      <nav className="mb-5 text-xs text-neutral-500" aria-label="Breadcrumb">\n        <Link to="/" className="hover:text-brand">Home</Link> / <Link to="/shop" className="hover:text-brand">Shop</Link> / <Link to={`/shop?category=${encodeURIComponent(p.category)}`} className="hover:text-brand">{p.category}</Link> / <span className="text-neutral-900">{p.name}</span>\n      </nav>\n\n      <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">\n        <div className="flex flex-col-reverse gap-3 self-start sm:flex-row lg:sticky lg:top-28">\n          <div className="flex gap-3 sm:flex-col">\n            {shots.map((shot, i) => (\n              <button key={i} onClick={() => setImg(i)} aria-label={`View image ${i + 1}`} aria-current={i === img ? \'true\' : undefined}\n                className={`aspect-square w-20 shrink-0 overflow-hidden border-2 bg-neutral-100 transition-colors ${i === img ? \'border-brand\' : \'border-transparent hover:border-neutral-400\'}`}>\n                <Img {...shot} alt="" className="h-full w-full object-cover" />\n              </button>\n            ))}\n          </div>\n          <div className="group relative flex-1 overflow-hidden bg-neutral-100">\n            <Img key={img} {...shots[img]} alt={p.name} loading="eager" className="aspect-[4/5] w-full animate-fade-in object-cover transition-transform duration-700 group-hover:scale-105" />\n            <div className="absolute left-4 top-4 flex flex-col gap-1.5">\n              {p.isNew && <span className="bg-neutral-950 px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">New</span>}\n              {off > 0 && <span className="bg-brand px-3 py-1 font-display text-base font-bold uppercase tracking-wider text-white">-{off}%</span>}\n            </div>\n          </div>\n        </div>\n\n        <div>\n          <p className="text-sm uppercase tracking-wider text-neutral-500">{p.category} / {p.gender}</p>\n          <h1 className="mt-1 text-5xl font-extrabold leading-none sm:text-6xl">{p.name}</h1>\n          {p.reviewCount > 0 && <div className="mt-3"><Rating value={p.rating} count={p.reviewCount} size={16} /></div>}\n          <div className="mt-4 flex items-baseline gap-3">\n            <span className={`text-3xl font-bold ${p.salePrice ? \'text-brand\' : \'\'}`}>{formatPrice(price)}</span>\n            {p.salePrice && <span className="text-lg text-neutral-400 line-through">{formatPrice(p.price)}</span>}\n          </div>\n          <p cl'... 7866 more characters,
+    expected: /isApprovedPhoto\(p\.slug\) \? p\.images : \[undefined\]/,
+    operator: 'match',
+    diff: 'simple'
+  }

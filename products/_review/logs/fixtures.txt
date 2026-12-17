@@ -1,0 +1,2 @@
+products 40 categories 8
+lagoon images [ '/images/products/demo/photo-36.webp' ]

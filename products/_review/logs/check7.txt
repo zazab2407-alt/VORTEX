@@ -1,0 +1,5 @@
+
+> vortex-client@1.0.0 check:images
+> node scripts/check-images.mjs
+
+All 121 local image references exist in client/public, all 40 placeholders are valid, 21 approved photo(s) fully documented, 0 real photo(s) waiting for review (the placeholder is shown meanwhile).

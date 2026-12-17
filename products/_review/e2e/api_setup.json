@@ -1,0 +1,99 @@
+{
+ "login": {
+  "status": 200,
+  "ok": true,
+  "role": "admin",
+  "hasCookie": true
+ },
+ "uploadPortrait": {
+  "status": 201,
+  "body": {
+   "success": true,
+   "data": {
+    "url": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp",
+    "width": 1000,
+    "height": 1250,
+    "size": 14234
+   }
+  }
+ },
+ "uploadLandscape": {
+  "status": 201,
+  "body": {
+   "success": true,
+   "data": {
+    "url": "/uploads/products/981bbf83a5cedd1d31c7e12dea75dde7.webp",
+    "width": 1408,
+    "height": 768,
+    "size": 38358
+   }
+  }
+ },
+ "uploadInvalid": {
+  "status": 400,
+  "body": {
+   "success": false,
+   "message": "That file is not a valid image"
+  }
+ },
+ "category": {
+  "status": 201,
+  "body": {
+   "success": true,
+   "data": {
+    "id": "6b1c75dcd66cdffe84d0308e",
+    "name": "Visual Check Tops",
+    "slug": "visual-check-tops",
+    "description": "Throwaway test category",
+    "image": "",
+    "isActive": true,
+    "productCount": 0
+   }
+  }
+ },
+ "product": {
+  "status": 201,
+  "body": {
+   "success": true,
+   "data": {
+    "id": "6b1c75dcd66cdffe84d03095",
+    "slug": "visual-upload-tee",
+    "name": "Visual Upload Tee",
+    "description": "Throwaway product for the upload-to-storefront check.",
+    "sizeGuide": "",
+    "price": 49,
+    "images": [
+     "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp"
+    ],
+    "category": "Visual Check Tops",
+    "categorySlug": "visual-check-tops",
+    "categoryId": "6b1c75dcd66cdffe84d0308e",
+    "gender": "unisex",
+    "sizes": [
+     "S",
+     "M"
+    ],
+    "colors": [
+     {
+      "name": "Black",
+      "hex": "#111111"
+     }
+    ],
+    "stock": {
+     "S|Black": 9,
+     "M|Black": 9
+    },
+    "totalStock": 18,
+    "rating": 0,
+    "reviewCount": 0,
+    "sold": 0,
+    "revision": 0,
+    "isNew": true,
+    "isBestSeller": false,
+    "isFeatured": false,
+    "isActive": true,
+    "createdAt": "2026-12-11T22:14:52.942Z"
+   }
+  }
+ }
+}

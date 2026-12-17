@@ -1,0 +1,11 @@
+
+> vortex-client@1.0.0 dev
+> vite --port 5173 --strictPort
+
+Re-optimizing dependencies because vite config has changed
+[31merror when starting dev server:
+Error: Port 5173 is already in use
+    at Server.onError (file:///F:/vortex/client/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:45596:18)
+    at Server.emit (node:events:514:20)
+    at emitErrorNT (node:net:2478:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)[39m

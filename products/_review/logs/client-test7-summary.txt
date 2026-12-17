@@ -1,0 +1,9 @@
+✖ placeholders exist (3.7766ms)
+ℹ tests 782
+ℹ pass 781
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+✖ failing tests:
+test at tests\productImages.test.mjs:79:3
+✖ productFallbackSrc points at the same file names the test checks (1.4638ms)

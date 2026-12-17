@@ -1,0 +1,2 @@
+[config] Warning: CLIENT_URL points to this computer or a private network, so customers cannot reach it (allowed: ALLOW_LOCAL_REHEARSAL=1)
+[config] Warning: Business details not set yet: STORE_EMAIL, STORE_PHONE, STORE_ADDRESS, RETURN_WINDOW_DAYS, SHIPPING_FLAT_RATE, FREE_SHIPPING_THRESHOLD (see handoff/LAUNCH_POLICY_BLOCKERS.md)

@@ -1,0 +1,261 @@
+{
+ "product": {
+  "id": "6b1c75dcd66cdffe84d03095",
+  "slug": "visual-upload-tee"
+ },
+ "steps": [
+  {
+   "step": "admin-login",
+   "url": "http://localhost:5174/admin",
+   "api": [
+    "200 GET /api/cart/config",
+    "200 GET /api/auth/session",
+    "200 GET /api/categories",
+    "200 POST /api/auth/login",
+    "200 GET /api/admin/stats",
+    "200 GET /api/cart/config",
+    "200 GET /api/auth/session",
+    "200 GET /api/admin/categories",
+    "200 GET /api/admin/products/6b1c75dcd66cdffe84d03095",
+    "201 POST /api/admin/uploads",
+    "200 PATCH /api/products/6b1c75dcd66cdffe84d03095",
+    "200 GET /api/admin/products",
+    "200 GET /api/cart/config",
+    "200 GET /api/auth/session",
+    "200 GET /api/admin/products",
+    "200 GET /api/cart/config",
+    "200 GET /api/auth/session",
+    "200 GET /api/admin/categories",
+    "200 GET /api/admin/products/6b1c75dcd66cdffe84d03095"
+   ]
+  },
+  {
+   "step": "admin-form-open",
+   "url": "http://localhost:5174/admin/products/6b1c75dcd66cdffe84d03095",
+   "fileInputs": 1
+  },
+  {
+   "step": "admin-upload",
+   "status": 201
+  },
+  {
+   "step": "admin-save",
+   "status": 200
+  },
+  {
+   "step": "admin-form-reload",
+   "before": "http://localhost:5174/admin/products",
+   "after": "http://localhost:5174/admin/products"
+  },
+  {
+   "step": "admin-after-refresh",
+   "images": [
+    {
+     "src": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp",
+     "w": 1000,
+     "h": 1250,
+     "complete": true
+    },
+    {
+     "src": "/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp",
+     "w": 1408,
+     "h": 768,
+     "complete": true
+    },
+    {
+     "src": "/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp",
+     "w": 1408,
+     "h": 768,
+     "complete": true
+    },
+    {
+     "src": "/uploads/products/f2b584fdfac409fd9b0f32bbe4fd4927.webp",
+     "w": 1408,
+     "h": 768,
+     "complete": true
+    }
+   ]
+  },
+  {
+   "step": "guest-shop-card",
+   "src": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp",
+   "w": 1000,
+   "h": 1250,
+   "fb": null
+  },
+  {
+   "step": "guest-pdp",
+   "images": [
+    {
+     "src": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp",
+     "w": 1000,
+     "h": 1250,
+     "fb": null
+    },
+    {
+     "src": "/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp",
+     "w": 1408,
+     "h": 768,
+     "fb": null
+    },
+    {
+     "src": "/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp",
+     "w": 1408,
+     "h": 768,
+     "fb": null
+    },
+    {
+     "src": "/uploads/products/f2b584fdfac409fd9b0f32bbe4fd4927.webp",
+     "w": 1408,
+     "h": 768,
+     "fb": null
+    },
+    {
+     "src": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp",
+     "w": 1000,
+     "h": 1250,
+     "fb": null
+    }
+   ]
+  },
+  {
+   "step": "guest-pdp-after-refresh",
+   "images": [
+    {
+     "src": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp",
+     "w": 1000,
+     "h": 1250
+    },
+    {
+     "src": "/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp",
+     "w": 1408,
+     "h": 768
+    },
+    {
+     "src": "/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp",
+     "w": 1408,
+     "h": 768
+    },
+    {
+     "src": "/uploads/products/f2b584fdfac409fd9b0f32bbe4fd4927.webp",
+     "w": 1408,
+     "h": 768
+    },
+    {
+     "src": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp",
+     "w": 1000,
+     "h": 1250
+    }
+   ]
+  }
+ ],
+ "adminLog": {
+  "console": [],
+  "uploads": [
+   {
+    "status": 200,
+    "path": "/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/f2b584fdfac409fd9b0f32bbe4fd4927.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/f2b584fdfac409fd9b0f32bbe4fd4927.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp"
+   }
+  ],
+  "failed": [],
+  "api": [
+   "200 GET /api/cart/config",
+   "200 GET /api/auth/session",
+   "200 GET /api/categories",
+   "200 POST /api/auth/login",
+   "200 GET /api/admin/stats",
+   "200 GET /api/cart/config",
+   "200 GET /api/auth/session",
+   "200 GET /api/admin/categories",
+   "200 GET /api/admin/products/6b1c75dcd66cdffe84d03095",
+   "201 POST /api/admin/uploads",
+   "200 PATCH /api/products/6b1c75dcd66cdffe84d03095",
+   "200 GET /api/admin/products",
+   "200 GET /api/cart/config",
+   "200 GET /api/auth/session",
+   "200 GET /api/admin/products",
+   "200 GET /api/cart/config",
+   "200 GET /api/auth/session",
+   "200 GET /api/admin/categories",
+   "200 GET /api/admin/products/6b1c75dcd66cdffe84d03095"
+  ]
+ },
+ "guestLog": {
+  "console": [],
+  "uploads": [
+   {
+    "status": 200,
+    "path": "/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/f2b584fdfac409fd9b0f32bbe4fd4927.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/f2b584fdfac409fd9b0f32bbe4fd4927.webp"
+   },
+   {
+    "status": 200,
+    "path": "/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp"
+   }
+  ],
+  "failed": []
+ }
+}

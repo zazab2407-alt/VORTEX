@@ -1,0 +1,6 @@
+
+> vortex-client@1.0.0 check:images
+> node scripts/check-images.mjs
+
+Image check could not run: Cannot find module 'F:\vortex\client\src\utils\productFallback' imported from F:\vortex\client\src\utils\productImage.ts
+Both client/ and server/ (with its dependencies installed) are needed.

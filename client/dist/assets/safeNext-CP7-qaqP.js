@@ -1,0 +1,1 @@
+const s="http://safe-next.invalid",e=t=>{if(!t||!t.startsWith("/")||t.startsWith("//")||t.includes("\\")||/[\u0000-\u001f\u007f\s]/.test(t))return null;try{return new URL(t,s).origin===s?t:null}catch{return null}};export{e as s};

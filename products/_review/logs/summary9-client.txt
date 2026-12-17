@@ -1,0 +1,12 @@
+  ✖ a real photo keeps the caller object-cover and gets no inline fit (33.7086ms)
+  ✖ an approved real photo in the fallback folder is not treated as a placeholder (11.0078ms)
+✖ real photos keep their own cropping (global rendering is unchanged) (88.0341ms)
+  ✖ every product image either is a placeholder (shown whole) or a real photo (cover), never a stretched mix (16.1264ms)
+✖ storefront products: the real image rules hold for every product (16.3881ms)
+ℹ tests 821
+ℹ pass 818
+ℹ fail 3
+✖ failing tests:
+✖ a real photo keeps the caller object-cover and gets no inline fit (33.7086ms)
+✖ an approved real photo in the fallback folder is not treated as a placeholder (11.0078ms)
+✖ every product image either is a placeholder (shown whole) or a real photo (cover), never a stretched mix (16.1264ms)

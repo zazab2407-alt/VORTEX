@@ -1,0 +1,8 @@
+== server-email10.txt
+ℹ tests 41
+ℹ pass 41
+ℹ fail 0
+== build10.txt
+[32m✓ built in 2.40s[39m
+== diffcheck10.txt
+(only CRLF warnings, no whitespace errors)

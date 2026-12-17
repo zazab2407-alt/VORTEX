@@ -1,0 +1,61 @@
+▶ where images may come from (never invented, never local)
+  ✔ publicOrigin accepts only https on a real public host (0.6703ms)
+  ✔ publicAssetBase picks the first usable site address, and is null for local development (0.11ms)
+  ✔ assetUrl joins a site path to the public base and refuses anything that could be unsafe (0.2008ms)
+  ✔ orderLink: the account page for a signed-in customer, the tracking page for a guest, never an invented route (0.1296ms)
+✔ where images may come from (never invented, never local) (1.7903ms)
+▶ order confirmation
+  ✔ has every section the design calls for, with the customer's real data (4.6049ms)
+  ✔ brand colours and structure: black header with the wordmark, orange accents, white card, dark footer (0.5614ms)
+  ✔ the customer's email address is not repeated in the message (only what is needed) (0.3659ms)
+  ▶ images
+    ✔ with a public https site: the hero and every product image are absolute https URLs with alt text and sizes (0.428ms)
+    ✔ without a public site (local development): no image at all, and a styled tile with the product initial instead (1.1933ms)
+    ✔ the default (this environment is local) gives the no-image version; nothing is invented (0.3205ms)
+    ✔ a product with no image, or an unusable one, gets the fallback tile; the others keep their picture (0.7453ms)
+    ✔ an absolute public https image URL is used as given (0.2457ms)
+  ✔ images (3.146ms)
+  ▶ dynamic data
+    ✔ discount only when there is one; shipping Free or priced; no status/phone/date when unknown (0.236ms)
+    ✔ a discount without a coupon code, and a one-item order with quantity 1, read correctly (0.3325ms)
+    ✔ unusual names never break the layout: empty, long, unicode, emoji, right-to-left (2.387ms)
+    ✔ a very long order lists the first 30 items, says how many more, and still ends with the button and footer (Gmail clips near 102 KB) (2.7501ms)
+    ✔ money uses the store currency formatting (0.2281ms)
+  ✔ dynamic data (6.082ms)
+  ▶ the "VIEW YOUR ORDER" button
+    ✔ guest: tracking page with the order number prefilled (0.2976ms)
+    ✔ signed-in customer: their order page (0.1998ms)
+    ✔ an explicit URL wins, and a non-http one is replaced by a harmless # (0.3019ms)
+    ✔ the plain-text part carries the same link (0.1477ms)
+  ✔ the "VIEW YOUR ORDER" button (1.054ms)
+  ✔ every link goes to a page that exists in the storefront router (no invented routes) (0.6627ms)
+  ✔ footer shows contact details only when they are configured (0.4303ms)
+  ✔ the phone layout stacks the two info columns and the plain layout still works when the style block is stripped (0.4305ms)
+✔ order confirmation (17.6821ms)
+▶ the other emails share the identity and keep their behaviour
+  ✔ password reset: well-formed, mail-safe, branded (0.2265ms)
+  ✔ email verification: well-formed, mail-safe, branded (0.1465ms)
+  ✔ account notice: well-formed, mail-safe, branded (0.1108ms)
+  ✔ contact form: well-formed, mail-safe, branded (0.0992ms)
+  ✔ password reset: the button carries the exact link, with a copyable fallback and the expiry (0.181ms)
+  ✔ email verification: the button, the 24 hour expiry and the "cannot log in yet" warning (0.1479ms)
+  ✔ account notice: no confirmation link and no secret, only log in and reset (0.5557ms)
+  ✔ contact form (to the store owner): name, a mailto reply link, topic and the message with its line breaks (0.0949ms)
+  ✔ a contact email with an odd address is shown as text, never as a link (0.1393ms)
+✔ the other emails share the identity and keep their behaviour (1.8622ms)
+▶ sending still works end to end with the new markup
+  ✔ the message handed to the mail transport has the text and the HTML alternatives and the unchanged subject (0.6916ms)
+✔ sending still works end to end with the new markup (0.7407ms)
+▶ order emails use the approved photo of a product
+  ✔ a verified product shows its approved photo, not the image stored on the order line (4.8909ms)
+  ✔ a product without an approved photo keeps the image on its order line (0.4683ms)
+  ✔ a line without a slug behaves as before (0.3768ms)
+✔ order emails use the approved photo of a product (7.0021ms)
+ℹ tests 37
+ℹ suites 8
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 179.2508

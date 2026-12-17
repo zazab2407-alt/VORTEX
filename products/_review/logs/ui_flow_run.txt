@@ -1,0 +1,15 @@
+admin-login {"url":"http://localhost:5174/login"}
+admin-form-open {"url":"http://localhost:5174/login?next=%2Fadmin%2Fproducts%2F6b1c75dcd66cdffe84d03095","fileInputs":0}
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+locator.setInputFiles: Timeout 30000ms exceeded.
+Call log:
+  [2m- waiting for locator('input[type="file"]').first()[22m
+
+    at F:\vortex\products\_review\e2e\async file:\F:\vortex\products\_review\e2e\ui_flow.mjs:61:1 {
+  name: 'TimeoutError'
+}
+
+Node.js v26.13.0

@@ -1,0 +1,2370 @@
+{
+ "products": [
+  {
+   "id": "000000000000000000000001",
+   "slug": "apex-performance-tee",
+   "name": "Apex Performance Tee",
+   "description": "Ultra-light moisture-wicking tee with an athletic cut and flatlock seams to prevent chafing. Built for heavy sessions and long runs alike.",
+   "sizeGuide": "",
+   "price": 34,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-42.webp"
+   ],
+   "category": "Tops",
+   "categorySlug": "tops",
+   "categoryId": "0000000000000000000001f5",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|White": 8,
+    "S|Orange": 8,
+    "M|Black": 8,
+    "M|White": 8,
+    "M|Orange": 8,
+    "L|Black": 8,
+    "L|White": 8,
+    "L|Orange": 8,
+    "XL|Black": 8,
+    "XL|White": 8,
+    "XL|Orange": 8,
+    "XXL|Black": 8,
+    "XXL|White": 8,
+    "XXL|Orange": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": true,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": true,
+   "createdAt": "2025-12-31T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000002",
+   "slug": "surge-training-shorts",
+   "name": "Surge Training Shorts",
+   "description": "Quick-dry 7-inch training shorts with a zip pocket and a liner-free design. Four-way stretch for squats, sprints and everything between.",
+   "sizeGuide": "",
+   "price": 42,
+   "salePrice": 34,
+   "images": [
+    "/images/products/demo/photo-09.webp"
+   ],
+   "category": "Bottoms",
+   "categorySlug": "bottoms",
+   "categoryId": "0000000000000000000001f6",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    },
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|Navy": 8,
+    "S|Grey": 8,
+    "M|Black": 8,
+    "M|Navy": 8,
+    "M|Grey": 8,
+    "L|Black": 8,
+    "L|Navy": 8,
+    "L|Grey": 8,
+    "XL|Black": 8,
+    "XL|Navy": 8,
+    "XL|Grey": 8,
+    "XXL|Black": 8,
+    "XXL|Navy": 8,
+    "XXL|Grey": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": true,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-01T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000003",
+   "slug": "titan-compression-tank",
+   "name": "Titan Compression Tank",
+   "description": "Second-skin compression tank that supports muscles and keeps you cool. Reflective VORTEX mark for low-light visibility.",
+   "sizeGuide": "",
+   "price": 30,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-43.webp"
+   ],
+   "category": "Tops",
+   "categorySlug": "tops",
+   "categoryId": "0000000000000000000001f5",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Olive",
+     "hex": "#4D5A3F"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|Olive": 8,
+    "M|Black": 8,
+    "M|Olive": 8,
+    "L|Black": 8,
+    "L|Olive": 8,
+    "XL|Black": 8,
+    "XL|Olive": 8,
+    "XXL|Black": 8,
+    "XXL|Olive": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": true,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-02T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000004",
+   "slug": "momentum-tech-hoodie",
+   "name": "Momentum Tech Hoodie",
+   "description": "Heavyweight brushed-fleece hoodie with a structured hood and kangaroo pocket. Warm-up essential and post-gym favourite.",
+   "sizeGuide": "",
+   "price": 79,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-17.webp"
+   ],
+   "category": "Hoodies & Jackets",
+   "categorySlug": "hoodies-and-jackets",
+   "categoryId": "0000000000000000000001f7",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|Grey": 8,
+    "S|Orange": 8,
+    "M|Black": 8,
+    "M|Grey": 8,
+    "M|Orange": 8,
+    "L|Black": 8,
+    "L|Grey": 8,
+    "L|Orange": 8,
+    "XL|Black": 8,
+    "XL|Grey": 8,
+    "XL|Orange": 8,
+    "XXL|Black": 8,
+    "XXL|Grey": 8,
+    "XXL|Orange": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": true,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-01-03T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000005",
+   "slug": "velocity-joggers",
+   "name": "Velocity Joggers",
+   "description": "Tapered training joggers with zip ankles and secure side pockets. Lightweight stretch fabric that moves with you.",
+   "sizeGuide": "",
+   "price": 64,
+   "salePrice": 49,
+   "images": [
+    "/images/products/demo/photo-39.webp"
+   ],
+   "category": "Bottoms",
+   "categorySlug": "bottoms",
+   "categoryId": "0000000000000000000001f6",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    },
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|Navy": 8,
+    "S|Sand": 8,
+    "M|Black": 8,
+    "M|Navy": 8,
+    "M|Sand": 8,
+    "L|Black": 8,
+    "L|Navy": 8,
+    "L|Sand": 8,
+    "XL|Black": 8,
+    "XL|Navy": 8,
+    "XL|Sand": 8,
+    "XXL|Black": 8,
+    "XXL|Navy": 8,
+    "XXL|Sand": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-04T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000006",
+   "slug": "stealth-windrunner-jacket",
+   "name": "Stealth Windrunner Jacket",
+   "description": "Packable water-resistant windbreaker with reflective detailing and a ventilated back panel. Made for early-morning runs.",
+   "sizeGuide": "",
+   "price": 119,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-41.webp"
+   ],
+   "category": "Hoodies & Jackets",
+   "categorySlug": "hoodies-and-jackets",
+   "categoryId": "0000000000000000000001f7",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|Orange": 8,
+    "M|Black": 8,
+    "M|Orange": 8,
+    "L|Black": 8,
+    "L|Orange": 8,
+    "XL|Black": 8,
+    "XL|Orange": 8,
+    "XXL|Black": 8,
+    "XXL|Orange": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": true,
+   "createdAt": "2026-01-05T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000007",
+   "slug": "aura-seamless-sports-bra",
+   "name": "Aura Seamless Sports Bra",
+   "description": "Medium-support seamless bra with a soft, sculpting knit and removable pads. Zero distractions, all-day comfort.",
+   "sizeGuide": "",
+   "price": 38,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-07.webp"
+   ],
+   "category": "Sports Bras",
+   "categorySlug": "sports-bras",
+   "categoryId": "0000000000000000000001f8",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    }
+   ],
+   "stock": {
+    "XS|Black": 8,
+    "XS|Sand": 8,
+    "XS|Orange": 8,
+    "S|Black": 8,
+    "S|Sand": 8,
+    "S|Orange": 8,
+    "M|Black": 8,
+    "M|Sand": 8,
+    "M|Orange": 8,
+    "L|Black": 8,
+    "L|Sand": 8,
+    "L|Orange": 8,
+    "XL|Black": 8,
+    "XL|Sand": 8,
+    "XL|Orange": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-01-06T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000008",
+   "slug": "flux-high-waist-leggings",
+   "name": "Flux High-Waist Leggings",
+   "description": "Sculpting high-waist leggings in squat-proof, buttery-soft fabric. Hidden waistband pocket and flatlock seams.",
+   "sizeGuide": "",
+   "price": 68,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-01.webp"
+   ],
+   "category": "Bottoms",
+   "categorySlug": "bottoms",
+   "categoryId": "0000000000000000000001f6",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    },
+    {
+     "name": "Olive",
+     "hex": "#4D5A3F"
+    },
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    }
+   ],
+   "stock": {
+    "XS|Black": 8,
+    "XS|Navy": 8,
+    "XS|Olive": 8,
+    "XS|Grey": 8,
+    "S|Black": 8,
+    "S|Navy": 8,
+    "S|Olive": 8,
+    "S|Grey": 8,
+    "M|Black": 8,
+    "M|Navy": 8,
+    "M|Olive": 8,
+    "M|Grey": 8,
+    "L|Black": 8,
+    "L|Navy": 8,
+    "L|Olive": 8,
+    "L|Grey": 8,
+    "XL|Black": 8,
+    "XL|Navy": 8,
+    "XL|Olive": 8,
+    "XL|Grey": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 160,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-07T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000009",
+   "slug": "pulse-cropped-hoodie",
+   "name": "Pulse Cropped Hoodie",
+   "description": "Relaxed cropped hoodie in soft-touch fleece with a dropped shoulder. Layers over any training set.",
+   "sizeGuide": "",
+   "price": 72,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-14.webp"
+   ],
+   "category": "Hoodies & Jackets",
+   "categorySlug": "hoodies-and-jackets",
+   "categoryId": "0000000000000000000001f7",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    },
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    },
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    }
+   ],
+   "stock": {
+    "XS|Grey": 8,
+    "XS|Sand": 8,
+    "XS|Black": 8,
+    "S|Grey": 8,
+    "S|Sand": 8,
+    "S|Black": 8,
+    "M|Grey": 8,
+    "M|Sand": 8,
+    "M|Black": 8,
+    "L|Grey": 8,
+    "L|Sand": 8,
+    "L|Black": 8,
+    "XL|Grey": 8,
+    "XL|Sand": 8,
+    "XL|Black": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-08T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000000a",
+   "slug": "nova-training-shorts",
+   "name": "Nova Training Shorts",
+   "description": "Lightweight 5-inch shorts with a bonded waistband and no-ride-up hem. Built for speed and flexibility.",
+   "sizeGuide": "",
+   "price": 36,
+   "salePrice": 29,
+   "images": [
+    "/images/products/demo/photo-02.webp"
+   ],
+   "category": "Bottoms",
+   "categorySlug": "bottoms",
+   "categoryId": "0000000000000000000001f6",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    }
+   ],
+   "stock": {
+    "XS|Black": 8,
+    "XS|Orange": 8,
+    "XS|Navy": 8,
+    "S|Black": 8,
+    "S|Orange": 8,
+    "S|Navy": 8,
+    "M|Black": 8,
+    "M|Orange": 8,
+    "M|Navy": 8,
+    "L|Black": 8,
+    "L|Orange": 8,
+    "L|Navy": 8,
+    "XL|Black": 8,
+    "XL|Orange": 8,
+    "XL|Navy": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-01-09T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000000b",
+   "slug": "elevate-longline-bra",
+   "name": "Elevate Longline Bra",
+   "description": "Longline high-support bra with a criss-cross back and moisture-wicking lining. Perfect for HIIT and studio sessions.",
+   "sizeGuide": "",
+   "price": 44,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-45.webp"
+   ],
+   "category": "Sports Bras",
+   "categorySlug": "sports-bras",
+   "categoryId": "0000000000000000000001f8",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    },
+    {
+     "name": "Olive",
+     "hex": "#4D5A3F"
+    }
+   ],
+   "stock": {
+    "XS|Black": 8,
+    "XS|White": 8,
+    "XS|Olive": 8,
+    "S|Black": 8,
+    "S|White": 8,
+    "S|Olive": 8,
+    "M|Black": 8,
+    "M|White": 8,
+    "M|Olive": 8,
+    "L|Black": 8,
+    "L|White": 8,
+    "L|Olive": 8,
+    "XL|Black": 8,
+    "XL|White": 8,
+    "XL|Olive": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": true,
+   "createdAt": "2026-01-10T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000000c",
+   "slug": "drift-oversized-tee",
+   "name": "Drift Oversized Tee",
+   "description": "Drop-shoulder oversized tee in heavyweight cotton blend. Gym-to-street comfort with a clean, premium finish.",
+   "sizeGuide": "",
+   "price": 32,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-15.webp"
+   ],
+   "category": "Tops",
+   "categorySlug": "tops",
+   "categoryId": "0000000000000000000001f5",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    },
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    }
+   ],
+   "stock": {
+    "XS|White": 8,
+    "XS|Black": 8,
+    "XS|Sand": 8,
+    "S|White": 8,
+    "S|Black": 8,
+    "S|Sand": 8,
+    "M|White": 8,
+    "M|Black": 8,
+    "M|Sand": 8,
+    "L|White": 8,
+    "L|Black": 8,
+    "L|Sand": 8,
+    "XL|White": 8,
+    "XL|Black": 8,
+    "XL|Sand": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-11T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000000d",
+   "slug": "core-duffel-bag",
+   "name": "Core Duffel Bag",
+   "description": "40L water-resistant duffel with a ventilated shoe compartment and padded shoulder strap. Your gym day, organised.",
+   "sizeGuide": "",
+   "price": 59,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-34.webp"
+   ],
+   "category": "Accessories",
+   "categorySlug": "accessories",
+   "categoryId": "0000000000000000000001f9",
+   "gender": "unisex",
+   "sizes": [
+    "One Size"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    }
+   ],
+   "stock": {
+    "One Size|Black": 8,
+    "One Size|Navy": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 16,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-01-12T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000000e",
+   "slug": "grip-training-gloves",
+   "name": "Grip Training Gloves",
+   "description": "Padded palm gloves with breathable mesh back and wrist support. Protect your hands without losing feel.",
+   "sizeGuide": "",
+   "price": 24,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-05.webp"
+   ],
+   "category": "Accessories",
+   "categorySlug": "accessories",
+   "categoryId": "0000000000000000000001f9",
+   "gender": "unisex",
+   "sizes": [
+    "S",
+    "M",
+    "L"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|Grey": 8,
+    "M|Black": 8,
+    "M|Grey": 8,
+    "L|Black": 8,
+    "L|Grey": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 48,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-13T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000000f",
+   "slug": "vortex-pro-cap",
+   "name": "Vortex Pro Cap",
+   "description": "Lightweight performance cap with a moisture-wicking sweatband and adjustable strap. Embroidered VORTEX logo.",
+   "sizeGuide": "",
+   "price": 26,
+   "salePrice": 20,
+   "images": [
+    "/images/products/demo/photo-33.webp"
+   ],
+   "category": "Accessories",
+   "categorySlug": "accessories",
+   "categoryId": "0000000000000000000001f9",
+   "gender": "unisex",
+   "sizes": [
+    "One Size"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    }
+   ],
+   "stock": {
+    "One Size|Black": 8,
+    "One Size|White": 8,
+    "One Size|Orange": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 24,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-14T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000010",
+   "slug": "hydra-shaker-bottle",
+   "name": "Hydra Shaker Bottle",
+   "description": "Leak-proof 700ml shaker with a steel mixing ball and carry loop. BPA-free and dishwasher safe.",
+   "sizeGuide": "",
+   "price": 18,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-10.webp"
+   ],
+   "category": "Accessories",
+   "categorySlug": "accessories",
+   "categoryId": "0000000000000000000001f9",
+   "gender": "unisex",
+   "sizes": [
+    "One Size"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    },
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    }
+   ],
+   "stock": {
+    "One Size|Black": 8,
+    "One Size|Orange": 8,
+    "One Size|White": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 24,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": true,
+   "createdAt": "2026-01-15T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000011",
+   "slug": "tide-racerback-swimsuit",
+   "name": "Tide Racerback Swimsuit",
+   "description": "Chlorine-resistant racerback swimsuit with a full lining and a secure, low-cut back. Built for lap sessions and open water.",
+   "sizeGuide": "",
+   "price": 52,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-28.webp"
+   ],
+   "category": "Swimwear",
+   "categorySlug": "swimwear",
+   "categoryId": "0000000000000000000001fa",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    }
+   ],
+   "stock": {
+    "XS|Black": 8,
+    "XS|Navy": 8,
+    "S|Black": 8,
+    "S|Navy": 8,
+    "M|Black": 8,
+    "M|Navy": 8,
+    "L|Black": 8,
+    "L|Navy": 8,
+    "XL|Black": 8,
+    "XL|Navy": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-16T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000012",
+   "slug": "current-swim-shorts",
+   "name": "Current Swim Shorts",
+   "description": "Quick-dry 16-inch swim shorts with a mesh liner and a drawcord waist. Chlorine-resistant fabric that keeps its shape.",
+   "sizeGuide": "",
+   "price": 44,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-19.webp"
+   ],
+   "category": "Swimwear",
+   "categorySlug": "swimwear",
+   "categoryId": "0000000000000000000001fa",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    },
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    }
+   ],
+   "stock": {
+    "S|Navy": 8,
+    "S|Black": 8,
+    "M|Navy": 8,
+    "M|Black": 8,
+    "L|Navy": 8,
+    "L|Black": 8,
+    "XL|Navy": 8,
+    "XL|Black": 8,
+    "XXL|Navy": 8,
+    "XXL|Black": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-17T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000013",
+   "slug": "riptide-training-swim-trunks",
+   "name": "Riptide Training Swim Trunks",
+   "description": "Fitted training trunks with a zip pocket and a stretch waistband. Designed for pool sessions and quick changes.",
+   "sizeGuide": "",
+   "price": 48,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-20.webp"
+   ],
+   "category": "Swimwear",
+   "categorySlug": "swimwear",
+   "categoryId": "0000000000000000000001fa",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    },
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|Orange": 8,
+    "S|Grey": 8,
+    "M|Black": 8,
+    "M|Orange": 8,
+    "M|Grey": 8,
+    "L|Black": 8,
+    "L|Orange": 8,
+    "L|Grey": 8,
+    "XL|Black": 8,
+    "XL|Orange": 8,
+    "XL|Grey": 8,
+    "XXL|Black": 8,
+    "XXL|Orange": 8,
+    "XXL|Grey": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-01-18T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000014",
+   "slug": "pacific-swim-cap",
+   "name": "Pacific Swim Cap",
+   "description": "Silicone swim cap with a snug, comfortable fit that protects hair from chlorine. Lightweight and easy to pull on.",
+   "sizeGuide": "",
+   "price": 14,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-11.webp"
+   ],
+   "category": "Swimwear",
+   "categorySlug": "swimwear",
+   "categoryId": "0000000000000000000001fa",
+   "gender": "unisex",
+   "sizes": [
+    "One Size"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    }
+   ],
+   "stock": {
+    "One Size|Black": 8,
+    "One Size|White": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 16,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-19T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000015",
+   "slug": "lagoon-two-piece-set",
+   "name": "Lagoon Two-Piece Set",
+   "description": "Two-piece training set with a supportive crop top and high-rise bottoms. Soft-touch fabric that dries quickly after a swim.",
+   "sizeGuide": "",
+   "price": 62,
+   "salePrice": 49,
+   "images": [
+    "/images/products/demo/photo-36.webp"
+   ],
+   "category": "Swimwear",
+   "categorySlug": "swimwear",
+   "categoryId": "0000000000000000000001fa",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    },
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    }
+   ],
+   "stock": {
+    "XS|Navy": 8,
+    "XS|Sand": 8,
+    "S|Navy": 8,
+    "S|Sand": 8,
+    "M|Navy": 8,
+    "M|Sand": 8,
+    "L|Navy": 8,
+    "L|Sand": 8,
+    "XL|Navy": 8,
+    "XL|Sand": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": true,
+   "createdAt": "2026-01-20T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000016",
+   "slug": "dryline-swim-towel",
+   "name": "Dryline Swim Towel",
+   "description": "Quick-dry microfibre towel that folds into a compact pouch. Absorbent, light and ideal for the pool bag.",
+   "sizeGuide": "",
+   "price": 28,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-12.webp"
+   ],
+   "category": "Swimwear",
+   "categorySlug": "swimwear",
+   "categoryId": "0000000000000000000001fa",
+   "gender": "unisex",
+   "sizes": [
+    "One Size"
+   ],
+   "colors": [
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    }
+   ],
+   "stock": {
+    "One Size|Orange": 8,
+    "One Size|Navy": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 16,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-01-21T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000017",
+   "slug": "sprint-split-shorts",
+   "name": "Sprint Split Shorts",
+   "description": "Lightweight 5-inch split shorts with an inner brief and a zip-free pocket. Built for tempo runs and race day.",
+   "sizeGuide": "",
+   "price": 46,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-24.webp"
+   ],
+   "category": "Running Essentials",
+   "categorySlug": "running-essentials",
+   "categoryId": "0000000000000000000001fb",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|Navy": 8,
+    "M|Black": 8,
+    "M|Navy": 8,
+    "L|Black": 8,
+    "L|Navy": 8,
+    "XL|Black": 8,
+    "XL|Navy": 8,
+    "XXL|Black": 8,
+    "XXL|Navy": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-22T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000018",
+   "slug": "stride-singlet",
+   "name": "Stride Singlet",
+   "description": "Breathable racing singlet with mesh side panels and a reflective logo. Light enough to forget you are wearing it.",
+   "sizeGuide": "",
+   "price": 32,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-16.webp"
+   ],
+   "category": "Running Essentials",
+   "categorySlug": "running-essentials",
+   "categoryId": "0000000000000000000001fb",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    },
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    }
+   ],
+   "stock": {
+    "S|White": 8,
+    "S|Orange": 8,
+    "S|Black": 8,
+    "M|White": 8,
+    "M|Orange": 8,
+    "M|Black": 8,
+    "L|White": 8,
+    "L|Orange": 8,
+    "L|Black": 8,
+    "XL|White": 8,
+    "XL|Orange": 8,
+    "XL|Black": 8,
+    "XXL|White": 8,
+    "XXL|Orange": 8,
+    "XXL|Black": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-23T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000019",
+   "slug": "aero-half-zip-pullover",
+   "name": "Aero Half-Zip Pullover",
+   "description": "Thermal half-zip pullover with thumb loops and a stand collar. Keeps you warm at the start line and dries fast.",
+   "sizeGuide": "",
+   "price": 58,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-21.webp"
+   ],
+   "category": "Running Essentials",
+   "categorySlug": "running-essentials",
+   "categoryId": "0000000000000000000001fb",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    }
+   ],
+   "stock": {
+    "S|Grey": 8,
+    "S|Navy": 8,
+    "M|Grey": 8,
+    "M|Navy": 8,
+    "L|Grey": 8,
+    "L|Navy": 8,
+    "XL|Grey": 8,
+    "XL|Navy": 8,
+    "XXL|Grey": 8,
+    "XXL|Navy": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-01-24T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000001a",
+   "slug": "lumen-reflective-vest",
+   "name": "Lumen Reflective Vest",
+   "description": "Lightweight high-visibility running vest with reflective strips and a zip pocket. Made for early and late runs.",
+   "sizeGuide": "",
+   "price": 36,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-25.webp"
+   ],
+   "category": "Running Essentials",
+   "categorySlug": "running-essentials",
+   "categoryId": "0000000000000000000001fb",
+   "gender": "unisex",
+   "sizes": [
+    "S",
+    "M",
+    "L"
+   ],
+   "colors": [
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    },
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    }
+   ],
+   "stock": {
+    "S|Orange": 8,
+    "S|Black": 8,
+    "M|Orange": 8,
+    "M|Black": 8,
+    "L|Orange": 8,
+    "L|Black": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 48,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": true,
+   "createdAt": "2026-01-25T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000001b",
+   "slug": "trail-runner-belt",
+   "name": "Trail Runner Belt",
+   "description": "Slim hydration-free belt with two elasticated pockets for gels and keys. Stays flat against the body on long trail runs.",
+   "sizeGuide": "",
+   "price": 22,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-04.webp"
+   ],
+   "category": "Running Essentials",
+   "categorySlug": "running-essentials",
+   "categoryId": "0000000000000000000001fb",
+   "gender": "unisex",
+   "sizes": [
+    "One Size"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    }
+   ],
+   "stock": {
+    "One Size|Black": 8,
+    "One Size|Orange": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 16,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-26T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000001c",
+   "slug": "cadence-crop-tee",
+   "name": "Cadence Crop Tee",
+   "description": "Cropped running tee with flatlock seams and a breathable knit. Fitted through the waist and light on hot days.",
+   "sizeGuide": "",
+   "price": 34,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-37.webp"
+   ],
+   "category": "Running Essentials",
+   "categorySlug": "running-essentials",
+   "categoryId": "0000000000000000000001fb",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    },
+    {
+     "name": "Olive",
+     "hex": "#4D5A3F"
+    }
+   ],
+   "stock": {
+    "XS|White": 8,
+    "XS|Olive": 8,
+    "S|White": 8,
+    "S|Olive": 8,
+    "M|White": 8,
+    "M|Olive": 8,
+    "L|White": 8,
+    "L|Olive": 8,
+    "XL|White": 8,
+    "XL|Olive": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-01-27T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000001d",
+   "slug": "pace-running-tights",
+   "name": "Pace Running Tights",
+   "description": "Compression running tights with a high waist, a back pocket and reflective details. Supports muscles on long miles.",
+   "sizeGuide": "",
+   "price": 58,
+   "salePrice": 46,
+   "images": [
+    "/images/products/demo/photo-29.webp"
+   ],
+   "category": "Running Essentials",
+   "categorySlug": "running-essentials",
+   "categoryId": "0000000000000000000001fb",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    }
+   ],
+   "stock": {
+    "XS|Black": 8,
+    "XS|Navy": 8,
+    "S|Black": 8,
+    "S|Navy": 8,
+    "M|Black": 8,
+    "M|Navy": 8,
+    "L|Black": 8,
+    "L|Navy": 8,
+    "XL|Black": 8,
+    "XL|Navy": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-28T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000001e",
+   "slug": "zephyr-running-jacket",
+   "name": "Zephyr Running Jacket",
+   "description": "Packable water-resistant running jacket with a ventilated back and a hood that stows in the collar. Made for changing weather.",
+   "sizeGuide": "",
+   "price": 112,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-23.webp"
+   ],
+   "category": "Running Essentials",
+   "categorySlug": "running-essentials",
+   "categoryId": "0000000000000000000001fb",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    }
+   ],
+   "stock": {
+    "XS|Black": 8,
+    "XS|Orange": 8,
+    "S|Black": 8,
+    "S|Orange": 8,
+    "M|Black": 8,
+    "M|Orange": 8,
+    "L|Black": 8,
+    "L|Orange": 8,
+    "XL|Black": 8,
+    "XL|Orange": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-29T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "00000000000000000000001f",
+   "slug": "insight-running-socks-3-pack",
+   "name": "Insight Running Socks (3-Pack)",
+   "description": "Cushioned crew running socks with arch support and a breathable mesh top. Sold as a three-pair pack.",
+   "sizeGuide": "",
+   "price": 20,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-32.webp"
+   ],
+   "category": "Running Essentials",
+   "categorySlug": "running-essentials",
+   "categoryId": "0000000000000000000001fb",
+   "gender": "unisex",
+   "sizes": [
+    "S",
+    "M",
+    "L"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    },
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|White": 8,
+    "S|Grey": 8,
+    "M|Black": 8,
+    "M|White": 8,
+    "M|Grey": 8,
+    "L|Black": 8,
+    "L|White": 8,
+    "L|Grey": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 72,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": true,
+   "createdAt": "2026-01-30T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000020",
+   "slug": "lotus-wide-leg-pants",
+   "name": "Lotus Wide-Leg Pants",
+   "description": "Wide-leg studio pants in a soft, stretchy blend with a wide elastic waistband. Free movement for flows and stretches.",
+   "sizeGuide": "",
+   "price": 64,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-31.webp"
+   ],
+   "category": "Yoga & Studio",
+   "categorySlug": "yoga-and-studio",
+   "categoryId": "0000000000000000000001fc",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Olive",
+     "hex": "#4D5A3F"
+    },
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    }
+   ],
+   "stock": {
+    "XS|Black": 8,
+    "XS|Olive": 8,
+    "XS|Sand": 8,
+    "S|Black": 8,
+    "S|Olive": 8,
+    "S|Sand": 8,
+    "M|Black": 8,
+    "M|Olive": 8,
+    "M|Sand": 8,
+    "L|Black": 8,
+    "L|Olive": 8,
+    "L|Sand": 8,
+    "XL|Black": 8,
+    "XL|Olive": 8,
+    "XL|Sand": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-01-31T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000021",
+   "slug": "serene-yoga-top",
+   "name": "Serene Yoga Top",
+   "description": "Relaxed-fit yoga top with a scooped neck and a soft, breathable knit. Layers easily under a cardigan after class.",
+   "sizeGuide": "",
+   "price": 36,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-46.webp"
+   ],
+   "category": "Yoga & Studio",
+   "categorySlug": "yoga-and-studio",
+   "categoryId": "0000000000000000000001fc",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    },
+    {
+     "name": "Olive",
+     "hex": "#4D5A3F"
+    },
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    }
+   ],
+   "stock": {
+    "XS|Sand": 8,
+    "XS|Olive": 8,
+    "XS|White": 8,
+    "S|Sand": 8,
+    "S|Olive": 8,
+    "S|White": 8,
+    "M|Sand": 8,
+    "M|Olive": 8,
+    "M|White": 8,
+    "L|Sand": 8,
+    "L|Olive": 8,
+    "L|White": 8,
+    "XL|Sand": 8,
+    "XL|Olive": 8,
+    "XL|White": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-02-01T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000022",
+   "slug": "balance-pilates-bodysuit",
+   "name": "Balance Pilates Bodysuit",
+   "description": "Fitted pilates bodysuit with a snap gusset and a smooth, supportive fit. Stays put through inversions and rolls.",
+   "sizeGuide": "",
+   "price": 54,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-44.webp"
+   ],
+   "category": "Yoga & Studio",
+   "categorySlug": "yoga-and-studio",
+   "categoryId": "0000000000000000000001fc",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    }
+   ],
+   "stock": {
+    "XS|Black": 8,
+    "XS|Navy": 8,
+    "S|Black": 8,
+    "S|Navy": 8,
+    "M|Black": 8,
+    "M|Navy": 8,
+    "L|Black": 8,
+    "L|Navy": 8,
+    "XL|Black": 8,
+    "XL|Navy": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-02-02T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000023",
+   "slug": "flow-studio-jumpsuit",
+   "name": "Flow Studio Jumpsuit",
+   "description": "One-piece studio jumpsuit with a racerback and a relaxed leg. Easy to wear from yoga class to coffee.",
+   "sizeGuide": "",
+   "price": 78,
+   "salePrice": 62,
+   "images": [
+    "/images/products/demo/photo-35.webp"
+   ],
+   "category": "Yoga & Studio",
+   "categorySlug": "yoga-and-studio",
+   "categoryId": "0000000000000000000001fc",
+   "gender": "women",
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Olive",
+     "hex": "#4D5A3F"
+    },
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    }
+   ],
+   "stock": {
+    "XS|Olive": 8,
+    "XS|Black": 8,
+    "S|Olive": 8,
+    "S|Black": 8,
+    "M|Olive": 8,
+    "M|Black": 8,
+    "L|Olive": 8,
+    "L|Black": 8,
+    "XL|Olive": 8,
+    "XL|Black": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-02-03T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000024",
+   "slug": "grounding-yoga-mat",
+   "name": "Grounding Yoga Mat",
+   "description": "5mm non-slip yoga mat with a natural rubber base and a cushioned surface. Includes a carry strap.",
+   "sizeGuide": "",
+   "price": 68,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-03.webp"
+   ],
+   "category": "Yoga & Studio",
+   "categorySlug": "yoga-and-studio",
+   "categoryId": "0000000000000000000001fc",
+   "gender": "unisex",
+   "sizes": [
+    "One Size"
+   ],
+   "colors": [
+    {
+     "name": "Olive",
+     "hex": "#4D5A3F"
+    },
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    },
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    }
+   ],
+   "stock": {
+    "One Size|Olive": 8,
+    "One Size|Sand": 8,
+    "One Size|Black": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 24,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": true,
+   "createdAt": "2026-02-04T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000025",
+   "slug": "stretch-band-set",
+   "name": "Stretch Band Set",
+   "description": "Set of three resistance bands in light, medium and heavy strength. Use for mobility, pilates and warm-ups.",
+   "sizeGuide": "",
+   "price": 19,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-08.webp"
+   ],
+   "category": "Yoga & Studio",
+   "categorySlug": "yoga-and-studio",
+   "categoryId": "0000000000000000000001fc",
+   "gender": "unisex",
+   "sizes": [
+    "One Size"
+   ],
+   "colors": [
+    {
+     "name": "Orange",
+     "hex": "#FF5A1F"
+    },
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    },
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    }
+   ],
+   "stock": {
+    "One Size|Orange": 8,
+    "One Size|Grey": 8,
+    "One Size|Black": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 24,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-02-05T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000026",
+   "slug": "calm-oversized-crewneck",
+   "name": "Calm Oversized Crewneck",
+   "description": "Heavyweight oversized crewneck in a brushed cotton blend. Soft enough for stretching and comfortable between sessions.",
+   "sizeGuide": "",
+   "price": 66,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-30.webp"
+   ],
+   "category": "Yoga & Studio",
+   "categorySlug": "yoga-and-studio",
+   "categoryId": "0000000000000000000001fc",
+   "gender": "unisex",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "colors": [
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    },
+    {
+     "name": "Grey",
+     "hex": "#6B7280"
+    },
+    {
+     "name": "White",
+     "hex": "#F5F5F5"
+    }
+   ],
+   "stock": {
+    "S|Sand": 8,
+    "S|Grey": 8,
+    "S|White": 8,
+    "M|Sand": 8,
+    "M|Grey": 8,
+    "M|White": 8,
+    "L|Sand": 8,
+    "L|Grey": 8,
+    "L|White": 8,
+    "XL|Sand": 8,
+    "XL|Grey": 8,
+    "XL|White": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 96,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-02-06T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000027",
+   "slug": "pose-lightweight-joggers",
+   "name": "Pose Lightweight Joggers",
+   "description": "Tapered lightweight joggers with a drawcord waist and side pockets. Made for studio sessions and easy recovery days.",
+   "sizeGuide": "",
+   "price": 60,
+   "salePrice": null,
+   "images": [
+    "/images/products/demo/photo-18.webp"
+   ],
+   "category": "Yoga & Studio",
+   "categorySlug": "yoga-and-studio",
+   "categoryId": "0000000000000000000001fc",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    },
+    {
+     "name": "Olive",
+     "hex": "#4D5A3F"
+    }
+   ],
+   "stock": {
+    "S|Black": 8,
+    "S|Olive": 8,
+    "M|Black": 8,
+    "M|Olive": 8,
+    "L|Black": 8,
+    "L|Olive": 8,
+    "XL|Black": 8,
+    "XL|Olive": 8,
+    "XXL|Black": 8,
+    "XXL|Olive": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 80,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": false,
+   "isBestSeller": false,
+   "createdAt": "2026-02-07T22:00:00.000Z",
+   "reviews": []
+  },
+  {
+   "id": "000000000000000000000028",
+   "slug": "ease-mobility-shorts",
+   "name": "Ease Mobility Shorts",
+   "description": "Soft stretch shorts with a flat waistband and an unrestricted leg. Built for mobility work and warm-ups.",
+   "sizeGuide": "",
+   "price": 40,
+   "salePrice": 32,
+   "images": [
+    "/images/products/demo/photo-13.webp"
+   ],
+   "category": "Yoga & Studio",
+   "categorySlug": "yoga-and-studio",
+   "categoryId": "0000000000000000000001fc",
+   "gender": "men",
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "colors": [
+    {
+     "name": "Sand",
+     "hex": "#D6C7A8"
+    },
+    {
+     "name": "Navy",
+     "hex": "#1E293B"
+    },
+    {
+     "name": "Black",
+     "hex": "#0A0A0A"
+    }
+   ],
+   "stock": {
+    "S|Sand": 8,
+    "S|Navy": 8,
+    "S|Black": 8,
+    "M|Sand": 8,
+    "M|Navy": 8,
+    "M|Black": 8,
+    "L|Sand": 8,
+    "L|Navy": 8,
+    "L|Black": 8,
+    "XL|Sand": 8,
+    "XL|Navy": 8,
+    "XL|Black": 8,
+    "XXL|Sand": 8,
+    "XXL|Navy": 8,
+    "XXL|Black": 8
+   },
+   "rating": 4.5,
+   "reviewCount": 3,
+   "sold": 10,
+   "totalStock": 120,
+   "isFeatured": false,
+   "isActive": true,
+   "isNew": true,
+   "isBestSeller": false,
+   "createdAt": "2026-02-08T22:00:00.000Z",
+   "reviews": []
+  }
+ ],
+ "categories": [
+  {
+   "id": "0000000000000000000001f5",
+   "name": "Tops",
+   "slug": "tops",
+   "description": "Performance tees, tanks and training tops.",
+   "image": "/images/categories/tops.webp",
+   "isActive": true,
+   "productCount": 0
+  },
+  {
+   "id": "0000000000000000000001f6",
+   "name": "Bottoms",
+   "slug": "bottoms",
+   "description": "Shorts, joggers and leggings built to move.",
+   "image": "/images/categories/bottoms.webp",
+   "isActive": true,
+   "productCount": 0
+  },
+  {
+   "id": "0000000000000000000001f7",
+   "name": "Hoodies & Jackets",
+   "slug": "hoodies-and-jackets",
+   "description": "Warm-ups, layers and weather protection.",
+   "image": "/images/categories/hoodies-and-jackets.webp",
+   "isActive": true,
+   "productCount": 0
+  },
+  {
+   "id": "0000000000000000000001f8",
+   "name": "Sports Bras",
+   "slug": "sports-bras",
+   "description": "Support for every level of impact.",
+   "image": "/images/categories/sports-bras.webp",
+   "isActive": true,
+   "productCount": 0
+  },
+  {
+   "id": "0000000000000000000001f9",
+   "name": "Accessories",
+   "slug": "accessories",
+   "description": "Bags, bottles, caps and training gear.",
+   "image": "/images/categories/accessories.webp",
+   "isActive": true,
+   "productCount": 0
+  },
+  {
+   "id": "0000000000000000000001fa",
+   "name": "Swimwear",
+   "slug": "swimwear",
+   "description": "Chlorine-resistant training swimwear and swim accessories.",
+   "image": "/images/categories/swimwear.webp",
+   "isActive": true,
+   "productCount": 0
+  },
+  {
+   "id": "0000000000000000000001fb",
+   "name": "Running Essentials",
+   "slug": "running-essentials",
+   "description": "Lightweight running tees, shorts and reflective gear.",
+   "image": "/images/categories/running-essentials.webp",
+   "isActive": true,
+   "productCount": 0
+  },
+  {
+   "id": "0000000000000000000001fc",
+   "name": "Yoga & Studio",
+   "slug": "yoga-and-studio",
+   "description": "Flexible studio wear for yoga, Pilates and mobility work.",
+   "image": "/images/categories/yoga-and-studio.webp",
+   "isActive": true,
+   "productCount": 0
+  }
+ ],
+ "user": {
+  "id": "000000000000000000002329",
+  "name": "Visual Check Admin",
+  "email": "visual-check@example.test",
+  "role": "admin",
+  "phone": "",
+  "address": "",
+  "city": "",
+  "createdAt": "2026-12-11T22:07:46.314Z"
+ },
+ "config": {
+  "currency": "USD",
+  "currencySymbol": "$",
+  "locale": "en-US",
+  "storeName": "VORTEX",
+  "shipping": {
+   "flatRate": 5,
+   "freeThreshold": 100
+  },
+  "contact": {
+   "formEnabled": true,
+   "email": "hello@example.test",
+   "phone": null,
+   "address": null
+  },
+  "returns": {
+   "windowDays": 14
+  },
+  "promoCode": null
+ }
+}

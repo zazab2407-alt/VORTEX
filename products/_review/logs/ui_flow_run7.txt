@@ -1,0 +1,10 @@
+admin-login {"url":"http://localhost:5174/admin","api":["200 GET /api/cart/config","200 GET /api/auth/session","200 GET /api/categories","200 POST /api/auth/login","200 GET /api/admin/stats"]}
+admin-form-open {"url":"http://localhost:5174/admin/products/6b1c75dcd66cdffe84d03095","fileInputs":1}
+admin-upload {"status":201}
+admin-save {"status":200}
+admin-form-reload {"before":"http://localhost:5174/admin/products","after":"http://localhost:5174/admin/products"}
+admin-after-refresh {"images":[{"src":"/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp","w":1000,"h":1250,"complete":true},{"src":"/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp","w":1408,"h":768,"complete":true},{"src":"/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp","w":1408,"h":768,"complet
+guest-shop-card {"src":"/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp","w":1000,"h":1250,"fb":null}
+guest-pdp {"images":[{"src":"/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp","w":1000,"h":1250,"fb":null},{"src":"/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp","w":1408,"h":768,"fb":null},{"src":"/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp","w":1408,"h":768,"fb":null},{"src":"/
+guest-pdp-after-refresh {"images":[{"src":"/uploads/products/332ee68aff62160b9eaa0c0a3180d03e.webp","w":1000,"h":1250},{"src":"/uploads/products/3a2662af8e03fdab6c67c98c4d005583.webp","w":1408,"h":768},{"src":"/uploads/products/94b2b373535f0cc12cdb678051a27e5b.webp","w":1408,"h":768},{"src":"/uploads/products/f2b584fdfac40
+done

@@ -1,0 +1,35 @@
+client/public/images/products/demo/photo-01.webp
+   git HEAD: 1000x1250 82588B sha=e1cd9c7fa225
+   exact byte match in new photos: ['Flux High-Waist Leggings.webp']
+   same size only: []
+   same pixels: []
+client/public/images/products/demo/photo-07.webp
+   git HEAD: 1000x1250 81782B sha=63c0680b9181
+   exact byte match in new photos: ['Aura Seamless Sports Bra.webp']
+   same size only: []
+   same pixels: []
+client/public/images/products/demo/photo-17.webp
+   git HEAD: 1000x1250 41780B sha=6451fcacfe3c
+   exact byte match in new photos: ['Momentum Tech Hoodie.webp']
+   same size only: []
+   same pixels: []
+client/public/images/products/demo/photo-45.webp
+   git HEAD: 1000x1250 68440B sha=fa30956eaf7f
+   exact byte match in new photos: ['Elevate Longline Bra.webp']
+   same size only: []
+   same pixels: []
+client/public/images/products/demo/stretch-band-set.webp
+   git HEAD: 1000x1250 18756B sha=e5c429f38357
+   exact byte match in new photos: ['stretch-band-set.webp']
+   same size only: []
+   same pixels: []
+client/public/images/products/fallback/lagoon-two-piece-set.webp
+   git HEAD: 896x1200 45358B sha=8823c71bbdb1
+   exact byte match in new photos: ['lagoon-two-piece-set.webp']
+   same size only: []
+   same pixels: []
+client/public/images/products/fallback/lagoon-two-piece-set3.webp
+   git HEAD: 1408x768 162974B sha=32effc7f7b02
+   exact byte match in new photos: ['lagoon-two-piece-set3.webp']
+   same size only: []
+   same pixels: []

@@ -1,0 +1,57 @@
+[
+ {
+  "profile": "mobile",
+  "route": "/cart",
+  "runs": 3,
+  "fcp": 1480,
+  "lcp": 1480,
+  "cls": 0.0327,
+  "tbt": 0,
+  "ttfb": 152,
+  "load": 1055,
+  "requests": 23,
+  "kb": 223,
+  "jsKb": 137,
+  "cssKb": 11,
+  "fontKb": 68,
+  "imgKb": 0,
+  "imgs": 0,
+  "apiCalls": 3,
+  "apiKb": 4,
+  "dupes": [],
+  "apiMs": [
+   183,
+   172,
+   430
+  ],
+  "uncompressedText": []
+ },
+ {
+  "profile": "mobile",
+  "route": "/",
+  "runs": 3,
+  "fcp": 1580,
+  "lcp": 2224,
+  "cls": 0.0003,
+  "tbt": 5,
+  "ttfb": 152,
+  "load": 1062,
+  "requests": 35,
+  "kb": 1548,
+  "jsKb": 137,
+  "cssKb": 11,
+  "fontKb": 116,
+  "imgKb": 1270,
+  "imgs": 9,
+  "apiCalls": 4,
+  "apiKb": 11,
+  "dupes": [],
+  "apiMs": [
+   180,
+   176,
+   818,
+   907
+  ],
+  "uncompressedText": []
+ }
+]

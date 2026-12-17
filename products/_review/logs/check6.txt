@@ -1,0 +1,5 @@
+
+> vortex-client@1.0.0 check:images
+> node scripts/check-images.mjs
+
+All 114 local image references exist in client/public, all 40 product fallbacks are valid, 21 approved photo(s) fully documented.

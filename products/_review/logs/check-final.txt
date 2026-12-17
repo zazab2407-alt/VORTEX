@@ -1,0 +1,19 @@
+
+> vortex-client@1.0.0 check:images
+> node scripts/check-images.mjs
+
+MISSING  /images/products/demo/stretch-band-set.webp
+         used by: client/src/utils/productImage.ts:57, server/src/seed/verifiedPhotos.js:24, client/src/utils/productImage.ts (verified photo of "stretch-band-set")
+MISSING  /images/products/demo/photo-17.webp
+         used by: server/src/seed/catalog.js (product "Momentum Tech Hoodie")
+MISSING  /images/products/demo/photo-07.webp
+         used by: server/src/seed/catalog.js (product "Aura Seamless Sports Bra")
+MISSING  /images/products/demo/photo-01.webp
+         used by: server/src/seed/catalog.js (product "Flux High-Waist Leggings")
+MISSING  /images/products/demo/photo-45.webp
+         used by: server/src/seed/catalog.js (product "Elevate Longline Bra")
+VERIFIED Verified photo for "stretch-band-set": file /images/products/demo/stretch-band-set.webp does not exist
+NUMBERED kept as owner placeholders, never shown as product photos: balance-pilates-bodysuit2.webp, current-swim-shorts2.webp, hydra-shaker-bottle2.webp, lagoon-two-piece-set2.webp, pace-running-tights2.webp, riptide-training-swim-trunks2.webp, tide-racerback-swimsuit2.webp
+Note: this check runs only when you run it (npm run check:images, npm test, npm run build); nothing watches the folder in the background.
+
+5 of 125 local images are missing from client/public, 0 fallback problem(s), 1 verified-photo problem(s).

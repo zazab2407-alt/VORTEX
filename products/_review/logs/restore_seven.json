@@ -1,0 +1,58 @@
+[
+ {
+  "destination": "demo/photo-01.webp",
+  "source": "Flux High-Waist Leggings.webp",
+  "source_sha256": "e1cd9c7fa225ea4c5944496849ecc53890370d809d12406ab0c8f7ae53eeee14",
+  "destination_sha256": "e1cd9c7fa225ea4c5944496849ecc53890370d809d12406ab0c8f7ae53eeee14",
+  "match": true,
+  "status": "OK"
+ },
+ {
+  "destination": "demo/photo-07.webp",
+  "source": "Aura Seamless Sports Bra.webp",
+  "source_sha256": "63c0680b9181fe163c03fb18bb2eba7631a05597402fdd1bdf60c508f14d7a30",
+  "destination_sha256": "63c0680b9181fe163c03fb18bb2eba7631a05597402fdd1bdf60c508f14d7a30",
+  "match": true,
+  "status": "OK"
+ },
+ {
+  "destination": "demo/photo-17.webp",
+  "source": "Momentum Tech Hoodie.webp",
+  "source_sha256": "6451fcacfe3c20bfe31b23753830f4ee2f3c99c0969009a016a3bc34d01de470",
+  "destination_sha256": "6451fcacfe3c20bfe31b23753830f4ee2f3c99c0969009a016a3bc34d01de470",
+  "match": true,
+  "status": "OK"
+ },
+ {
+  "destination": "demo/photo-45.webp",
+  "source": "Elevate Longline Bra.webp",
+  "source_sha256": "fa30956eaf7fc575ad6543c4358ee8c136dcdc740e54015dd59b928c86a8b1c3",
+  "destination_sha256": "fa30956eaf7fc575ad6543c4358ee8c136dcdc740e54015dd59b928c86a8b1c3",
+  "match": true,
+  "status": "OK"
+ },
+ {
+  "destination": "demo/stretch-band-set.webp",
+  "source": "stretch-band-set.webp",
+  "source_sha256": "e5c429f38357a6642cc8b87e3c9d991cdbb7bb7041ade38dde65794079ee5968",
+  "destination_sha256": "e5c429f38357a6642cc8b87e3c9d991cdbb7bb7041ade38dde65794079ee5968",
+  "match": true,
+  "status": "OK"
+ },
+ {
+  "destination": "fallback/lagoon-two-piece-set.webp",
+  "source": "lagoon-two-piece-set.webp",
+  "source_sha256": "8823c71bbdb10b3bcf2ed89482da55d9110f723ffd42352d6293200480e4f6ac",
+  "destination_sha256": "8823c71bbdb10b3bcf2ed89482da55d9110f723ffd42352d6293200480e4f6ac",
+  "match": true,
+  "status": "OK"
+ },
+ {
+  "destination": "fallback/lagoon-two-piece-set3.webp",
+  "source": "lagoon-two-piece-set3.webp",
+  "source_sha256": "32effc7f7b028413c48d96d149f9ce4a08220d4ab225e169c5815dfd57f77594",
+  "destination_sha256": "32effc7f7b028413c48d96d149f9ce4a08220d4ab225e169c5815dfd57f77594",
+  "match": true,
+  "status": "OK"
+ }
+]

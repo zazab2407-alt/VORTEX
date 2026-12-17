@@ -1,0 +1,101 @@
+ M client/index.html
+ M client/package.json
+ M client/public/images/categories/accessories.webp
+ M client/public/images/categories/bottoms.webp
+ M client/public/images/categories/hoodies-and-jackets.webp
+ M client/public/images/categories/running-essentials.webp
+ M client/public/images/categories/sports-bras.webp
+ M client/public/images/categories/swimwear.webp
+ M client/public/images/categories/tops.webp
+ M client/public/images/categories/yoga-and-studio.webp
+ D client/public/images/products/core-duffel-bag/1-sm.webp
+ D client/public/images/products/core-duffel-bag/1.webp
+ D client/public/images/products/core-duffel-bag/2-sm.webp
+ D client/public/images/products/core-duffel-bag/2.webp
+ D client/public/images/products/current-swim-shorts/1-sm.webp
+ D client/public/images/products/current-swim-shorts/1.webp
+ M client/public/images/products/demo/pulse-cropped-hoodie.webp
+ M client/public/images/products/demo/titan-compression-tank.webp
+ M client/public/images/products/demo/velocity-joggers.webp
+ M client/public/images/products/fallback/balance-pilates-bodysuit.webp
+ M client/public/images/products/fallback/cadence-crop-tee.webp
+ M client/public/images/products/fallback/current-swim-shorts.webp
+ M client/public/images/products/fallback/hydra-shaker-bottle.webp
+ M client/public/images/products/fallback/lagoon-two-piece-set.webp
+ M client/public/images/products/fallback/pace-running-tights.webp
+ M client/public/images/products/fallback/riptide-training-swim-trunks.webp
+ M client/public/images/products/fallback/tide-racerback-swimsuit.webp
+ D client/public/images/products/hydra-shaker-bottle/1-sm.webp
+ D client/public/images/products/hydra-shaker-bottle/1.webp
+ D client/public/images/products/hydra-shaker-bottle/2-sm.webp
+ D client/public/images/products/hydra-shaker-bottle/2.webp
+ D client/public/images/products/pacific-swim-cap/1-sm.webp
+ D client/public/images/products/pacific-swim-cap/1.webp
+ D client/public/images/products/riptide-training-swim-trunks/1-sm.webp
+ D client/public/images/products/riptide-training-swim-trunks/1.webp
+ D client/public/images/products/tide-racerback-swimsuit/1-sm.webp
+ D client/public/images/products/tide-racerback-swimsuit/1.webp
+ M client/scripts/check-images.mjs
+ M client/src/components/Footer.tsx
+ M client/src/components/Img.tsx
+ M client/src/components/PolicyPage.tsx
+ M client/src/components/ProductCard.tsx
+ M client/src/components/Seo.tsx
+ M client/src/data/policies.ts
+ M client/src/pages/Account.tsx
+ M client/src/pages/Cart.tsx
+ M client/src/pages/Checkout.tsx
+ M client/src/pages/Contact.tsx
+ M client/src/pages/Home.tsx
+ M client/src/pages/NotFound.tsx
+ M client/src/pages/ProductDetail.tsx
+ M client/src/pages/admin/ProductForm.tsx
+ M client/src/pages/admin/Products.tsx
+ M client/src/utils/productFallback.ts
+ M client/src/utils/productImage.ts
+ M client/tests/imgFallback.test.mjs
+ M client/tests/productImages.test.mjs
+ M client/tests/verifiedPhotos.test.mjs
+ M handoff/IMAGE_LICENSES.md
+ D server/scripts/fetch-images.mjs
+ D server/scripts/sync-catalog-images.mjs
+ M server/src/seed/demoImages.json
+ M server/src/seed/imagePaths.js
+ M server/src/services/mailer.js
+ M server/tests/seed.test.mjs
+ M server/tests/xssOutput.test.mjs
+?? PowerShell
+?? client/public/favicon.ico
+?? client/public/images/email/
+?? client/public/images/products/demo/hydra-shaker-bottle-orange.webp
+?? client/public/images/products/fallback/balance-pilates-bodysuit2.webp
+?? client/public/images/products/fallback/current-swim-shorts2.webp
+?? client/public/images/products/fallback/hydra-shaker-bottle2.webp
+?? client/public/images/products/fallback/lagoon-two-piece-set2.webp
+?? client/public/images/products/fallback/lagoon-two-piece-set3.webp
+?? client/public/images/products/fallback/pace-running-tights2.webp
+?? client/public/images/products/fallback/riptide-training-swim-trunks2.webp
+?? client/public/images/products/fallback/tide-racerback-swimsuit2.webp
+?? client/public/images/products/placeholders/
+?? client/scripts/sync-fallback-status.mjs
+?? client/src/components/BrandStory.tsx
+?? client/src/components/FeaturedCategories.tsx
+?? client/src/data/fallbackStatus.ts
+?? client/tests/imageDisplay.test.mjs
+?? client/tests/imageSelection.test.mjs
+?? client/tests/optionPicker.test.mjs
+?? client/tests/policyContent.test.mjs
+?? client/tests/purchaseFlowUx.test.mjs
+?? client/tests/siteMetadata.test.mjs
+?? handoff/LAUNCH_POLICY_BLOCKERS.md
+?? nul)
+?? "oft Corporation. All rights reserved."
+?? products/
+?? server/scripts/build-email-assets.mjs
+?? server/src/seed/fallbackLedger.json
+?? server/src/seed/verifiedPhotos.js
+?? server/src/services/emailTemplates.js
+?? server/tests/emailLongText.test.mjs
+?? server/tests/emailTemplates.test.mjs
+?? server/tests/emailVerifiedPhotos.test.mjs
+?? server/tests/mailerLateDelivery.test.mjs

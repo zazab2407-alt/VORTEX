@@ -1,0 +1,10 @@
+== client tests
+ℹ tests 867
+ℹ pass 867
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+== tsc (empty=ok)
+== build
+[32m✓ built in 2.07s[39m
+== diff check

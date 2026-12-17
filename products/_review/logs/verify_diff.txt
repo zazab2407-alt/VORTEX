@@ -1,0 +1,2 @@
+warning: in the working copy of 'client/src/data/fallbackStatus.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/tests/seed.test.mjs', LF will be replaced by CRLF the next time Git touches it

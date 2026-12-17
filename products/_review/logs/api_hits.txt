@@ -1,0 +1,2 @@
+types\index.ts:91: /** Public store settings from GET /api/cart/config. Everything price-, shipping- and policy-related shown in the UI comes from here. */
+utils\format.ts:3: // Currency and locale come from the server (GET /api/cart/config via useShopConfig), so the shop can switch from USD to

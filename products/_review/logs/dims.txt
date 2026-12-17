@@ -1,0 +1,10 @@
+== placeholders
+  1000x1250: 39 files, e.g. ['aero-half-zip-pullover.webp', 'apex-performance-tee.webp', 'aura-seamless-sports-bra.webp', 'balance-pilates-bodysuit.webp']
+  1408x768: 1 files, e.g. ['cadence-crop-tee.webp']
+== fallback
+  1000x1250: 32 files, e.g. ['aero-half-zip-pullover.webp', 'apex-performance-tee.webp', 'aura-seamless-sports-bra.webp', 'calm-oversized-crewneck.webp']
+  896x1200: 7 files, e.g. ['balance-pilates-bodysuit.webp', 'current-swim-shorts.webp', 'lagoon-two-piece-set.webp', 'pace-running-tights.webp']
+  1408x768: 7 files, e.g. ['balance-pilates-bodysuit2.webp', 'cadence-crop-tee.webp', 'current-swim-shorts2.webp', 'hydra-shaker-bottle2.webp']
+  1376x768: 2 files, e.g. ['hydra-shaker-bottle.webp', 'pace-running-tights2.webp']
+== demo
+  1000x1250: 67 files, e.g. ['apex-performance-tee.webp', 'calm-oversized-crewneck.webp', 'core-duffel-bag.webp', 'drift-oversized-tee.webp']

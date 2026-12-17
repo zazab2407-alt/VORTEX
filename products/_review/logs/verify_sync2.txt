@@ -1,0 +1,5 @@
+
+> vortex-client@1.0.0 sync:fallback
+> node scripts/sync-fallback-status.mjs --check
+
+fallback status in sync (40 products)

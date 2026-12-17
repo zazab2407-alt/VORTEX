@@ -1,0 +1,5 @@
+pages\admin\ProductForm.tsx:21:  sizes: string[]; colors: ColorOption[]; stock: Record<string, string>; images: string[]; isFeatured: boolean; isActive: boolean;
+pages\admin\ProductForm.tsx:23:const EMPTY: FormState = { name: '', description: '', sizeGuide: '', price: '', salePrice: '', category: '', gender: 'men', sizes: [], colors: [], stock: {}, images: [], isFeatured: false, isActive: true };
+pages\admin\ProductForm.tsx:60:      sizes: p.sizes, colors: p.colors, stock: Object.fromEntries(Object.entries(p.stock).map(([k, v]) => [k, String(v)])), images: p.images, isFeatured: !!p.isFeatured, isActive: p.isActive !== false,
+pages\admin\ProductForm.tsx:109:      try { const { url } = await adminService.uploadImage(file); setForm((f) => ({ ...f, images: [...f.images, url] })); setErrors((e) => ({ ...e, images: '' })); }
+pages\admin\ProductForm.tsx:140:      name: form.name.trim(), description: form.description.trim(), sizeGuide: form.sizeGuide.trim(), price: Number(form.price), images: form.images, category: form.category,

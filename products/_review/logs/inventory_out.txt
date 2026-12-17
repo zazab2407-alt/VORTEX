@@ -1,0 +1,8 @@
+new files: 0
+client/public/images/products/demo/photo-01.webp True 1000x1250 82588
+client/public/images/products/demo/photo-07.webp True 1000x1250 81782
+client/public/images/products/demo/photo-17.webp True 1000x1250 41780
+client/public/images/products/demo/photo-45.webp True 1000x1250 68440
+client/public/images/products/demo/stretch-band-set.webp True 1000x1250 18756
+client/public/images/products/fallback/lagoon-two-piece-set.webp True 896x1200 45358
+client/public/images/products/fallback/lagoon-two-piece-set3.webp True 1408x768 162974

@@ -1,0 +1,1 @@
+{"login":{"status":200,"ok":true,"role":"admin","hasCookie":true},"uploadPortrait":201,"uploadLandscape":201,"uploadInvalid":400,"category":201,"product":201}

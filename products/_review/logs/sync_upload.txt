@@ -1,0 +1,6 @@
+
+> vortex-client@1.0.0 sync:fallback
+> node scripts/sync-fallback-status.mjs
+
+wrote client/src/data/fallbackStatus.ts (40 products)
+still need review: lagoon-two-piece-set (missing)

@@ -1,0 +1,67 @@
+▶ where images may come from (never invented, never local)
+  ✔ publicOrigin accepts only https on a real public host (0.754ms)
+  ✔ publicAssetBase picks the first usable site address, and is null for local development (0.1297ms)
+  ✔ assetUrl joins a site path to the public base and refuses anything that could be unsafe (0.2272ms)
+  ✔ orderLink: the account page for a signed-in customer, the tracking page for a guest, never an invented route (0.1574ms)
+✔ where images may come from (never invented, never local) (2.003ms)
+▶ order confirmation
+  ✔ has every section the design calls for, with the customer's real data (5.3754ms)
+  ✔ brand colours and structure: black header with the wordmark, orange accents, white card, dark footer (0.6624ms)
+  ✔ the customer's email address is not repeated in the message (only what is needed) (0.3826ms)
+  ▶ images
+    ✔ with a public https site: the hero and every product image are absolute https URLs with alt text and sizes (0.4861ms)
+    ✔ without a public site (local development): no image at all, and a styled tile with the product initial instead (1.2668ms)
+    ✔ the default (this environment is local) gives the no-image version; nothing is invented (0.3542ms)
+    ✔ a product with no image, or an unusable one, gets the fallback tile; the others keep their picture (0.8695ms)
+    ✔ an absolute public https image URL is used as given (0.2725ms)
+  ✔ images (3.4955ms)
+  ▶ dynamic data
+    ✔ discount only when there is one; shipping Free or priced; no status/phone/date when unknown (0.2632ms)
+    ✔ a discount without a coupon code, and a one-item order with quantity 1, read correctly (0.3591ms)
+    ✔ unusual names never break the layout: empty, long, unicode, emoji, right-to-left (2.4861ms)
+    ✔ a very long order lists the first 30 items, says how many more, and still ends with the button and footer (Gmail clips near 102 KB) (2.8987ms)
+    ✔ money uses the store currency formatting (0.2492ms)
+  ✔ dynamic data (6.415ms)
+  ▶ the "VIEW YOUR ORDER" button
+    ✔ guest: tracking page with the order number prefilled (0.3153ms)
+    ✔ signed-in customer: their order page (0.2239ms)
+    ✔ an explicit URL wins, and a non-http one is replaced by a harmless # (0.3069ms)
+    ✔ the plain-text part carries the same link (0.1698ms)
+  ✔ the "VIEW YOUR ORDER" button (1.1443ms)
+  ✔ every link goes to a page that exists in the storefront router (no invented routes) (1.3781ms)
+  ✔ footer shows contact details only when they are configured (0.5099ms)
+  ✔ the phone layout stacks the two info columns and the plain layout still works when the style block is stripped (0.502ms)
+✔ order confirmation (20.26ms)
+▶ the other emails share the identity and keep their behaviour
+  ✔ password reset: well-formed, mail-safe, branded (0.2772ms)
+  ✔ email verification: well-formed, mail-safe, branded (0.1642ms)
+  ✔ account notice: well-formed, mail-safe, branded (0.1234ms)
+  ✔ contact form: well-formed, mail-safe, branded (0.1104ms)
+  ✔ password reset: the button carries the exact link, with a copyable fallback and the expiry (0.1988ms)
+  ✔ email verification: the button, the 24 hour expiry and the "cannot log in yet" warning (0.1738ms)
+  ✔ account notice: no confirmation link and no secret, only log in and reset (0.5802ms)
+  ✔ contact form (to the store owner): name, a mailto reply link, topic and the message with its line breaks (0.0905ms)
+  ✔ a contact email with an odd address is shown as text, never as a link (0.1435ms)
+✔ the other emails share the identity and keep their behaviour (2.0385ms)
+▶ sending still works end to end with the new markup
+  ✔ the message handed to the mail transport has the text and the HTML alternatives and the unchanged subject (0.7671ms)
+✔ sending still works end to end with the new markup (0.8183ms)
+▶ order emails: how a thumbnail is fitted
+  ✔ a placeholder is shown whole (object-fit: contain), a verified photo fills its box (cover) (5.162ms)
+✔ order emails: how a thumbnail is fitted (5.8256ms)
+▶ order emails use the approved photo of a product
+  ✔ a verified product shows its approved photo, not the image stored on the order line (0.4945ms)
+  ✔ a product without an approved photo shows its placeholder, never the image stored on its order line (0.3488ms)
+  ✔ a product with an approved stored photo keeps the image on its order line (0.4231ms)
+  ✔ a product with its own approved fallback photo shows that photo, not the stored order image (0.6922ms)
+  ✔ a blocked photo (Cadence Crop Tee) shows the original placeholder in the email (0.3781ms)
+  ✔ a line without a slug behaves as before (0.3333ms)
+✔ order emails use the approved photo of a product (3.0075ms)
+ℹ tests 41
+ℹ suites 9
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 222.9919

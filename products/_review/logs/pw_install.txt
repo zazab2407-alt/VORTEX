@@ -1,0 +1,2 @@
+C:\msys64\mingw64\bin\python.exe: No module named pip
+C:\msys64\mingw64\bin\python.exe: No module named playwright

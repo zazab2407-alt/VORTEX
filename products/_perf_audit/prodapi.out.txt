@@ -1,0 +1,4 @@
+[db] Connected to MongoDB (rehearsal_prod_check)
+[db] Transactions available: checkout and order cancellation are atomic.
+[mail] SMTP is not configured: order confirmation and contact emails are disabled.
+[api] VORTEX API listening on http://localhost:5098 (production)

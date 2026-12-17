@@ -1,0 +1,11 @@
+== client tests
+ℹ tests 829
+ℹ pass 829
+ℹ fail 0
+== tsc (empty = ok)
+== check:images
+All 125 local image references exist in client/public, all 40 placeholders are valid, 22 approved photo(s) fully documented, 0 real photo(s) waiting for review (the placeholder is shown meanwhile).
+== server email
+ℹ tests 44
+ℹ pass 44
+ℹ fail 0

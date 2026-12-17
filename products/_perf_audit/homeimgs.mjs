@@ -1,0 +1,23 @@
+// Which images does the home page download on a phone, how big are they and how big are they drawn?
+import { createRequire } from 'node:module';
+const require = createRequire('F:/vortex/products/_review/e2e/');
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'http://localhost:5174';
+const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const cdp = await ctx.newCDPSession(page); await cdp.send('Network.enable');
+const sizes = new Map();
+cdp.on('Network.loadingFinished', (e) => sizes.set(e.requestId, e.encodedDataLength));
+const urls = new Map();
+cdp.on('Network.requestWillBeSent', (e) => urls.set(e.requestId, e.request.url));
+await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 150)); } });
+await page.waitForTimeout(1200);
+const dom = await page.evaluate(() => [...document.images].map((i) => ({ src: new URL(i.currentSrc || i.src).pathname, nat: `${i.naturalWidth}x${i.naturalHeight}`, drawn: `${Math.round(i.getBoundingClientRect().width)}x${Math.round(i.getBoundingClientRect().height)}`, lazy: i.loading, y: Math.round(i.getBoundingClientRect().top + scrollY) })));
+const bytes = {}; for (const [id, u] of urls) if (sizes.has(id)) bytes[new URL(u).pathname] = Math.round(sizes.get(id) / 1024);
+const rows = dom.map((d) => ({ ...d, kb: bytes[d.src] ?? '?' })).sort((a, b) => b.kb - a.kb);
+console.log('src | natural | drawn(css px, DPR2) | lazy | KB');
+for (const r of rows) console.log([r.src.replace('/images/', ''), r.nat, r.drawn, r.lazy, r.kb].join(' | '));
+console.log('total image KB: ' + rows.reduce((a, r) => a + (r.kb === '?' ? 0 : r.kb), 0));
+await browser.close();

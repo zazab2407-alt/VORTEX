@@ -1,0 +1,16 @@
+✖ all 40 products: the image chain ends on the right fallback (84.3335ms)
+✖ productImage: which image a product shows (3.8599ms)
+ℹ tests 780
+ℹ pass 776
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+✖ failing tests:
+test at tests\imgFallback.test.mjs:81:3
+✖ every product resolves to its own fallback file, and no two products share one (2.0492ms)
+test at tests\imgFallback.test.mjs:93:3
+✖ even if every file fails, a product only ever shows its own images and then the plain block (81.8949ms)
+test at tests\productImages.test.mjs:33:3
+✖ an approved product shows its own photo, with its placeholder as the fallback (1.9873ms)
+test at tests\productImages.test.mjs:46:3
+✖ every product without an approved or verified photo (30) uses its own placeholder and never its stored photo (0.5687ms)

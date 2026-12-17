@@ -1,0 +1,27 @@
+== client
+✖ every image this project refers to exists, including the ones built by code (834.285ms)
+  ✖ there are numbered owner files in the fallback folder (6.1777ms)
+✖ numbered files are never product photos (8.0623ms)
+  ✖ every entry passes the documentation check (file, path, WebP, licence record) (40.002ms)
+  ✖ no photo is registered without a visual review: the registry only holds entries that pass check:images (30.6555ms)
+✖ the real registry (71.5151ms)
+ℹ tests 867
+ℹ pass 863
+ℹ fail 4
+✖ failing tests:
+✖ every image this project refers to exists, including the ones built by code (834.285ms)
+✖ there are numbered owner files in the fallback folder (6.1777ms)
+✖ every entry passes the documentation check (file, path, WebP, licence record) (40.002ms)
+✖ no photo is registered without a visual review: the registry only holds entries that pass check:images (30.6555ms)
+== tsc (empty=ok)
+== check
+MISSING  /images/products/demo/stretch-band-set.webp
+MISSING  /images/products/demo/photo-17.webp
+MISSING  /images/products/demo/photo-07.webp
+MISSING  /images/products/demo/photo-01.webp
+MISSING  /images/products/demo/photo-45.webp
+5 of 125 local images are missing from client/public, 0 fallback problem(s), 1 verified-photo problem(s).
+== server email
+ℹ tests 44
+ℹ pass 44
+ℹ fail 0

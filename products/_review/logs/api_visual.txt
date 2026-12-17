@@ -1,0 +1,4 @@
+[db] Connected to MongoDB (vortex_visual_check)
+[db] Standalone MongoDB detected (no transactions): checkout and cancellation use compensating rollbacks. For production use a replica set such as MongoDB Atlas.
+[api] VORTEX API listening on http://localhost:5055 (production)
+[mail] SMTP connection verified.
