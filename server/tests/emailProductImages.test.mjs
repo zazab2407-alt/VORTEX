@@ -6,11 +6,13 @@ import assert from 'node:assert/strict';
 process.env.MONGO_URI ??= 'mongodb://127.0.0.1:1/unused';
 process.env.JWT_SECRET ??= 'test-secret-test-secret-test-secret-123';
 const { renderOrderConfirmation } = await import('../src/services/emailTemplates.js');
-const { buildPasswordResetEmail } = await import('../src/services/mailer.js');
+const { buildPasswordResetOtpEmail } = await import('../src/services/mailer.js');
 
 const STORE = 'https://shop.vortex-store.com';
 const API = 'https://api.vortex-store.com';
 const UPLOAD = '/uploads/products/0123456789abcdef0123456789abcdef.webp';
+// Mail clients do not all show WebP, so an order e-mail links the JPEG copy the API makes from the stored upload (services/emailImages.js).
+const UPLOAD_JPEG = '/uploads/email/0123456789abcdef0123456789abcdef.jpg';
 
 const item = (over = {}) => ({ productId: 'p', name: 'Titan Compression Tank', slug: 'titan-compression-tank', image: '/images/products/demo/titan-compression-tank.webp', size: 'M', color: 'Black', unitPrice: 25, quantity: 1, lineTotal: 25, ...over });
 const order = (items, over = {}) => ({
@@ -76,12 +78,12 @@ describe('product images in order confirmation emails', () => {
 
   test('an upload saved by the admin is linked from the API\'s public address, not the storefront', () => {
     const h = html(order([item({ name: 'Custom Photo Item', slug: 'custom-photo-item', image: UPLOAD })]));
-    assert.deepEqual(imgSrcs(h).filter((s) => s.includes('/uploads/')), [`${API}${UPLOAD}`]);
+    assert.deepEqual(imgSrcs(h).filter((s) => s.includes('/uploads/')), [`${API}${UPLOAD_JPEG}`]);
   });
 
   test('without a separate API address, an upload is linked from the storefront origin (shared domain)', () => {
     const h = renderOrderConfirmation(order([item({ name: 'Custom Photo Item', slug: 'custom-photo-item', image: UPLOAD })]), { base: STORE, orderUrl: `${STORE}/orders/x` });
-    assert.deepEqual(imgSrcs(h).filter((s) => s.includes('/uploads/')), [`${STORE}${UPLOAD}`]);
+    assert.deepEqual(imgSrcs(h).filter((s) => s.includes('/uploads/')), [`${STORE}${UPLOAD_JPEG}`]);
   });
 
   test('an upload from an unsafe path or an insecure API address is never linked', () => {
@@ -116,8 +118,17 @@ describe('product images in order confirmation emails', () => {
     assert.doesNotMatch(msg.text, /<img|<table/);
   });
 
-  test('password reset email still renders without product images (no regression in other templates)', () => {
-    const m = buildPasswordResetEmail({ name: 'Layla', link: `${STORE}/reset?token=abc`, minutes: 30 });
-    assert.match(m.html, /CHOOSE A NEW PASSWORD/);
+  // The visible text of an e-mail: markup, styles and entities removed (same idea as the helper in emailTemplates.test.mjs).
+  const plain = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&zwnj;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([:,.])/g, '$1');
+
+  test('password reset code email still renders without product images (no regression in other templates)', () => {
+    const m = buildPasswordResetOtpEmail({ name: 'Layla', code: '482913', minutes: 10 });
+    assert.match(m.html, /RESET YOUR/);
+    // The code is shown as a row of digit cells AND as "Your code: <strong>482913</strong>" (same design as the registration code e-mail),
+    // so the visible text is checked, not the raw markup around it.
+    assert.ok(plain(m.html).includes('Your code: 482913'), 'the six digits are visible, in order, in the HTML');
+    for (const d of '482913') assert.ok(m.html.includes(`>${d}</td>`), `digit cell ${d}`);
+    assert.match(m.text, /^482913$/m, 'the plain-text part carries the same six digits on a line of their own');
+    assert.ok(!m.subject.includes('482913'), 'the code is not in the subject line');
   });
 });

@@ -51,7 +51,7 @@ export function classifyVerifyFailure(status: number, locallyExpired: boolean): 
 }
 
 export const OTP_FAILURE_MESSAGE: Record<OtpFailure, string> = {
-  invalid: 'That code is not correct, or it was already used. Check the code in your email or ask for a new one.',
+  invalid: 'That code or password is not correct, or the code was already used. Check the newest email, or go back, enter your details again and ask for a new code.',
   expired: 'This code has expired. Ask for a new one and use the newest email.',
   network: 'We could not reach the server. Check your connection and try again.',
   rate: 'Too many attempts. Please wait a few minutes before trying again.',
@@ -59,4 +59,4 @@ export const OTP_FAILURE_MESSAGE: Record<OtpFailure, string> = {
 };
 
 /** Shown after "send a new code". The same for every address, exactly like the server's answer. */
-export const RESEND_NOTICE = 'If a sign-up is waiting for that address, we have sent it a new code. The old code no longer works. Check your inbox and spam folder.';
+export const RESEND_NOTICE = 'If a sign-up is waiting for that address, a new code is on its way. Check your inbox and spam folder. Once it arrives, it replaces the old code.';

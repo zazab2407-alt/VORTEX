@@ -96,7 +96,7 @@ productSchema.virtual('totalStock').get(function totalStock() { return this.vari
 // NB: not called "isNew" - that name is reserved by Mongoose (it means "not saved yet")
 productSchema.virtual('isNewArrival').get(function isNewArrival() { return this.createdAt ? Date.now() - this.createdAt.getTime() < NEW_ARRIVAL_DAYS * 864e5 : false; });
 
-productSchema.pre('validate', function checkProduct(next) {
+productSchema.pre('validate', async function checkProduct() {
   if (!this.slug && this.name) this.slug = slugify(this.name, { lower: true, strict: true });
   // The price PAIR is checked on every save, not only when salePrice is in the request: lowering the base price alone must not
   // leave a sale price at or above it.
@@ -117,7 +117,6 @@ productSchema.pre('validate', function checkProduct(next) {
     else if (seen.has(key)) this.invalidate('variants', `Duplicate variant ${v.size}${v.color ? ` / ${v.color}` : ''}`);
     seen.add(key);
   }
-  next();
 });
 
 productSchema.methods.getStock = function getStock(size, color) {

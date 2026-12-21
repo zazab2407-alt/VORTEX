@@ -75,8 +75,11 @@ describe('draining queued confirmation emails on shutdown', { skip }, () => {
 describe('the server really uses it', () => {
   const index = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
   test('shutdown drains queued emails BEFORE disconnecting the database, and the hard exit timer stays', () => {
+    // The order (drain, then disconnect, then exit 0) and the 10 s hard exit moved to lifecycle/shutdown.js, where gracefulShutdown.test.mjs runs them
     assert.match(index, /import \{ drainNotifications \} from '\.\/services\/orderService\.js';/);
-    assert.match(index, /server\.close\(async \(\) => \{ await drainNotifications\(\); await disconnectDB\(\); process\.exit\(0\); \}\);/);
-    assert.match(index, /setTimeout\(\(\) => process\.exit\(1\), 10_000\)\.unref\(\)/, 'a hung drain can never block exit for more than 10 s');
+    assert.match(index, /drain: drainNotifications, disconnect: disconnectDB/);
+    const life = fs.readFileSync(new URL('../src/lifecycle/shutdown.js', import.meta.url), 'utf8');
+    assert.match(life, /SHUTDOWN_HARD_LIMIT_MS = 10_000/, 'a hung drain can never block exit for more than 10 s');
+    assert.match(life, /setTimeout\(\(\) => exit\(1\), hardLimitMs\)/);
   });
 });

@@ -256,7 +256,7 @@ export default function ProductForm() {
           <Link to="/admin/products" className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-600 hover:text-brand"><ArrowLeft size={16} /> Products</Link>
           <h1 className="text-5xl font-extrabold">{isNew ? 'New product' : 'Edit product'}</h1>
         </div>
-        {!isNew && product.data && product.data.isActive !== false && <Link to={`/product/${product.data.slug}`} target="_blank" className="flex items-center gap-1.5 text-sm font-semibold text-neutral-600 hover:text-brand">View in store <ExternalLink size={15} /></Link>}
+        {!isNew && product.data && product.data.isActive !== false && <Link to={`/product/${product.data.slug}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm font-semibold text-neutral-600 hover:text-brand">View in store <ExternalLink size={15} /></Link>}
       </div>
 
       <Section title="Details">

@@ -65,3 +65,19 @@ const accountKey = (req) => {
 export const createAccountLoginLimiter = ({ windowMs = ACCOUNT_LOGIN_WINDOW_MS, limit = ACCOUNT_LOGIN_LIMIT } = {}) =>
   make(windowMs, limit, 'Too many attempts. Please try again in 15 minutes.', { skipSuccessfulRequests: true, keyGenerator: accountKey });
 export const loginAccountLimiter = createAccountLoginLimiter();
+
+/**
+ * Password reset by code, per ADDRESS (the normalised email, whether or not an account exists, so the answer cannot reveal it).
+ * Asking for codes: 5 per address per hour, on top of the per-IP limit above. Checking codes: 10 FAILED checks per address per 15 minutes.
+ */
+const emailKey = (req) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  return email ? `reset:${email}` : `ip:${req.ip}`;
+};
+export const RESET_REQUEST_EMAIL_LIMIT = 5;
+export const createResetRequestEmailLimiter = ({ windowMs = 60 * 60 * 1000, limit = RESET_REQUEST_EMAIL_LIMIT } = {}) =>
+  make(windowMs, limit, 'Too many code requests for this address. Please try again in an hour.', { keyGenerator: emailKey });
+export const resetRequestEmailLimiter = createResetRequestEmailLimiter();
+export const createResetVerifyEmailLimiter = ({ windowMs = 15 * 60 * 1000, limit = 10 } = {}) =>
+  make(windowMs, limit, 'Too many attempts. Please try again in 15 minutes.', { skipSuccessfulRequests: true, keyGenerator: emailKey });
+export const resetVerifyEmailLimiter = createResetVerifyEmailLimiter();

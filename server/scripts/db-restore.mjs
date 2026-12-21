@@ -8,11 +8,13 @@
  *   node scripts/db-restore.mjs --from <backup folder> --allow-new-database
  *
  * Rules enforced before anything is written:
- *   1. The target database must be a throwaway database (vortex_playground or vortex_test_*) OR you must pass
- *      --allow-new-database. Either way EVERY existing collection in the target database is checked (not only the ones named in
- *      the backup's manifest), and the restore stops if any of them holds documents.
- *   2. There is no overwrite mode, except --force-drop, which is accepted ONLY for vortex_playground and vortex_test_* databases
- *      and then drops whichever existing collections hold data before restoring.
+ *   1. The protected databases "vortex" and "vortex_playground" (any letter case, also percent-encoded) are NEVER accepted, with or
+ *      without --allow-new-database or --force-drop. The name is checked before the backup is read or any connection is made.
+ *      Otherwise the target must be a throwaway database (vortex_test_*) OR you must pass --allow-new-database. Either way EVERY
+ *      existing collection in the target database is checked (not only the ones named in the backup's manifest), and the restore
+ *      stops if any of them holds documents.
+ *   2. There is no overwrite mode, except --force-drop, which is accepted ONLY for vortex_test_* databases and then drops whichever
+ *      existing collections hold data before restoring.
  *   3. Every file is checked against the SHA-256 in manifest.json (and, when encrypted, the AES-GCM tag) before the first write,
  *      so a damaged or tampered backup is rejected up front.
  *   4. After restoring, the document count of every collection is compared with the manifest; any difference exits non-zero.
@@ -26,7 +28,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
-import { databaseNameFromUri, isResettableDatabase } from '../src/seed/databaseGuard.js';
+import { databaseNameFromUri, isProtectedDatabase, isTestDatabase } from '../src/seed/databaseGuard.js';
 import { describeError } from '../src/utils/describeError.js';
 
 const { EJSON } = mongoose.mongo.BSON;
@@ -60,9 +62,12 @@ async function main() {
 
   const dbName = databaseNameFromUri(uri);
   if (!dbName) fail('RESTORE_MONGO_URI must name a database, for example mongodb://host:27017/vortex_restored');
-  const throwaway = isResettableDatabase(dbName);
-  if (!throwaway && !flag('--allow-new-database')) fail(`"${dbName}" is not a throwaway database. Restore into a NEW empty database and pass --allow-new-database (every collection in it must be empty).`);
-  if (flag('--force-drop') && !throwaway) fail('--force-drop is only accepted for vortex_playground and vortex_test_* databases.');
+  // Checked BEFORE the backup is read and BEFORE any connection: the live database and the playground are never restore targets,
+  // with or without --allow-new-database or --force-drop.
+  if (isProtectedDatabase(dbName)) fail(`"${dbName}" is a protected database and can never be a restore target, with or without --allow-new-database or --force-drop. Nothing was changed.`);
+  const throwaway = isTestDatabase(dbName);
+  if (!throwaway && !flag('--allow-new-database')) fail(`"${dbName}" is not a throwaway database. Restore into a NEW empty database named vortex_test_<name> or pass --allow-new-database (every collection in it must be empty).`);
+  if (flag('--force-drop') && !throwaway) fail('--force-drop is only accepted for vortex_test_* databases.');
 
   const dir = path.resolve(from);
   const manifestPath = path.join(dir, 'manifest.json');

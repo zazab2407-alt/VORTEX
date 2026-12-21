@@ -22,8 +22,8 @@ const seedEff = (p) => p.salePrice ?? p.price;
 const seedCount = (f) => PRODUCTS.filter(f).length;
 const SEED = {
   total: PRODUCTS.length, categories: CATEGORIES.length,
-  menWithUnisex: seedCount((p) => p.gender === 'men' || p.gender === 'unisex'), menExact: seedCount((p) => p.gender === 'men'),
-  womenWithUnisex: seedCount((p) => p.gender === 'women' || p.gender === 'unisex'), unisex: seedCount((p) => p.gender === 'unisex'),
+  menExact: seedCount((p) => p.gender === 'men'), womenExact: seedCount((p) => p.gender === 'women'),
+  unisex: seedCount((p) => p.gender === 'unisex'),
   sizeXS: seedCount((p) => p.sizes.includes('XS')), hoodies: seedCount((p) => p.category === 'Hoodies & Jackets'),
   cheapest: Math.min(...PRODUCTS.map(seedEff)), dearest: Math.max(...PRODUCTS.map(seedEff)),
 };
@@ -96,11 +96,19 @@ describe('Products & categories API', { skip }, () => {
   });
 
   describe('GET /products: filters and search', () => {
-    test('gender: men includes unisex; exactGender does not; unisex alone', async () => {
-      assert.equal((await get('/products?gender=men&limit=50')).body.meta.total, SEED.menWithUnisex);
-      assert.equal((await get('/products?gender=men&exactGender=true')).body.meta.total, SEED.menExact);
-      assert.equal((await get('/products?gender=women&limit=50')).body.meta.total, SEED.womenWithUnisex);
-      assert.equal((await get('/products?gender=unisex')).body.meta.total, SEED.unisex);
+    test('gender: each list holds its own gender only; Unisex never appears under men or women, and no product is listed twice', async () => {
+      const men = await get('/products?gender=men&limit=50');
+      const women = await get('/products?gender=women&limit=50');
+      const unisex = await get('/products?gender=unisex&limit=50');
+      assert.equal(men.body.meta.total, SEED.menExact);
+      assert.equal(women.body.meta.total, SEED.womenExact);
+      assert.equal(unisex.body.meta.total, SEED.unisex);
+      assert.ok(men.body.data.every((p) => p.gender === 'men'), 'men holds men only');
+      assert.ok(women.body.data.every((p) => p.gender === 'women'), 'women holds women only');
+      assert.ok(unisex.body.data.every((p) => p.gender === 'unisex'), 'unisex holds unisex only');
+      const ids = (r) => new Set(r.body.data.map((p) => p.id));
+      assert.equal(ids(men).size, men.body.data.length, 'no duplicates in men');
+      assert.equal(ids(unisex).size, unisex.body.data.length, 'no duplicates in unisex');
     });
     test('category by slug, by name (any case), unknown -> empty', async () => {
       assert.equal((await get('/products?category=hoodies-and-jackets')).body.meta.total, SEED.hoodies);
@@ -171,7 +179,8 @@ describe('Products & categories API', { skip }, () => {
     test('related: other products, same category first, never itself', async () => {
       const r = await get('/products/flux-high-waist-leggings/related');
       assert.equal(r.body.data.length, 4); assert.ok(!names(r).includes('Flux High-Waist Leggings'));
-      assert.deepEqual(r.body.data.slice(0, 3).map((p) => p.category), ['Bottoms', 'Bottoms', 'Bottoms']);
+      assert.equal(r.body.data[0].category, 'Bottoms', 'the same category comes first');
+      assert.ok(r.body.data.every((p) => p.gender === 'women'), 'suggestions follow the product gender: women only, never men or unisex');
       assert.equal((await get('/products/flux-high-waist-leggings/related?limit=2')).body.data.length, 2);
       assert.equal((await get('/products/nope/related')).status, 404);
     });

@@ -2,6 +2,14 @@
 
 Entries before 2026-11-28 are in `docs/archive/CHANGELOG.md`. The full history is in `git log`.
 
+## 2026-12-20 (not committed yet)
+
+- Order confirmation emails now carry their product pictures INSIDE the message (inline `cid:` JPEG attachments, 144x180, made from the stored files; `server/src/services/emailImages.js`). Before, a store without a public https address (for example `CLIENT_URL=http://localhost:5173`) that sent real mail through SMTP sent an e-mail with no picture at all, because a mail provider can never fetch `localhost`. Embedded pictures need no public address, proxy or rate limit. The stored originals are never changed and nothing is written to disk. A picture that cannot be read falls back to a public link when the store has a public address, otherwise to the styled tile.
+- Uploaded photos are also served as JPEG copies at `/uploads/email/<hash>.jpg` (used as the fallback link, because not every mail client shows WebP).
+- `server/scripts/send-test-order-email.mjs --to <your own address>` sends one sample order e-mail through the store's real SMTP settings so the result can be checked in a real inbox.
+- `server/scripts/check-email-image-urls.mjs` fetches real image addresses copied from an e-mail and reports status, content type and file type. It does not prove how Gmail shows the message; only a real send does.
+- Fixed `client/tests/codeSplitting.test.mjs` (literal `\n` text inside a comment swallowed the code after it, so the file failed to load).
+
 ## 2026-12-15 (not committed yet)
 
 - Store contact details are read from `server/store.local.json` (ignored by git).

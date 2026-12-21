@@ -131,6 +131,8 @@ describe('the services', () => {
   });
 });
 
+const svc2 = () => read('services/auth.ts');
+
 describe('the registration page', () => {
   const page = read('pages/Register.tsx');
   test('shows a code screen with the address, instead of redirecting anywhere', () => {
@@ -139,7 +141,8 @@ describe('the registration page', () => {
     assert.doesNotMatch(page, /useNavigate|navigate\(|toast\(|useToast|window\.location|href=/, 'no redirect, no welcome toast, no outside link');
   });
   test('the account is not treated as created until the server accepted the code, and nobody is signed in', () => {
-    assert.match(page, /await authService\.verifyRegistration\(challenge\.email, code\); setVerified\(true\)/);
+    assert.match(page, /await authService\.verifyRegistration\(challenge\.email, code, form\.password\); setVerified\(true\)/);
+    assert.match(svc2(), /verifyRegistration\(email: string, otp: string, password: string\)/, 'the password travels with the code, so ownership and password are verified together');
     assert.doesNotMatch(page, /setUser|refreshSession|login\(/);
   });
   test('Verify needs six digits and is blocked while verifying or after the code expired', () => {
@@ -154,10 +157,11 @@ describe('the registration page', () => {
     assert.match(page, /if \(!challenge \|\| resendIn > 0 \|\| resendBusy\) return;/);
     assert.match(page, /setInterval/); assert.match(page, /clearInterval/);
   });
-  test('going back keeps name and email and drops the password; the password is dropped once sent', () => {
+  test('going back keeps everything typed; the password lives in page memory only and is dropped once verification succeeds', () => {
     assert.match(page, /const backToForm = \(\) => \{ setChallenge\(null\);/);
     assert.doesNotMatch(page.slice(page.indexOf('const backToForm')).split('\n')[0], /setForm\(/, 'the form values are left alone');
-    assert.match(page, /setForm\(\(f\) => \(\{ \.\.\.f, password: '', confirm: '' \}\)\)/);
+    assert.match(page, /setVerified\(true\); setForm\(\(f\) => \(\{ \.\.\.f, password: '', confirm: '' \}\)\)/);
+    assert.doesNotMatch(page, /localStorage|sessionStorage|useLocalStorage/, 'the password is never written to browser storage');
   });
   test('never says whether the address was new', () => {
     assert.doesNotMatch(page, /already (registered|in use|exists|taken)|in use/i);

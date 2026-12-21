@@ -11,6 +11,7 @@ import { securityHeaders } from './middleware/securityHeaders.js';
 import { apiLimiter, uploadsLimiter } from './middleware/rateLimiter.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import routes from './routes/index.js';
+import { emailImageHandler } from './services/emailImages.js';
 
 fs.mkdirSync(config.uploadsDir, { recursive: true });
 
@@ -40,6 +41,7 @@ app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use(cookieParser());
 app.use(sanitize);
 
+app.get('/uploads/email/:name', uploadsLimiter, emailImageHandler); // JPEG copies of uploaded photos for order e-mails (see services/emailImages.js)
 app.use('/uploads', uploadsLimiter, express.static(config.uploadsDir, { maxAge: '7d', index: false })); // limiter first: a flood is refused before any file is read
 app.use('/api', apiLimiter, createCsrfGuard({ allowedOrigins: config.clientUrls, allowLocalDev: originPolicy.allowsLocalDev, isOriginAllowed: originPolicy.isAllowed }), routes);
 

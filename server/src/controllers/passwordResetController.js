@@ -1,61 +1,59 @@
 /**
- * Password reset by email. Rules:
- *  - the answer to "send me a link" is the same whether or not the address has an account, and is sent BEFORE looking the
- *    account up, so its timing says nothing either;
- *  - the token is 32 random bytes; the database holds only its SHA-256 hash; it expires and works once;
- *  - a successful reset signs out every existing session (the password change bumps tokenVersion);
- *  - the token and the link are never logged or returned by the API.
+ * Password reset by emailed code, in three steps. The page walks the customer through them:
+ *  1. forgot-password: a 6-digit code is emailed to the address IF it belongs to an active account. The answer is the same for
+ *     every address and is sent BEFORE the account is looked up, so its text and timing say nothing about whether the account exists.
+ *  2. forgot-password/verify: the code is checked. A correct code gives a single-use reset token (valid for a few minutes).
+ *     A wrong, expired, used or unknown code all get the same answer.
+ *  3. reset-password: the reset token and the new password. The password changes only here, and every older session is signed out.
+ * Nothing here creates an account, and nothing logs or returns a code or a password.
  */
-import { createHash, randomBytes } from 'node:crypto';
-import { User } from '../models/index.js';
-import { config } from '../config/env.js';
-import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { isEmailConfigured, sendPasswordReset } from '../services/mailer.js';
+import ApiError from '../utils/ApiError.js';
+import { isEmailConfigured, sendPasswordResetOtpEmail } from '../services/mailer.js';
 import { clearAuthCookie } from '../utils/tokens.js';
+import {
+  consumeResetToken, issuePasswordResetCode, RESET_OTP_LENGTH, RESET_OTP_RESEND_SECONDS, RESET_OTP_TTL_MINUTES, RESET_TOKEN_MINUTES, verifyPasswordResetCode,
+} from '../services/passwordResetOtp.js';
 
-export const RESET_TOKEN_MINUTES = 30;
-/** One account receives at most one link in this period, however many addresses ask. */
-export const RESET_RESEND_SECONDS = 120;
-export const RESET_REQUESTED = 'If an account exists for that address, we have sent it a link to reset the password. Check your inbox and spam folder.';
+export const RESET_REQUESTED = `If an account exists for that address, we have emailed a ${RESET_OTP_LENGTH}-digit code to it. Enter the code to choose a new password. Check your inbox and spam folder too.`;
 export const RESET_UNAVAILABLE = 'Password reset by email is not available right now. Please use the Contact page.';
-export const RESET_INVALID = 'This reset link is not valid or has expired. Please ask for a new one.';
+export const RESET_CODE_INVALID = 'That code is not correct, or it has expired or was already used. Check the code, or ask for a new one.';
+export const RESET_CODE_ACCEPTED = 'Code accepted. Choose your new password now.';
+export const RESET_INVALID = 'This reset has expired or was already used. Please start again.';
+export const RESET_DONE = 'Your password has been changed. Please log in with your new password.';
 
-export const hashResetToken = (token) => createHash('sha256').update(token).digest('hex');
-
-/** Creates and emails a link, if the address belongs to an active account that was not sent one just now. */
-export async function issueResetLink(email) {
-  const token = randomBytes(32).toString('base64url');
-  const now = Date.now();
-  const lifetime = RESET_TOKEN_MINUTES * 60_000;
-  const resendCutoff = new Date(now + lifetime - RESET_RESEND_SECONDS * 1000);
-  const user = await User.findOneAndUpdate(
-    { email: email.trim().toLowerCase(), isActive: true, $or: [{ passwordResetExpires: null }, { passwordResetExpires: { $lte: resendCutoff } }] },
-    { passwordResetTokenHash: hashResetToken(token), passwordResetExpires: new Date(now + lifetime) },
-    { new: true }
-  );
-  if (!user) return;
-  // In the URL fragment, which browsers never send to a server, so the token does not appear in access logs
-  await sendPasswordReset(user, `${config.clientUrls[0].replace(/\/+$/, '')}/reset-password#token=${token}`, { minutes: RESET_TOKEN_MINUTES });
-}
-
+/**
+ * Step 1. The code is issued (and its cooldown starts) BEFORE the answer, so the browser's countdown, which starts from the answer, can
+ * never end while the server still refuses a new code. The database work is one write for every address, so the answer takes the same
+ * time whether or not the address has an account. Production hides the text of thrown 5xx errors.
+ */
 export const forgotPassword = asyncHandler(async (req, res) => {
-  // The same for every address, so it reveals nothing. Answered directly: production hides the text of thrown 5xx errors.
   if (!isEmailConfigured()) return res.status(503).json({ success: false, message: RESET_UNAVAILABLE });
-  res.json({ success: true, message: RESET_REQUESTED });
-  issueResetLink(req.body.email).catch((err) => console.error(`[auth] password reset email step failed (${err.name})`));
+  const email = req.body.email.trim().toLowerCase();
+  const issued = await issuePasswordResetCode(email);
+  // The same body for every address
+  res.json({ success: true, message: RESET_REQUESTED, data: { codeLength: RESET_OTP_LENGTH, expiresInSeconds: RESET_OTP_TTL_MINUTES * 60, resendInSeconds: RESET_OTP_RESEND_SECONDS } });
+  if (issued) sendIssuedCode(issued, email).catch((err) => console.error(`[auth] password reset code step failed (${err.name})`));
 });
 
+async function sendIssuedCode(issued, email) {
+  const result = await sendPasswordResetOtpEmail({ email, name: issued.user.name }, issued.code, { minutes: RESET_OTP_TTL_MINUTES });
+  // Not delivered: the previous code is put back, so the customer keeps the one they already have, and the cooldown re-opens
+  if (!result.sent) await issued.undo();
+}
+
+/** Step 2. */
+export const verifyResetCode = asyncHandler(async (req, res) => {
+  const email = req.body.email.trim().toLowerCase();
+  const result = await verifyPasswordResetCode(email, req.body.otp);
+  if (!result.ok) throw new ApiError(400, RESET_CODE_INVALID, [{ field: 'code', message: 'RESET_CODE_INVALID' }]);
+  res.json({ success: true, message: RESET_CODE_ACCEPTED, data: { resetToken: result.resetToken, expiresInSeconds: RESET_TOKEN_MINUTES * 60 } });
+});
+
+/** Step 3. No automatic sign-in: the customer logs in with the new password. */
 export const resetPassword = asyncHandler(async (req, res) => {
-  const { token, password } = req.body;
-  // Looking the token up and removing it is one operation: two requests can never both use it
-  const user = await User.findOneAndUpdate(
-    { passwordResetTokenHash: hashResetToken(token), passwordResetExpires: { $gt: new Date() }, isActive: true },
-    { $unset: { passwordResetTokenHash: 1, passwordResetExpires: 1 } }
-  ).select('+password');
+  const user = await consumeResetToken(req.body.token, req.body.password);
   if (!user) throw ApiError.badRequest(RESET_INVALID);
-  user.password = password;
-  await user.save(); // hashes it and bumps tokenVersion: every session that existed before is now signed out
-  clearAuthCookie(res); // no automatic sign-in; the customer logs in with the new password
-  res.json({ success: true, message: 'Your password has been changed. Please log in.' });
+  clearAuthCookie(res);
+  res.json({ success: true, message: RESET_DONE });
 });

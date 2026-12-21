@@ -22,10 +22,10 @@ describe('Authentication', { skip }, () => {
   const reg = { name: 'Zeyad Ali', email: 'Zeyad@Example.com', password: 'correct-horse-9' };
   const registerRaw = (over = {}) => call('POST', '/auth/register', { body: { ...reg, ...over } });
   /** Registration never signs anyone in: the account is created when the emailed 6-digit code is entered, exactly as a customer would do. */
-  const verifyEmailOf = (address) => { const email = String(address).trim().toLowerCase(); return call('POST', '/auth/register/verify', { body: { email, otp: sink.otpFor(email) } }); };
+  const verifyEmailOf = (address, over = {}) => { const email = String(address).trim().toLowerCase(); return call('POST', '/auth/register/verify', { body: { email, otp: sink.otpFor(email), password: over.password ?? reg.password } }); };
   const register = async (over = {}) => {
     const r = await registerRaw(over);
-    if (r.status === 202) await verifyEmailOf(over.email ?? reg.email);
+    if (r.status === 202) await verifyEmailOf(over.email ?? reg.email, over);
     return r;
   };
 

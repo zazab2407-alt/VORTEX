@@ -7,12 +7,15 @@
 //   node scripts/sync-product-images.mjs --apply
 //
 // Only products whose <slug>.webp exists are touched, and only images[0] is replaced.
+// SAFETY: --apply writes ONLY to a vortex_test_<name> database. The name is checked before any connection; the protected
+// databases "vortex" and "vortex_playground" are refused in every case. Dry run never connects and never writes.
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import mongoose from 'mongoose';
 import { config } from '../src/config/env.js';
 import Product from '../src/models/Product.js';
+import { databaseNameFromUri, checkWritableTestTarget } from '../src/seed/databaseGuard.js';
 import { PRODUCTS, slugOf } from '../src/seed/catalog.js';
 
 const APPLY = process.argv.includes('--apply');
@@ -29,6 +32,15 @@ for (const item of plan) console.log(`  ${item.slug} -> ${item.src}`);
 if (!APPLY) {
   console.log('Nothing written. Re-run with --apply after approval.');
   process.exit(0);
+}
+
+// Checked BEFORE any connection. Only vortex_test_<name> may be written; "vortex" and "vortex_playground" are always refused. The URI is
+// never printed (it contains credentials), so only the database name is reported.
+const targetDb = databaseNameFromUri(config.mongoUri);
+const targetCheck = checkWritableTestTarget(targetDb);
+if (!targetCheck.ok) {
+  console.error(`[sync] refusing to apply: ${targetCheck.reason}. Nothing was written and no connection was made.`);
+  process.exit(1);
 }
 
 await mongoose.connect(config.mongoUri);

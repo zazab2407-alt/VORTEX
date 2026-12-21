@@ -15,14 +15,23 @@ describe('index.html metadata', () => {
   test('theme-color is present and a real colour', () => {
     const t = tags(/<meta name="theme-color"[^>]*>/g); assert.equal(t.length, 1); assert.match(attr(t[0], 'content'), /^#[0-9a-f]{6}$/i);
   });
-  test('og:image exists, is a local file, and that file is really in client/public', () => {
+  test('og:image is an absolute address on the site (filled at build time), and the file is really in client/public', () => {
     const t = tags(/<meta property="og:image"[^>]*>/g); assert.equal(t.length, 1);
-    const src = attr(t[0], 'content'); assert.match(src, /^\/images\/[A-Za-z0-9_\-./]+\.(webp|png|jpe?g)$/); assert.ok(fs.existsSync(pub(src)), `${src} is missing from client/public`);
+    const content = attr(t[0], 'content'); assert.match(content, /^%VITE_SITE_URL%\/images\/[A-Za-z0-9_\-./]+\.(webp|png|jpe?g)$/);
+    const file = content.replace('%VITE_SITE_URL%', ''); assert.ok(fs.existsSync(pub(file)), `${file} is missing from client/public`);
   });
-  test('a canonical link exists as a fallback, and it is relative (no invented production domain)', () => {
-    const t = tags(/<link rel="canonical"[^>]*>/g); assert.equal(t.length, 1); assert.equal(attr(t[0], 'href'), '/');
+  test('a canonical link exists as a fallback, and it is an absolute address on the site (filled at build time)', () => {
+    const t = tags(/<link rel="canonical"[^>]*>/g); assert.equal(t.length, 1); assert.equal(attr(t[0], 'href'), '%VITE_SITE_URL%/');
   });
-  test('NO absolute http(s) URL appears anywhere in the head (nothing points at a fabricated domain)', () => {
+  test('og:url exists as a fallback on the same site address as the canonical', () => {
+    const t = tags(/<meta property="og:url"[^>]*>/g); assert.equal(t.length, 1); assert.equal(attr(t[0], 'content'), '%VITE_SITE_URL%/');
+  });
+  test('the site address is the owner\'s public domain, set in vite.config.ts (not in a .env file) and overridable by VITE_SITE_URL', () => {
+    const cfg = fs.readFileSync(path.join(root, 'vite.config.ts'), 'utf8');
+    assert.match(cfg, /export const PUBLIC_SITE_URL = 'https:\/\/vortex-client-1v29\.vercel\.app';/);
+    assert.match(cfg, /process\.env\.VITE_SITE_URL \|\|= PUBLIC_SITE_URL;/);
+  });
+  test('NO absolute http(s) URL appears anywhere in the head (the address is a placeholder until build time)', () => {
     assert.deepEqual([...head.matchAll(/https?:\/\/[^\s"'<>]+/g)].map((m) => m[0]).filter((u) => !u.startsWith('http://www.w3.org/')), []);
   });
   test('every icon link points at a file that exists', () => {

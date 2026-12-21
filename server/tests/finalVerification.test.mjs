@@ -56,7 +56,8 @@ describe('Related products and price range (real API)', { skip }, () => {
       assert.equal(r.status, 200);
       assert.equal(r.body.data.length, 4);
       assert.ok(!r.body.data.some((p) => p.slug === 'flux-high-waist-leggings'));
-      assert.deepEqual(r.body.data.slice(0, 3).map((p) => p.category), ['Bottoms', 'Bottoms', 'Bottoms']);
+      assert.equal(r.body.data[0].category, 'Bottoms', 'the same category comes first');
+      assert.ok(r.body.data.every((p) => p.gender === 'women'), 'suggestions follow the product gender: women only, never men or unisex');
     });
 
     test('a soft-deleted product is never recommended', async () => {

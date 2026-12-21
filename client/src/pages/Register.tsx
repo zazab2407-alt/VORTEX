@@ -67,7 +67,8 @@ export default function Register() {
       const t = Date.now();
       setChallenge({ email: c.email, expiresAt: t + (c.expiresInSeconds ?? DEFAULT_OTP_TTL_SECONDS) * 1000, resendAt: t + (c.resendInSeconds ?? DEFAULT_RESEND_SECONDS) * 1000 });
       setNow(t); setCode(''); setFailure(null); setResendNote(null);
-      setForm((f) => ({ ...f, password: '', confirm: '' })); // the password is not kept in the page once it has been sent
+      // The password stays in this page's memory (never stored anywhere) until the code is accepted: verifying must present it, so that only the
+      // person who typed it can finish the sign-up. It is dropped as soon as verification succeeds.
     } catch (err) {
       const fe = err instanceof ApiClientError ? err.fieldErrors : undefined;
       if (fe?.length) setErrors(Object.fromEntries(fe.map((x) => [x.field, x.message])));
@@ -80,7 +81,7 @@ export default function Register() {
     if (!challenge || verifying || !isCompleteCode(code)) return;
     if (expired) { setFailure('expired'); return; }
     setVerifying(true); setFailure(null);
-    try { await authService.verifyRegistration(challenge.email, code); setVerified(true); }
+    try { await authService.verifyRegistration(challenge.email, code, form.password); setVerified(true); setForm((f) => ({ ...f, password: '', confirm: '' })); }
     catch (err) {
       setFailure(classifyVerifyFailure(err instanceof ApiClientError ? err.status : 0, Date.now() >= challenge.expiresAt));
       if (!(err instanceof ApiClientError) || err.status === 400) setCode('');
@@ -99,7 +100,7 @@ export default function Register() {
     finally { setResendBusy(false); }
   };
 
-  /** Back to the form: name and email stay, the password is typed again. The code screen is only shown again after a new request. */
+  /** Back to the form: everything typed stays (in memory only). The code screen is shown again only after a new request. */
   const backToForm = () => { setChallenge(null); setCode(''); setFailure(null); setResendNote(null); setErrors({}); setFormError(null); };
 
   if (challenge && verified) {
@@ -142,7 +143,7 @@ export default function Register() {
             {resendBusy ? 'Sending...' : resendIn > 0 ? `Send a new code in ${resendIn}s` : 'Send a new code'}
           </button>
           <p className="mt-6 text-center text-sm text-neutral-600">
-            Wrong address or details? <button type="button" onClick={backToForm} className="font-semibold text-brand underline underline-offset-4">Go back</button>
+            Wrong address or details? Change them, then ask for a new code. <button type="button" onClick={backToForm} className="font-semibold text-brand underline underline-offset-4">Go back</button>
           </p>
           <p className="mt-3 text-center text-xs text-neutral-500">Never share this code with anyone. VORTEX will never ask for it.</p>
         </div>

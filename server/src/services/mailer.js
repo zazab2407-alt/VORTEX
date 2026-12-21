@@ -2,7 +2,8 @@ import nodemailer from 'nodemailer';
 import { config } from '../config/env.js';
 import { isPlainEmail } from '../config/settings.js';
 import { formatMoney } from '../utils/currency.js';
-import { orderLink, renderAccountExists, renderContact, renderOrderConfirmation, renderPasswordReset, renderRegistrationOtp } from './emailTemplates.js';
+import { orderLink, renderAccountExists, renderContact, renderOrderConfirmation, renderPasswordResetOtp, renderRegistrationOtp } from './emailTemplates.js';
+import { inlineImagesFor } from './emailImages.js';
 
 let transport = null;
 let testTransport = null;
@@ -40,7 +41,7 @@ const why = (err) => err?.code || err?.responseCode || (err?.message === 'timeou
 
 export function buildConfirmationEmail(order, opts = {}) {
   const orderUrl = opts.orderUrl ?? orderLink(order);
-  const lines = order.items.map((i) => `${i.quantity} x ${i.name} (${i.size} / ${i.color})  ${money(i.lineTotal)}`);
+  const lines = (order.items ?? []).map((i) => `${i.quantity} x ${i.name} (${i.size} / ${i.color})  ${money(i.lineTotal)}`);
   const totals = [`Subtotal: ${money(order.subtotal)}`, order.discount > 0 ? `Discount${order.couponCode ? ` (${order.couponCode})` : ''}: -${money(order.discount)}` : null, `Shipping: ${order.shippingCost === 0 ? 'Free' : money(order.shippingCost)}`, `Total: ${money(order.total)}`].filter(Boolean);
   const text = [
     `Thank you for your order, ${order.customer.fullName}!`, '', `Order number: ${order.orderNumber}`, '', ...lines, '', ...totals, '',
@@ -51,6 +52,17 @@ export function buildConfirmationEmail(order, opts = {}) {
   ].join('\n');
   const html = renderOrderConfirmation(order, { ...opts, orderUrl });
   return { subject: `Your ${config.store.name} order ${order.orderNumber}`, text, html };
+}
+
+/**
+ * The same message with every product picture EMBEDDED in it (inline `cid:` attachments), so the pictures show in Gmail and any other
+ * client without needing a public address for the store. A picture that cannot be read is left out and the template falls back to a
+ * public link or a styled tile. This is what is actually sent; buildConfirmationEmail stays synchronous for previews and tests.
+ */
+export async function buildConfirmationEmailWithImages(order, opts = {}) {
+  const { map, attachments } = await inlineImagesFor(order.items);
+  const mail = buildConfirmationEmail(order, { ...opts, inline: map });
+  return attachments.length ? { ...mail, attachments } : mail;
 }
 
 /** Sends with a time limit. Resolves { sent: true } ONLY after the mail server accepted the message; never throws. */
@@ -96,23 +108,24 @@ export async function sendOrderConfirmation(order, { timeoutMs = 30000 } = {}, {
   if (!getTransport()) return { sent: false, reason: 'not_configured' };
   // Refuse addresses with quotes, commas, brackets etc.: they are valid in theory but are how mail gets redirected to another domain
   if (!isPlainEmail(order.customer.email)) return detailed ? { sent: false, reason: 'failed', permanent: true, code: 'invalid_address' } : { sent: false, reason: 'failed' };
-  return deliver({ to: order.customer.email, ...buildConfirmationEmail(order) }, { timeoutMs, label: 'order confirmation', detailed });
+  return deliver({ to: order.customer.email, ...(await buildConfirmationEmailWithImages(order)) }, { timeoutMs, label: 'order confirmation', detailed });
 }
 
-export function buildPasswordResetEmail({ name, link, minutes }) {
+export function buildPasswordResetOtpEmail({ name, code, minutes }) {
   const text = [
-    `Hello ${oneLine(name, 80)},`, '', `Someone asked to reset the password of your ${config.store.name} account. To choose a new password, open this link:`, '', link, '',
-    `The link works once and expires in ${minutes} minutes. If you did not ask for it, ignore this email: your password stays the same.`,
+    `Hello ${oneLine(name, 80)},`, '', `Your ${config.store.name} password reset code is:`, '', String(code), '',
+    `Enter it on the website to choose a new password. The code works once and expires in ${minutes} minutes. Your password does not change until you enter it and choose a new one.`, '',
+    `Never share this code with anyone: ${config.store.name} will never ask for it. If you did not ask to reset your password, ignore this email: your password stays the same.`,
   ].join('\n');
-  const html = renderPasswordReset({ name: oneLine(name, 80), link, minutes });
-  return { subject: oneLine(`Reset your ${config.store.name} password`, 120), text, html };
+  const html = renderPasswordResetOtp({ name: oneLine(name, 80), code, minutes });
+  return { subject: oneLine(`Your ${config.store.name} password reset code`, 120), text, html };
 }
 
-/** The link is a secret: it goes into the message and nowhere else (never logged). */
-export async function sendPasswordReset({ email, name }, link, { minutes, timeoutMs = 8000 }) {
+/** The code is a secret: it goes into the message and nowhere else (never logged; deliver() logs only a label and an error reason). */
+export async function sendPasswordResetOtpEmail({ email, name }, code, { minutes, timeoutMs = 8000 }) {
   if (!getTransport()) return { sent: false, reason: 'not_configured' };
   if (!isPlainEmail(email)) return { sent: false, reason: 'failed' };
-  return deliver({ to: email, ...buildPasswordResetEmail({ name, link, minutes }) }, { timeoutMs, label: 'password reset' });
+  return deliver({ to: email, ...buildPasswordResetOtpEmail({ name, code, minutes }) }, { timeoutMs, label: 'password reset code' });
 }
 
 export function buildRegistrationOtpEmail({ name, code, minutes }) {

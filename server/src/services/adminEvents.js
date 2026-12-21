@@ -11,6 +11,8 @@ const HEARTBEAT_MS = 25_000;
 let seq = 0;
 const ring = [];
 const clients = new Set();
+/** Per stream: removes the `close` listener this module put on the request, so a finished stream leaves nothing attached. */
+const detach = new Map();
 let heartbeat = null;
 let failForTests = false;
 let closing = false; // set at shutdown: no new streams
@@ -30,8 +32,12 @@ export function orderSummary(order) {
   };
 }
 
+/** Forgets one stream: it stops receiving events, its listener is removed, and the heartbeat timer stops when nobody is left. Safe to repeat. */
 function drop(res) {
   clients.delete(res);
+  const off = detach.get(res);
+  if (off) { detach.delete(res); off(); }
+  if (clients.size === 0 && heartbeat) { clearInterval(heartbeat); heartbeat = null; }
 }
 
 /** Sends a new order to every connected admin. Never throws: the order is already saved and must stay that way. */
@@ -81,13 +87,15 @@ export function streamOrderEvents(req, res) {
     }
   }
   res.write(`event: ready\ndata: ${JSON.stringify({ seq })}\n\n`);
-  req.on('close', () => drop(res));
+  const onClose = () => drop(res);
+  req.on('close', onClose);
+  detach.set(res, () => { try { req.off?.('close', onClose); } catch { /* the request is already gone */ } });
 }
 
 /** Ends every open stream cleanly (the browser sees a normal end of stream) and refuses new ones. Called once, at shutdown. */
 export function closeAllEventStreams() {
   closing = true;
-  for (const res of clients) endStream(res);
+  for (const res of [...clients]) { endStream(res); drop(res); } // drop() also removes the listener and, with the last stream, the heartbeat timer
   clients.clear();
   if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
 }
@@ -101,7 +109,10 @@ function endStream(res) {
 /** Test support only. */
 export const adminEventsForTests = {
   clientCount: () => clients.size,
-  reset() { seq = 0; ring.length = 0; for (const c of clients) endStream(c); clients.clear(); failForTests = false; closing = false; },
+  reset() { seq = 0; ring.length = 0; for (const c of [...clients]) { endStream(c); drop(c); } clients.clear(); detach.clear(); if (heartbeat) { clearInterval(heartbeat); heartbeat = null; } failForTests = false; closing = false; },
+  heartbeatRunning: () => heartbeat !== null,
+  listenerCount: () => detach.size,
+  isClosing: () => closing,
   failPublish(value) { failForTests = value; },
   currentSeq: () => seq,
 };

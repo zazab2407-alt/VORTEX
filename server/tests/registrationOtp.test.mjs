@@ -2,7 +2,8 @@
 // Replaces the tests of the retired verification-link flow (emailVerification / registrationEnumeration).
 import { test, describe, before, after, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import crypto, { createHash } from 'node:crypto';
+import { syncBuiltinESMExports } from 'node:module';
 import bcrypt from 'bcryptjs';
 import { testUri, makeCall, login } from './helpers.mjs';
 import { createMailSink, until } from './mailSink.mjs';
@@ -22,13 +23,19 @@ const otp = await import('../src/services/registrationOtp.js');
 const { signToken } = await import('../src/utils/tokens.js');
 
 const sha = (t) => createHash('sha256').update(t).digest('hex');
+/** Makes crypto.randomInt return `n` until the returned function is called (test only: production code is never changed). */
+const forceRandom = (n) => {
+  const m = mock.method(crypto, 'randomInt', () => n);
+  syncBuiltinESMExports();
+  return () => { m.mock.restore(); syncBuiltinESMExports(); };
+};
 
 describe('Registration with an emailed 6-digit code', { skip }, () => {
   let server, call;
   const sink = createMailSink();
   const PW = 'password-12345';
   const register = (email, over = {}) => call('POST', '/auth/register', { body: { name: 'New Customer', email, password: PW, ...over } });
-  const verify = (email, code) => call('POST', '/auth/register/verify', { body: { email, otp: code } });
+  const verify = (email, code, password = PW) => call('POST', '/auth/register/verify', { body: { email, otp: code, password } });
   const resend = (email) => call('POST', '/auth/register/resend', { body: { email } });
   const loginRaw = (email, password = PW) => call('POST', '/auth/login', { body: { email, password } });
   const pendingRow = (email) => PendingRegistration.findOne({ email }).select('+otpHash +passwordHash').lean();
@@ -38,7 +45,7 @@ describe('Registration with an emailed 6-digit code', { skip }, () => {
   const wrongCode = (code) => (code === '000000' ? '000001' : '000000');
   const anon = (r) => ({ ...r.body, data: { ...r.body.data, email: null } }); // the response echoes the address; everything else must be identical
   /** Registers and verifies. Returns the code that was used. */
-  const signUp = async (email, over) => { assert.equal((await register(email, over)).status, 202); const c = sink.otpFor(email); assert.equal((await verify(email, c)).status, 201); return c; };
+  const signUp = async (email, over) => { assert.equal((await register(email, over)).status, 202); const c = sink.otpFor(email); assert.equal((await verify(email, c, over?.password ?? PW)).status, 201); return c; };
 
   before(async () => {
     await mongoose.connect(uri); await mongoose.connection.dropDatabase(); await User.init(); await PendingRegistration.init();
@@ -291,7 +298,118 @@ describe('Registration with an emailed 6-digit code', { skip }, () => {
 
     test('input is validated the same way for everyone', async () => {
       for (const body of [{}, { email: 5 }, { email: 'nope' }, { email: { $ne: 1 } }]) assert.equal((await call('POST', '/auth/register/resend', { body })).status, 400, JSON.stringify(body));
-      for (const body of [{}, { email: 'a@x.test' }, { otp: '123456' }, { email: { $ne: 1 }, otp: '123456' }]) assert.equal((await call('POST', '/auth/register/verify', { body })).status, 400, JSON.stringify(body));
+      for (const body of [{}, { email: 'a@x.test' }, { otp: '123456' }, { email: { $ne: 1 }, otp: '123456', password: PW }, { email: 'a@x.test', otp: '123456' }, { email: 'a@x.test', otp: '123456', password: '' }, { email: 'a@x.test', otp: '123456', password: { $ne: 1 } }, { email: 'a@x.test', otp: '123456', password: 'x'.repeat(201) }]) assert.equal((await call('POST', '/auth/register/verify', { body })).status, 400, JSON.stringify(body));
+    });
+  });
+
+  describe('pre-hijacking: a stranger cannot make the real owner inherit a password', () => {
+    const ATTACKER = 'attackers-password-1'; const OWNER = 'owners-own-password-22';
+
+    test('the stranger registers first; the owner registers inside the cooldown and uses the emailed code: the stranger\'s password is NOT inherited', async () => {
+      await register('prey@x.test', { name: 'Attacker', password: ATTACKER });
+      await register('prey@x.test', { name: 'Real Owner', password: OWNER }); // ignored inside the cooldown: no second email
+      assert.equal(sink.to('prey@x.test').length, 1);
+      const code = sink.otpFor('prey@x.test'); // the owner reads the only code that exists
+      const asOwner = await verify('prey@x.test', code, OWNER);
+      assert.equal(asOwner.status, 400, 'the owner typed a different password than the pending one, so nothing is created');
+      assert.equal(await User.countDocuments({ email: 'prey@x.test' }), 0, 'NO account with the stranger\'s password was created for the owner');
+      assert.equal((await loginRaw('prey@x.test', ATTACKER)).status, 401);
+      assert.equal((await loginRaw('prey@x.test', OWNER)).status, 401);
+    });
+
+    test('the stranger cannot finish their own sign-up: the code only goes to the owner\'s mailbox', async () => {
+      await register('prey2@x.test', { password: ATTACKER });
+      for (const guess of ['000000', '123456']) if (guess !== sink.otpFor('prey2@x.test')) assert.equal((await verify('prey2@x.test', guess, ATTACKER)).status, 400);
+      assert.equal(await User.countDocuments({ email: 'prey2@x.test' }), 0);
+    });
+
+    test('the right code with the wrong password is refused, counts as an attempt, and leaves the sign-up intact for the right password', async () => {
+      await register('mixed@x.test', { password: OWNER }); const code = sink.otpFor('mixed@x.test');
+      const wrong = await verify('mixed@x.test', code, ATTACKER); const unknown = await verify('nobody-here@x.test', code, ATTACKER);
+      assert.equal(wrong.status, 400); assert.deepEqual(wrong.body, unknown.body, 'the answer does not say which half was wrong, or whether a sign-up exists');
+      assert.equal((await pendingRow('mixed@x.test')).attempts, 1);
+      assert.equal(await User.countDocuments({ email: 'mixed@x.test' }), 0);
+      assert.equal((await verify('mixed@x.test', code, OWNER)).status, 201);
+      assert.equal((await loginRaw('mixed@x.test', OWNER)).status, 200);
+    });
+
+    test('guessing the password together with the code is limited by the same 5 attempts', async () => {
+      await register('brute@x.test', { password: OWNER }); const code = sink.otpFor('brute@x.test');
+      for (let i = 0; i < 5; i++) assert.equal((await verify('brute@x.test', code, `wrong-password-${i}`)).status, 400);
+      assert.equal((await verify('brute@x.test', code, OWNER)).status, 400, 'locked, even with everything right');
+      assert.equal(await User.countDocuments({ email: 'brute@x.test' }), 0);
+    });
+
+    test('after the cooldown the owner registers again: the sign-up is replaced, the stranger\'s password and old code are dead, and the owner\'s account works', async () => {
+      await register('recover@x.test', { name: 'Attacker', password: ATTACKER }); const strangerCode = sink.otpFor('recover@x.test');
+      await cooldownOver('recover@x.test');
+      await register('recover@x.test', { name: 'Real Owner', password: OWNER });
+      assert.equal(await PendingRegistration.countDocuments({ email: 'recover@x.test' }), 1);
+      const ownerCode = sink.otpFor('recover@x.test');
+      if (ownerCode !== strangerCode) assert.equal((await verify('recover@x.test', strangerCode, ATTACKER)).status, 400, 'the old proof no longer works');
+      assert.equal((await verify('recover@x.test', ownerCode, ATTACKER)).status, 400, 'the stranger\'s password is gone from the sign-up');
+      assert.equal((await verify('recover@x.test', ownerCode, OWNER)).status, 201);
+      const ok = await loginRaw('recover@x.test', OWNER);
+      assert.equal(ok.status, 200); assert.equal(ok.body.data.user.name, 'Real Owner');
+      assert.equal((await loginRaw('recover@x.test', ATTACKER)).status, 401);
+    });
+
+    test('a resend never changes the pending password, so it cannot be used to swap one in', async () => {
+      await register('resent@x.test', { password: OWNER }); await cooldownOver('resent@x.test');
+      const before = (await pendingRow('resent@x.test')).passwordHash;
+      await resend('resent@x.test'); await until(() => sink.to('resent@x.test').length === 2, 'the new code');
+      assert.equal((await pendingRow('resent@x.test')).passwordHash, before);
+      assert.equal((await verify('resent@x.test', sink.otpFor('resent@x.test'), ATTACKER)).status, 400);
+      assert.equal((await verify('resent@x.test', sink.otpFor('resent@x.test'), OWNER)).status, 201);
+    });
+
+    test('simultaneous registrations with different passwords leave ONE sign-up; only the password that is stored can ever finish it', async () => {
+      const passwords = Array.from({ length: 6 }, (_, i) => `racing-password-${i}${i}${i}`);
+      const results = await Promise.all(passwords.map((password) => register('racer@x.test', { password })));
+      assert.ok(results.every((r) => r.status === 202));
+      assert.equal(await PendingRegistration.countDocuments({ email: 'racer@x.test' }), 1);
+      assert.equal(sink.to('racer@x.test').length, 1);
+      const code = sink.otpFor('racer@x.test');
+      const stored = (await pendingRow('racer@x.test')).passwordHash;
+      const winners = [];
+      for (const p of passwords) if (await bcrypt.compare(p, stored)) winners.push(p);
+      assert.equal(winners.length, 1, 'exactly one of the submitted passwords is the pending one');
+      const losers = passwords.filter((p) => p !== winners[0]).slice(0, 3);
+      for (const p of losers) assert.equal((await verify('racer@x.test', code, p)).status, 400, p);
+      assert.equal((await verify('racer@x.test', code, winners[0])).status, 201);
+      assert.equal(await User.countDocuments({ email: 'racer@x.test' }), 1);
+      assert.equal((await loginRaw('racer@x.test', winners[0])).status, 200);
+      for (const p of losers) assert.equal((await loginRaw('racer@x.test', p)).status, 401);
+    });
+
+    test('simultaneous verifications with different passwords create one account, and only with the pending password', async () => {
+      await register('twin@x.test', { password: OWNER }); const code = sink.otpFor('twin@x.test');
+      const tries = [OWNER, OWNER, ATTACKER, ATTACKER, 'another-guess-1', OWNER];
+      const statuses = (await Promise.all(tries.map((p) => verify('twin@x.test', code, p)))).map((r) => r.status);
+      assert.equal(statuses.filter((x) => x === 201).length, 1, JSON.stringify(statuses));
+      assert.equal(await User.countDocuments({ email: 'twin@x.test' }), 1);
+      assert.equal((await loginRaw('twin@x.test', OWNER)).status, 200);
+      assert.equal((await loginRaw('twin@x.test', ATTACKER)).status, 401);
+    });
+
+    test('a sign-up replaced while a verification is in flight cannot be completed with the old proof', async () => {
+      await register('swapped@x.test', { password: ATTACKER }); const oldCode = sink.otpFor('swapped@x.test');
+      await cooldownOver('swapped@x.test');
+      const [a, b] = await Promise.all([verify('swapped@x.test', oldCode, ATTACKER), register('swapped@x.test', { password: OWNER })]);
+      assert.equal(b.status, 202);
+      const created = await User.findOne({ email: 'swapped@x.test' }).select('+password').lean();
+      if (created) { // verification won the race: it completed with the proof it was given, and the replacement then had nothing to replace
+        assert.equal(a.status, 201); assert.equal(await bcrypt.compare(ATTACKER, created.password), true);
+      } else {
+        assert.equal(a.status, 400); const pending = await pendingRow('swapped@x.test');
+        assert.equal(await bcrypt.compare(OWNER, pending.passwordHash), true, 'the replacement stands and holds the OWNER\'s password');
+      }
+    });
+
+    test('nothing is created before verification, whatever is registered', async () => {
+      const before = await User.countDocuments();
+      for (const [i, p] of [ATTACKER, OWNER, 'third-password-333'].entries()) await register(`inert${i}@x.test`, { password: p });
+      assert.equal(await User.countDocuments(), before);
     });
   });
 
@@ -352,8 +470,8 @@ describe('Registration with an emailed 6-digit code', { skip }, () => {
       await cooldownOver('again@x.test');
       await register('again@x.test', { name: 'Second Try', password: 'second-password-45' });
       assert.equal(await PendingRegistration.countDocuments({ email: 'again@x.test' }), 1);
-      if (sink.otpFor('again@x.test') !== first) assert.equal((await verify('again@x.test', first)).status, 400);
-      assert.equal((await verify('again@x.test', sink.otpFor('again@x.test'))).status, 201);
+      if (sink.otpFor('again@x.test') !== first) assert.equal((await verify('again@x.test', first, 'first-password-123')).status, 400);
+      assert.equal((await verify('again@x.test', sink.otpFor('again@x.test'), 'second-password-45')).status, 201);
       assert.equal((await loginRaw('again@x.test', 'first-password-123')).status, 401);
       const ok = await loginRaw('again@x.test', 'second-password-45'); assert.equal(ok.status, 200); assert.equal(ok.body.data.user.name, 'Second Try');
     });
@@ -362,7 +480,8 @@ describe('Registration with an emailed 6-digit code', { skip }, () => {
       await register('inside@x.test', { password: 'first-password-123' });
       await register('inside@x.test', { password: 'swapped-password-9' });
       assert.equal(sink.to('inside@x.test').length, 1);
-      assert.equal((await verify('inside@x.test', sink.otpFor('inside@x.test'))).status, 201);
+      assert.equal((await verify('inside@x.test', sink.otpFor('inside@x.test'), 'swapped-password-9')).status, 400, 'the ignored password cannot finish the sign-up');
+      assert.equal((await verify('inside@x.test', sink.otpFor('inside@x.test'), 'first-password-123')).status, 201);
       assert.equal((await loginRaw('inside@x.test', 'first-password-123')).status, 200);
     });
 
@@ -420,13 +539,44 @@ describe('Registration with an emailed 6-digit code', { skip }, () => {
       assert.equal((await register('fails-new@x.test')).status, 202, 'once email works again, registration works');
     });
 
-    test('sending fails when re-registering a pending address: the unsent code is dead', async () => {
-      await register('pending-fail@x.test'); const old = sink.otpFor('pending-fail@x.test');
-      await cooldownOver('pending-fail@x.test'); sink.failWith = 'ECONNECTION';
-      assert.equal((await register('pending-fail@x.test')).status, 503);
+    test('sending fails when re-registering a pending address: the unsent code is invalid and the earlier sign-up is restored exactly', async () => {
+      const first = forceRandom(246810);
+      try { assert.equal((await register('pending-fail@x.test')).status, 202); } finally { first(); }
+      assert.equal(sink.otpFor('pending-fail@x.test'), '246810', 'the first code (forced for the test)');
+      assert.equal((await verify('pending-fail@x.test', wrongCode('246810'))).status, 400);
+      assert.equal((await verify('pending-fail@x.test', wrongCode('246810'))).status, 400);
+      const snapshot = async () => PendingRegistration.findOne({ email: 'pending-fail@x.test' }).select('+otpHash +otpExpiresAt +attempts +passwordHash').lean();
+      const before = await snapshot();
+      assert.equal(before.attempts, 2, 'two wrong guesses are on record before the failed attempt');
+
+      await cooldownOver('pending-fail@x.test');
+      sink.failWith = 'ECONNECTION';
+      const unsent = forceRandom(135791);
+      let failed;
+      try { failed = await register('pending-fail@x.test', { password: 'other-password-99' }); } finally { unsent(); }
+      assert.equal(failed.status, 503, 'the send failed, so the answer is the unavailable one');
       sink.failWith = null;
-      assert.equal(await PendingRegistration.countDocuments({ email: 'pending-fail@x.test' }), 0);
-      assert.equal((await verify('pending-fail@x.test', old)).status, 400);
+
+      const after = await snapshot();
+      assert.ok(after, 'the earlier sign-up was RESTORED, not deleted');
+      assert.equal(after.otpHash, before.otpHash, 'its code is the one it had before the attempt');
+      assert.equal(after.otpExpiresAt.getTime(), before.otpExpiresAt.getTime(), 'its original expiry is kept');
+      assert.equal(after.attempts, 2, 'its attempt count is kept, so the failed attempt gave no extra guesses');
+      assert.equal(await bcrypt.compare(PW, after.passwordHash), true, 'it still has the password chosen with the first code');
+      assert.equal(await bcrypt.compare('other-password-99', after.passwordHash), false, 'the failed attempt\'s password was never stored');
+      assert.equal((await verify('pending-fail@x.test', '135791')).status, 400, 'the UNSENT code is invalid');
+      assert.equal((await verify('pending-fail@x.test', '246810')).status, 201, 'the earlier code, still valid, completes the sign-up');
+    });
+
+    test('a late undo of a failed attempt never overwrites a newer challenge for the same address', async () => {
+      await register('late-undo@x.test'); await cooldownOver('late-undo@x.test');
+      const stale = await otp.startRegistration({ name: 'Stale Attempt', email: 'late-undo@x.test', password: PW });
+      await cooldownOver('late-undo@x.test');
+      const newer = await otp.startRegistration({ name: 'Newer Attempt', email: 'late-undo@x.test', password: PW });
+      await stale.undo();
+      const row = await PendingRegistration.findOne({ email: 'late-undo@x.test' }).select('+otpHash').lean();
+      assert.ok(row, 'the newer sign-up still exists');
+      assert.equal(row.otpHash, otp.hashOtp('late-undo@x.test', newer.code), 'the newer code is untouched by the stale undo');
     });
   });
 
@@ -446,7 +596,7 @@ describe('Registration with an emailed 6-digit code', { skip }, () => {
       assert.equal((await loginRaw('legacy@x.test', 'legacy-password-1')).status, 403, 'it still cannot log in');
       assert.equal((await register('legacy@x.test', { name: 'Fresh Start', password: 'fresh-password-22' })).status, 202);
       assert.ok(sink.otpFor('legacy@x.test'), 'a code (not a notice) was sent');
-      assert.equal((await verify('legacy@x.test', sink.otpFor('legacy@x.test'))).status, 201);
+      assert.equal((await verify('legacy@x.test', sink.otpFor('legacy@x.test'), 'fresh-password-22')).status, 201);
       assert.equal(await User.countDocuments({ email: 'legacy@x.test' }), 1);
       assert.equal((await loginRaw('legacy@x.test', 'legacy-password-1')).status, 401);
       assert.equal((await loginRaw('legacy@x.test', 'fresh-password-22')).status, 200);
@@ -479,13 +629,15 @@ describe('Registration with an emailed 6-digit code', { skip }, () => {
       assert.equal((await call('GET', '/admin/stats', { cookie: await login(call, 'boss@x.test', PW) })).status, 200);
     });
 
-    test('password reset still works end to end, for older accounts and for accounts made with a code', async () => {
+    test('password reset still works end to end (by code), for older accounts and for accounts made with a code', async () => {
       await User.create({ name: 'Resetter', email: 'reset@x.test', password: PW }); await signUp('reset2@x.test');
       for (const email of ['reset@x.test', 'reset2@x.test']) {
         assert.equal((await call('POST', '/auth/forgot-password', { body: { email } })).status, 200);
-        await until(() => sink.last(email, /Reset your/), 'the reset email');
-        const token = /#token=([A-Za-z0-9_-]+)/.exec(sink.last(email, /Reset your/).text)[1];
-        assert.equal((await call('POST', '/auth/reset-password', { body: { token, password: 'a-new-password-9' } })).status, 200);
+        await until(() => sink.last(email, /password reset code/), 'the reset code email');
+        const code = /\n(\d{6})\n/.exec(sink.last(email, /password reset code/).text)[1];
+        const verified = await call('POST', '/auth/forgot-password/verify', { body: { email, otp: code } });
+        assert.equal(verified.status, 200);
+        assert.equal((await call('POST', '/auth/reset-password', { body: { token: verified.body.data.resetToken, password: 'a-new-password-9' } })).status, 200);
         assert.equal((await loginRaw(email, 'a-new-password-9')).status, 200);
       }
     });

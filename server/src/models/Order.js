@@ -23,7 +23,12 @@ const itemSchema = new mongoose.Schema(
     product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
     name: { type: String, required: true },
     slug: { type: String },
+    // The picture the shopper saw when ordering, kept as an immutable copy ("/uploads/products/<hash>.webp", see snapshotCatalogPhoto) or the
+    // admin's own upload. Orders from before this existed hold the catalogue address (or nothing): those still render through the slug rules.
     image: { type: String },
+    // Only when `image` is a copy of an approved catalogue photo: where that photo came from. Never shown; it keeps the photo-credit line of a
+    // CC BY photo working for the copy. Absent on uploads and on older orders.
+    imageOrigin: { type: String },
     size: { type: String, required: true },
     color: { type: String, default: null, set: (v) => (v == null || v === '' ? null : v) }, // null = the product has no colour options
     unitPrice: { type: Number, required: true, min: 0 },
@@ -96,7 +101,7 @@ orderSchema.index({ createdAt: -1 });
 orderSchema.index({ user: 1, createdAt: -1 }); // customer order history, one page at a time
 
 /** Integrity guard: totals must add up exactly, whoever built the order. */
-orderSchema.pre('validate', function checkTotals(next) {
+orderSchema.pre('validate', async function checkTotals() {
   const lineSum = round2(this.items.reduce((s, i) => s + i.lineTotal, 0));
   for (const i of this.items) {
     if (round2(i.unitPrice * i.quantity) !== round2(i.lineTotal)) this.invalidate('items', `Line total is wrong for ${i.name}`);
@@ -104,12 +109,10 @@ orderSchema.pre('validate', function checkTotals(next) {
   if (lineSum !== round2(this.subtotal)) this.invalidate('subtotal', 'Subtotal does not match the order items');
   if (round2(this.subtotal - this.discount + this.shippingCost) !== round2(this.total)) this.invalidate('total', 'Total does not match subtotal, discount and shipping');
   if (this.discount > this.subtotal) this.invalidate('discount', 'Discount cannot exceed the subtotal');
-  next();
 });
 
-orderSchema.pre('save', function recordStatus(next) {
+orderSchema.pre('save', async function recordStatus() {
   if (this.isNew || this.isModified('status')) this.statusHistory.push({ status: this.status });
-  next();
 });
 
 /**

@@ -13,7 +13,6 @@ export const productListQuery = [
   query('seed').optional().matches(SEED_PATTERN).withMessage('seed must be 8 to 40 letters, digits, _ or -'),
   query('collection').optional().isIn(COLLECTIONS).withMessage(`collection must be one of: ${COLLECTIONS.join(', ')}`),
   query('gender').optional().isIn(GENDERS).withMessage(`gender must be one of: ${GENDERS.join(', ')}`),
-  query('exactGender').optional().isBoolean().withMessage('exactGender must be true or false').toBoolean(),
   query('minPrice').optional().isFloat({ min: 0 }).withMessage('minPrice must be a number of 0 or more').toFloat(),
   query('maxPrice').optional().isFloat({ min: 0 }).withMessage('maxPrice must be a number of 0 or more').toFloat()
     .custom((v, { req }) => req.query.minPrice === undefined || v >= req.query.minPrice).withMessage('maxPrice must not be lower than minPrice'),

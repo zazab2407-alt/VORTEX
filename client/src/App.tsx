@@ -23,7 +23,6 @@ const TrackOrder = lazy(() => import('./pages/TrackOrder'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Account = lazy(() => import('./pages/Account'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Faq = lazy(() => import('./pages/Faq'));
@@ -100,7 +99,7 @@ function Root() {
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
                     <Route path="forgot-password" element={<ForgotPassword />} />
-                    <Route path="reset-password" element={<ResetPassword />} />
+                    <Route path="reset-password" element={<Navigate to="/forgot-password" replace />} />
                     {/* Links in emails sent before codes replaced them: there is no page for them any more, so they land on sign-up */}
                     <Route path="verify-email" element={<Navigate to="/register" replace />} />
                     <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />

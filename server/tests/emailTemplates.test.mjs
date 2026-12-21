@@ -40,14 +40,14 @@ function assertBalanced(html, label) {
 }
 
 /** Rules every mail client (Gmail, Outlook, Apple Mail) needs, whatever the message is. */
-function assertMailSafe(html, label) {
+function assertMailSafe(html, label, attachments = []) {
   assertBalanced(html, label);
   assert.ok(html.startsWith('<!DOCTYPE html>'), `${label}: doctype`);
   assert.match(html, /<meta name="viewport" content="width=device-width,initial-scale=1">/, `${label}: viewport`);
   assert.match(html, /<meta charset="utf-8">/, `${label}: charset`);
   assert.doesNotMatch(html, /display\s*:\s*(flex|grid)|position\s*:\s*(absolute|fixed)|<script|javascript:|@import|<link\b|@font-face|var\(--|background-image|<form|<iframe|<svg|expression\(/i, `${label}: constructs mail clients strip or block`);
   for (const t of html.matchAll(/<table\b[^>]*>/g)) assert.match(t[0], /role="presentation"/, `${label}: layout tables are marked presentation`);
-  for (const i of html.matchAll(/<img\b[^>]*>/g)) { assert.match(i[0], /\salt="[^"]+"/, `${label}: every image has alt text`); assert.match(i[0], /\swidth="\d+"/, `${label}: every image has a width`); assert.match(i[0], /\ssrc="https:\/\//, `${label}: every image is an https URL`); }
+  for (const i of html.matchAll(/<img\b[^>]*>/g)) { assert.match(i[0], /\salt="[^"]+"/, `${label}: every image has alt text`); assert.match(i[0], /\swidth="\d+"/, `${label}: every image has a width`); const src = /\ssrc="([^"]*)"/.exec(i[0])?.[1] ?? ''; if (src.startsWith('cid:')) assert.ok(attachments.some((a) => a.cid === src.slice(4) && a.contentDisposition === 'inline' && a.contentType === 'image/jpeg'), `${label}: an embedded image (${src}) has a matching inline JPEG attachment`); else assert.match(i[0], /\ssrc="https:\/\//, `${label}: every image is an https URL, or an embedded picture that travels with the message`); }
   assert.match(html, /@media only screen and \(max-width:620px\)/, `${label}: phone layout`);
   assert.match(html, /max-width:600px/, `${label}: fluid column`);
   assert.ok(Buffer.byteLength(html) < 100_000, `${label}: stays under Gmail's 102 KB clipping limit (${Buffer.byteLength(html)} bytes)`);
@@ -247,7 +247,7 @@ describe('order confirmation', () => {
 
 describe('the other emails share the identity and keep their behaviour', () => {
   const emails = {
-    'password reset': M.buildPasswordResetEmail({ name: 'Sara Ali', link: 'https://vortex-store.com/reset-password#abc123', minutes: 30 }),
+    'password reset code': M.buildPasswordResetOtpEmail({ name: 'Sara Ali', code: '720931', minutes: 10 }),
     'registration code': M.buildRegistrationOtpEmail({ name: 'Sara Ali', code: '048213', minutes: 10 }),
     'account notice': M.buildAccountExistsEmail({ name: 'Sara Ali', loginUrl: 'https://vortex-store.com/login', resetUrl: 'https://vortex-store.com/forgot-password' }),
     'contact form': M.buildContactEmail({ name: 'Sara Ali', email: 'sara@example.com', topic: 'Order help', message: 'Hello,\nwhere is my order?' }),
@@ -264,13 +264,15 @@ describe('the other emails share the identity and keep their behaviour', () => {
     });
   }
 
-  test('password reset: the button carries the exact link, with a copyable fallback and the expiry', () => {
-    const { html: h, text, subject } = emails['password reset'];
-    assert.match(h, /<a href="https:\/\/vortex-store\.com\/reset-password#abc123" style="[^"]*">CHOOSE A NEW PASSWORD<\/a>/);
-    assert.ok(plain(h).includes('RESET YOUR PASSWORD') && plain(h).includes('expires in 30 minutes') && plain(h).includes('your password stays the same'));
-    assert.ok(plain(h).includes('Button not working? Copy this link into your browser: https://vortex-store.com/reset-password#abc123'));
-    assert.equal(subject, 'Reset your VORTEX password');
-    assert.ok(text.includes('https://vortex-store.com/reset-password#abc123') && text.includes('expires in 30 minutes'));
+  test('password reset code: shows the code, carries no link, and keeps the code out of the subject line', () => {
+    const { html: h, text, subject } = emails['password reset code'];
+    assert.ok(plain(h).includes('RESET YOUR PASSWORD') && plain(h).includes('Your code: 720931'));
+    assert.ok(plain(h).includes('expires in 10 minutes') && plain(h).includes('your password stays the same'));
+    assert.equal(subject, 'Your VORTEX password reset code');
+    assert.ok(!subject.includes('720931'), 'the code is not in the subject line');
+    assert.doesNotMatch(h + text, /reset-password|#token=|CHOOSE A NEW PASSWORD/, 'the link flow is gone');
+    assert.ok(text.includes('720931') && text.includes('expires in 10 minutes'), 'the plain-text fallback carries the code');
+    assert.doesNotMatch(text, /https?:\/\//, 'the plain-text version has no link at all');
   });
   test('registration code: the 6 digits, the 10 minute expiry, the do-not-share warning, and NO link', () => {
     const { html: h, text, subject } = emails['registration code'];
@@ -309,7 +311,12 @@ describe('sending still works end to end with the new markup', () => {
       assert.equal(sent[0].subject, 'Your VORTEX order VTX-261205-ABCD2345');
       assert.equal(sent[0].to, 'sara@example.com');
       assert.ok(sent[0].html.startsWith('<!DOCTYPE html>') && sent[0].text.includes('Total: $114.30'));
-      assertMailSafe(sent[0].html, 'sent confirmation');
+      assertMailSafe(sent[0].html, 'sent confirmation', sent[0].attachments);
+      // Pictures travel inside the message: real JPEG bytes, one inline attachment per distinct picture, each used by the HTML.
+      const atts = sent[0].attachments ?? [];
+      assert.ok(atts.length > 0, 'the product pictures are embedded');
+      for (const a of atts) { assert.deepEqual([...a.content.subarray(0, 3)], [0xff, 0xd8, 0xff], 'JPEG bytes'); assert.ok(sent[0].html.includes(`cid:${a.cid}`), 'every attachment is used'); }
+      assert.equal(new Set(atts.map((a) => a.cid)).size, atts.length, 'no duplicate content ids');
     } finally { M.setTransportForTests(null); }
   });
 });

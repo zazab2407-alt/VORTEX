@@ -47,7 +47,7 @@ export async function claimNext(now = new Date()) {
   return EmailOutbox.findOneAndUpdate(
     { $or: [{ status: 'pending', nextAttemptAt: { $lte: now } }, { status: 'processing', lockedUntil: { $lt: now } }] },
     { $set: { status: 'processing', lockedBy: workerId, lockedUntil: new Date(now.getTime() + outboxLimits.leaseMs) }, $inc: { attempts: 1 } },
-    { sort: { nextAttemptAt: 1 }, new: true }
+    { sort: { nextAttemptAt: 1 }, returnDocument: 'after' }
   ).lean();
 }
 
@@ -115,10 +115,18 @@ export async function processJob(job) {
 /** Every pump that is running right now (the background poll, a checkout, a drain). Shutdown waits for these, not only for checkout sends. */
 const runningPumps = new Set();
 
+/**
+ * Set at shutdown: from then on NOTHING new is claimed. A job that is already claimed finishes (sent and recorded, or rescheduled); jobs
+ * that are still waiting stay untouched in the database, so the next start sends them. Cleared by startOutboxWorker().
+ */
+let shuttingDown = false;
+export const isOutboxShuttingDown = () => shuttingDown;
+
 /** Keeps claiming and sending due jobs until none are left. Several calls may run at once; claims never overlap. */
 export function pump() {
   const run = (async () => {
     for (;;) {
+      if (shuttingDown) return; // a job already in hand was finished by the previous round; do not take another during shutdown
       let job;
       try { job = await claimNext(); } catch (err) { console.error(`[mail] outbox claim failed (${err.name})`); return; }
       if (!job) return;
@@ -139,6 +147,7 @@ let timer = null;
 let pruneTimer = null;
 /** Starts the background poll and the daily retention cleanup. Also sends anything left over from before a restart, right away. Idempotent. */
 export function startOutboxWorker() {
+  shuttingDown = false; // a (re)start means the process is serving again
   if (timer) return;
   timer = setInterval(() => { pump(); }, outboxLimits.pollMs);
   timer.unref();
@@ -154,6 +163,17 @@ export function stopOutboxWorker() {
   pruneTimer = null;
 }
 export const isOutboxWorkerRunning = () => timer !== null;
+
+/**
+ * Shutdown: stops the poll AND refuses every new claim (including pumps started by checkouts that are still finishing), so the only work
+ * left is what is already in flight. Waiting jobs are not lost: they are rows in the database. Safe to call any number of times.
+ */
+export function shutdownOutboxWorker() {
+  shuttingDown = true;
+  stopOutboxWorker();
+}
+/** Test support only: lets a test that simulated a shutdown use the outbox again. */
+export const resetOutboxShutdownForTests = () => { shuttingDown = false; };
 
 /**
  * Retention: removes FINISHED jobs (sent or failed) whose last change is older than `days`. Pending and processing jobs are never

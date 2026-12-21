@@ -55,7 +55,7 @@ describe('Phase 7: settings, headers, currency, mail safety', { skip }, () => {
     test('an invented reset token is refused with the generic message and changes no password', async () => {
       const r = await call('POST', '/auth/reset-password', { body: { token: 'a'.repeat(40), password: 'new-password-123' } });
       assert.equal(r.status, 400);
-      assert.equal(r.body.message, 'This reset link is not valid or has expired. Please ask for a new one.');
+      assert.equal(r.body.message, 'This reset has expired or was already used. Please start again.');
       assert.equal((await call('POST', '/auth/login', { body: { email: 'alice@x.test', password: 'new-password-123' } })).status, 401);
     });
     test('a malformed token is refused before any lookup', async () => {

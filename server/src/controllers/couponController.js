@@ -140,7 +140,7 @@ export const updateCoupon = asyncHandler(async (req, res) => {
   if (limitChanging && set.usageLimit !== undefined) conditions.push({ usedCount: { $lte: set.usageLimit } }); // never below the live usage count
   const filter = conditions.length ? { _id: c._id, $and: conditions } : { _id: c._id };
 
-  const updated = await Coupon.findOneAndUpdate(filter, update, { new: true });
+  const updated = await Coupon.findOneAndUpdate(filter, update, { returnDocument: 'after' });
   if (!updated) {
     // Something changed between our read and the write. Nothing was applied. Say why, using the current state.
     const fresh = await find(req.params.id);

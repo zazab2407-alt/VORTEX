@@ -5,7 +5,7 @@ process.env.MONGO_URI = 'mongodb://127.0.0.1:1/unused';
 process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-123';
 process.env.NODE_ENV = 'test';
 
-const { buildConfirmationEmail, buildContactEmail, buildPasswordResetEmail } = await import('../src/services/mailer.js');
+const { buildConfirmationEmail, buildContactEmail, buildPasswordResetOtpEmail } = await import('../src/services/mailer.js');
 const { cleanInput } = await import('../src/middleware/sanitize.js');
 
 const PAYLOADS = [
@@ -48,17 +48,15 @@ describe('Stored XSS / HTML injection through outgoing email (the only place the
       assert.ok(!text.includes('&lt;') && !text.includes('&amp;'), 'the plain-text part must not be HTML-encoded');
     });
 
-    test(`password reset email escapes the name and the link: ${payload.slice(0, 28)}`, () => {
-      const { html, text } = buildPasswordResetEmail({ name: payload, link: `https://shop.example/reset#${payload}`, minutes: 30 });
-      const baseline = buildPasswordResetEmail({ name: 'Guest', link: 'https://shop.example/reset#abc', minutes: 30 }).html;
-      const button = /<a href="([^"]*)" style="[^"]*">CHOOSE A NEW PASSWORD<\/a>/.exec(html);
-      assert.ok(button, 'the button is still one intact <a href="..."> (a quote in the link did not break out)');
-      assert.ok(!/[<>"]/.test(button[1]), 'the href holds an escaped URL');
+    test(`password reset code email escapes the name and contains no link: ${payload.slice(0, 28)}`, () => {
+      const { html, text } = buildPasswordResetOtpEmail({ name: payload, code: '482913', minutes: 10 });
+      const baseline = buildPasswordResetOtpEmail({ name: 'Guest', code: '482913', minutes: 10 }).html;
       assert.deepEqual(liveTags(html), liveTags(baseline), 'the payload added no live tag');
       assert.equal(hrefCount(html), hrefCount(baseline), 'and no extra link or attribute');
       assert.ok(html.includes('&lt;') || html.includes('&quot;'), 'markup characters were encoded');
       assert.ok(!html.includes(payload), 'the raw payload never appears in the HTML part');
       assert.ok(text.includes(payload), 'the plain-text part keeps the text as typed');
+      assert.doesNotMatch(text, /https?:\/\//, 'the reset code email carries no link');
     });
 
     test(`contact form email escapes name, topic and message: ${payload.slice(0, 28)}`, () => {

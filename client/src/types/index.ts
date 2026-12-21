@@ -58,7 +58,6 @@ export interface ProductFilters {
   q?: string;
   category?: string;
   gender?: Gender;
-  exactGender?: boolean;
   size?: string;
   color?: string;
   minPrice?: number;

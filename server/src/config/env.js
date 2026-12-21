@@ -66,6 +66,9 @@ export const config = Object.freeze({
   // when the site and the API share one domain. Email images need it when they do not: a mail client cannot load a relative path.
   publicApiUrl: (env.PUBLIC_API_URL || '').trim(),
   uploadsDir: env.UPLOADS_DIR ? path.resolve(env.UPLOADS_DIR) : path.join(root, 'uploads'), // point at a persistent disk in production
+  // Folder that holds the site's static files (its /images/products/... approved photos). Checkout copies the approved photo of each ordered
+  // product from here into the uploads folder, so an order keeps that exact picture. Not found = no copy is made and checkout is unaffected.
+  catalogImagesDir: env.CATALOG_IMAGES_DIR ? path.resolve(env.CATALOG_IMAGES_DIR) : path.resolve(root, '../client/public'),
   cloudinary: {
     cloudName: env.CLOUDINARY_CLOUD_NAME,
     apiKey: env.CLOUDINARY_API_KEY,

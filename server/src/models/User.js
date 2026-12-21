@@ -23,6 +23,14 @@ const userSchema = new mongoose.Schema(
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
     /**
+     * Password reset by emailed code. Only a keyed hash of the code is stored, and only until it is used, replaced or expires. The
+     * attempts counter is per code: a new code starts at 0. Resend cooldown: passwordResetResendAvailableAt.
+     */
+    passwordResetOtpHash: { type: String, select: false },
+    passwordResetOtpExpiresAt: { type: Date, select: false },
+    passwordResetAttempts: { type: Number, default: 0, select: false },
+    passwordResetResendAvailableAt: { type: Date, select: false },
+    /**
      * Email verification. DELIBERATELY NO DEFAULT: an account that has no value here (every account created before verification
      * existed, and accounts made by the seed and createAdmin scripts) counts as verified, so nobody is locked out and no migration
      * is needed. Only registration writes `false`, and only the emailed link writes `true`. Login is refused for `=== false`.
@@ -37,15 +45,18 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-userSchema.pre('save', async function hashPassword(next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function hashPassword() {
+  if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, config.bcryptRounds);
   if (!this.isNew) {
     this.tokenVersion += 1;
-    this.passwordResetTokenHash = undefined; // any outstanding reset link dies with the old password
+    // Any outstanding reset code or reset token dies with the old password
+    this.passwordResetTokenHash = undefined;
     this.passwordResetExpires = undefined;
+    this.passwordResetOtpHash = undefined;
+    this.passwordResetOtpExpiresAt = undefined;
+    this.passwordResetAttempts = 0;
   }
-  next();
 });
 
 userSchema.index({ passwordResetTokenHash: 1 }, { sparse: true });
@@ -61,7 +72,7 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
 };
 
 userSchema.set('toJSON', {
-  transform: (_doc, ret) => { delete ret.password; delete ret.tokenVersion; delete ret.passwordResetTokenHash; delete ret.passwordResetExpires; delete ret.emailVerificationTokenHash; delete ret.emailVerificationExpires; delete ret.registrationEmailSentAt; delete ret.__v; return ret; },
+  transform: (_doc, ret) => { delete ret.password; delete ret.tokenVersion; delete ret.passwordResetTokenHash; delete ret.passwordResetExpires; delete ret.passwordResetOtpHash; delete ret.passwordResetOtpExpiresAt; delete ret.passwordResetAttempts; delete ret.passwordResetResendAvailableAt; delete ret.emailVerificationTokenHash; delete ret.emailVerificationExpires; delete ret.registrationEmailSentAt; delete ret.__v; return ret; },
 });
 
 export default mongoose.model('User', userSchema);

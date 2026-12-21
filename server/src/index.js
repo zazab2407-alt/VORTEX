@@ -3,9 +3,10 @@ import { connectDB, disconnectDB } from './config/db.js';
 import app from './app.js';
 import { isEmailConfigured, verifySmtp } from './services/mailer.js';
 import { drainNotifications } from './services/orderService.js';
-import { startOutboxWorker, stopOutboxWorker } from './services/emailOutbox.js';
+import { shutdownOutboxWorker, startOutboxWorker } from './services/emailOutbox.js';
 import { closeAllEventStreams } from './services/adminEvents.js';
 import { backfillProductVisibility } from './services/categoryVisibility.js';
+import { createShutdown } from './lifecycle/shutdown.js';
 
 async function main() {
   await connectDB();
@@ -22,15 +23,10 @@ async function main() {
   } else {
     console.log('[mail] SMTP is not configured: order confirmation and contact emails are disabled.');
   }
-  const shutdown = (signal) => {
-    console.log(`\n[api] ${signal} received, shutting down...`);
-    // Confirmation emails are sent in the background: stop picking up new ones, let the ones already claimed finish (and be recorded on their orders) before the database closes
-    stopOutboxWorker();
-    // The live admin streams never end on their own, and the HTTP server will not finish closing while they are open: end them first
-    closeAllEventStreams();
-    server.close(async () => { await drainNotifications(); await disconnectDB(); process.exit(0); });
-    setTimeout(() => process.exit(1), 10_000).unref();
-  };
+  // The order of the steps, the 8 s e-mail drain, the 10 s hard limit and "a second signal does nothing" are in lifecycle/shutdown.js (tested there).
+  // Confirmation emails are sent in the background: no new ones are picked up, the ones already claimed finish (and are recorded on their
+  // orders) before the database closes. The live admin streams never end on their own and would keep server.close() waiting: they end first.
+  const shutdown = createShutdown({ server, stopWorker: shutdownOutboxWorker, closeStreams: closeAllEventStreams, drain: drainNotifications, disconnect: disconnectDB });
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }

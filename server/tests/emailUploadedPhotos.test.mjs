@@ -1,4 +1,5 @@
-// An image the admin uploaded (saved by the API under /uploads/) reaches the order e-mail exactly as saved, for any product.
+// An image the admin uploaded (saved by the API under /uploads/) reaches the order e-mail for any product, as the JPEG copy of the saved file
+// (/uploads/email/<hash>.jpg, see services/emailImages.js): the stored WebP is not shown by every mail client.
 // Catalogue photos keep their own rules (see emailTemplates / verifiedPhotos tests).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,6 +33,7 @@ describe('saved uploads in order e-mails', () => {
 
   test('the e-mail links the saved upload from the public site', () => {
     const html = renderOrderConfirmation(order([line({ name: 'Pacific Swim Cap', slug: 'pacific-swim-cap', image: UP })]), { base: PUBLIC });
-    assert.match(html, new RegExp(`src="${PUBLIC}${UP}"`));
+    assert.match(html, new RegExp(`src="${PUBLIC}/uploads/email/${'d'.repeat(32)}\\.jpg"`));
+    assert.ok(!html.includes(UP), 'the stored WebP address is not linked');
   });
 });

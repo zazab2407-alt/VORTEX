@@ -29,7 +29,7 @@ describe('Privilege escalation and object-level authorization', { skip }, () => 
       assert.equal(r.status, 202); // registration never signs anyone in: no user and no cookie in the answer
       assert.equal(r.body.data?.user, undefined);
       assert.equal(await ctx.models.User.countDocuments({ email: 'mallory@x.test' }), 0, 'no account exists before the code is entered');
-      assert.equal((await ctx.call('POST', '/auth/register/verify', { body: { email: 'mallory@x.test', otp: sink.otpFor('mallory@x.test') } })).status, 201);
+      assert.equal((await ctx.call('POST', '/auth/register/verify', { body: { email: 'mallory@x.test', otp: sink.otpFor('mallory@x.test'), password: 'password-12345' } })).status, 201);
     } finally { mailer.setTransportForTests(null); }
     const row = await ctx.models.User.findOne({ email: 'mallory@x.test' });
     assert.equal(row.role, 'customer'); assert.equal(row.tokenVersion, 0); assert.equal(row.isActive, true);

@@ -15,7 +15,7 @@ import { runInTransaction } from '../utils/transaction.js';
 /** Bumps the category's version. Two writers that both bump the same category conflict, so they cannot interleave.
  *  Only visibility writers (hide, unhide, product create, product move) do this. Checkouts never touch the category. */
 export const touchCategory = (categoryId, session) =>
-  Category.findOneAndUpdate({ _id: categoryId }, { $inc: { visibilityVersion: 1 } }, { new: true, session: session ?? undefined });
+  Category.findOneAndUpdate({ _id: categoryId }, { $inc: { visibilityVersion: 1 } }, { returnDocument: 'after', session: session ?? undefined });
 
 const categoryMissing = () => ApiError.badRequest('That category does not exist', [{ field: 'category', message: 'That category does not exist' }]);
 

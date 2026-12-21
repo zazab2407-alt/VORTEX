@@ -21,10 +21,9 @@ const couponSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-couponSchema.pre('validate', function checkValue(next) {
+couponSchema.pre('validate', async function checkValue() {
   if (this.type === 'percentage' && (this.value < 1 || this.value > 100)) this.invalidate('value', 'A percentage discount must be between 1% and 100%');
   if (this.type === 'fixed' && this.value > 100000) this.invalidate('value', 'Fixed discount is too large');
-  next();
 });
 
 /** Returns a customer-facing error string, or null when the coupon can be used on this subtotal. */
@@ -61,7 +60,7 @@ couponSchema.statics.redeem = function redeem(id, options = {}) {
       ],
     },
     { $inc: { usedCount: 1 }, $set: { everRedeemed: true } },
-    { new: true, ...rest }
+    { returnDocument: 'after', ...rest }
   );
 };
 

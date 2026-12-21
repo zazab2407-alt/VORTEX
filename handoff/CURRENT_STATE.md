@@ -33,6 +33,17 @@ Two tests in `client/tests/cartTabs.test.mjs` were corrected on 2026-12-15 with 
 ## Not yet reviewed
 - Admin Dashboard sections, Account and Authentication pages, Storefront listing and product detail pages, and Search/Filters are not audited in depth in this round. Only the cart, checkout and storage-sync code was reviewed earlier.
 
+## 40-issue checklist work (second implementation session): what changed and the evidence
+Figures below are **per-suite runs measured by that session**, each run when the change was made. They are not a full-suite total and
+they do not replace the numbers above. Nothing was staged, committed or pushed by that session.
+
+- **Server.** Atomic product edit with revision and stock guards, and safe removal of sizes or colours (`productAtomicUpdate`, `products.api`, `softDelete`, `checkoutRaces`: 80 pass). Order claim takeover and background email (`orderClaims`, `checkout`, `fixes.integration`: 75 pass). Upload discard endpoint and its authorization (`uploadDiscard`, `authGuard`: 33 pass). `/uploads` limiter, `csrfGuard` with `x-forwarded-host`, real `/orders/mine` limits (37 pass). Public catalogue visibility and error-handler modes (`publicCatalogue`, `errorHandlerModes`: 14 pass). Hardening, serializers, phone rule, backup and restore (12, 26, 6, 20 pass).
+- **Client.** Logout confirmed by the server (20), wishlist waits for the session check, toasts (12), reset token removed from the URL (10, the browser scrub itself is not yet verified), drawer free-shipping from the server quote (14), checkout idempotency key (12), shop URL parameters and filter drawer (20), option pickers and account switcher (30), site metadata and favicon (11), image checker (8), no `[PLACEHOLDER` in shipped content (6), dead code removed (112 with routing), product form (32), cart tabs and account isolation (23), one Place order button and double-submit protection (32), sitemap with products (33).
+- **Sitemap:** product pages come from the public catalogue API at build time (`SITEMAP_API_URL`, or the `VITE_SITE_URL` address); on any failure the sitemap has the fixed pages only and the build warns.
+- **Archived, not deleted:** ten older handoff and plan documents moved to `docs/archive/` (they describe earlier states and contain machine paths). The empty root `package-lock.json` stub was removed. `handoff/IMAGE_LICENSES.md` was not touched by this session.
+
+**Known problem at the time of writing:** `npx tsc -b` reports 5 errors in `client/src/pages/Cart.tsx` (`string | null` is not assignable to `string`). They come from the colourless-products change that is in progress in the working tree (`color` became nullable in the shared types) and `Cart.tsx` has not been adapted yet. Until it is, `npm run build` (which runs `tsc -b`) fails, so the "TypeScript exit 0, build exit 0" line in the test results above is out of date. Browser verification at 1280 px and 390 px has not been done.
+
 ## Local use
 - `server/.env`: settings and secrets. `server/store.local.json`: store contact details.
 - Contact-form messages need SMTP.

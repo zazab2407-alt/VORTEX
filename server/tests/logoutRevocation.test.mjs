@@ -209,7 +209,7 @@ describe('SEC-02: logout revokes the session token', { skip }, () => {
       try {
         const r = await call('POST', '/auth/register', { body: { name: 'Revoke Test', email: 'revoke-test@x.test', password: 'password-12345' } });
         assert.equal(r.status, 202); assert.ok(!r.setCookie.some((c) => c.startsWith('vortex_token=')), 'no session before confirmation');
-        assert.equal((await call('POST', '/auth/register/verify', { body: { email: 'revoke-test@x.test', otp: sink.otpFor('revoke-test@x.test') } })).status, 201);
+        assert.equal((await call('POST', '/auth/register/verify', { body: { email: 'revoke-test@x.test', otp: sink.otpFor('revoke-test@x.test'), password: 'password-12345' } })).status, 201);
         const login = await call('POST', '/auth/login', { body: { email: 'revoke-test@x.test', password: 'password-12345' } });
         assert.equal(login.status, 200);
         assert.equal((await me(login.cookie)).status, 200);

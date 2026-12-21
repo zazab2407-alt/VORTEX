@@ -37,6 +37,7 @@ docs/archive/           older reports and plans (historical)
 - Node.js: the client needs `^22.18.0` or `>=23.6.0`, the server `>=20.9` (running the server tests needs 21 or newer). `.nvmrc` pins 22.18.0. npm 10 or newer. These are declared in each `package.json` under `engines`.
 - MongoDB. A local standalone instance is enough for most work. Transaction tests need a **replica set** (see below).
 - Windows PowerShell commands are shown below. Other shells work with the equivalent commands.
+- **Why `client/package.json` has an `overrides` entry for `esbuild`:** Vite 5 depends on `esbuild ^0.21`, which has a published advisory (a development server could answer requests from any website; fixed in 0.25.0). The project stays on Vite 5, so `overrides` pins `esbuild ^0.25.0`. This is checked: the lockfile resolves `esbuild 0.25.12`, `npm ls --all` reports no invalid or missing packages, and the production build and client tests run with it. Remove the override only together with a planned Vite upgrade.
 
 ## Server setup
 
@@ -66,6 +67,9 @@ The full, commented list is in `server/.env.example`. Variables used by the stor
 - Auth and cookies: `JWT_SECRET`, `COOKIE_SAMESITE`, `CLIENT_URL`
 - Email: `SMTP_*` variables and `MAIL_FROM`
 - Images: `UPLOADS_DIR`; optional `CLOUDINARY_*`
+- Rate limits and proxy: `API_RATE_LIMIT` (requests per IP per 15 minutes for `/api`, default 600, accepted 50 to 100000), `UPLOADS_RATE_LIMIT` (requests per IP per minute for `/uploads`, default 600, accepted 30 to 100000), `TRUST_PROXY` (number of reverse proxies). Invalid values fall back to the default.
+- Backup and restore: `BACKUP_MONGO_URI`, `RESTORE_MONGO_URI`, `BACKUP_ENCRYPTION_KEY`, `BACKUP_CONNECT_TIMEOUT_MS` (see `SECURITY_HARDENING.md`)
+- Client build: `VITE_SITE_URL` (the public address; without it no `sitemap.xml` is written), `SITEMAP_API_URL` (optional: where the build reads the public product list), `VITE_API_URL` (only if the API is not reached through the proxy)
 
 The store's public contact details can also live in `server/store.local.json` (ignored by git), using the same names as the variables. It only fills values that are not set in `.env` or the environment. A hosting service will not have this file, so set the variables there.
 
@@ -100,7 +104,8 @@ The client reads store settings from `GET /api/cart/config`. It needs no secrets
 Use this for normal development. Transactions are not available, so checkout and cancellation use the compensating-rollback path.
 
 ```powershell
-mongod --dbpath C:\data\vortex-dev --port 27017
+mkdir .\data\vortex-dev -Force
+mongod --dbpath .\data\vortex-dev --port 27017      # any empty folder works; keep it outside the project or git-ignored
 ```
 
 ### Local replica set (for transaction support)
@@ -108,8 +113,8 @@ mongod --dbpath C:\data\vortex-dev --port 27017
 The server uses MongoDB transactions automatically when it connects to a replica set. Set up a single-node replica set once:
 
 ```powershell
-mkdir C:\data\rs0 -Force
-mongod --replSet rs0 --dbpath C:\data\rs0 --port 27018 --bind_ip 127.0.0.1
+mkdir .\data\rs0 -Force
+mongod --replSet rs0 --dbpath .\data\rs0 --port 27018 --bind_ip 127.0.0.1
 # in a second window, once:
 mongosh --port 27018 --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27018'}]})"
 ```
@@ -216,6 +221,12 @@ node --test tests/fixes.integration.test.mjs
 Remove-Item Env:MONGO_TEST_URI
 ```
 
+How the server tests are set up (`server/tests/setup/`):
+
+- `MONGO_TEST_URI` is the only database variable. Every database suite derives its own database from it, named `vortex_test_<suite>`, and refuses any other name. `PLAYGROUND_TEST_URI` is no longer used.
+- `npm test` runs `tests/setup/preflight.mjs` first: without `MONGO_TEST_URI` it prints a loud banner saying the database suites will be skipped, and with `REQUIRE_DB_TESTS=1` it refuses to run at all (use that in CI).
+- Every test process starts from `tests/setup/hermetic.mjs`: `server/.env` is never read (`VORTEX_SKIP_DOTENV=1`) and mail and rate-limit settings from your shell are removed, so a developer's SMTP or other local settings cannot change a result.
+
 **Database tests are skipped without `MONGO_TEST_URI`.** `npm test` prints that warning and reports those suites as skipped, so
 a run without it does NOT cover the database. The complete count (about 1145 server tests) requires `npm run test:replica`.
 
@@ -241,8 +252,8 @@ Categories, Coupons and Customers screens.
 - Files uploaded in the admin area live in `server/uploads`, which git ignores. Move them with the database when you deploy.
 - Demo catalogue prices, descriptions and sale prices are placeholders.
 - Password reset by email needs SMTP settings; without them the page says it is unavailable. The link in the email uses the first address in `CLIENT_URL`.
-- A sitemap is generated at build time only when `VITE_SITE_URL` is set, and it lists the fixed pages, not individual products.
-- Account registration confirms the email address by a link, so it needs working SMTP settings.
+- `sitemap.xml` is written at build time only when `VITE_SITE_URL` is set (no domain is ever guessed). It lists the fixed pages and every publicly visible product, read from the public catalogue API (`SITEMAP_API_URL`, or the `VITE_SITE_URL` address itself when that is not set). Inactive and deleted products are never in that API, so they are never in the sitemap. If the API cannot be read during the build, the sitemap contains the fixed pages only and the build prints a warning; it never stops the build.
+- Account registration confirms the email address with a code sent by email, so it needs working SMTP settings.
 - Product reviews are not submitted by customers; no reviews are seeded.
 - Only Cash on Delivery is supported.
 - Dependency advisories were reviewed read-only and have not been resolved. Do not run `npm audit fix --force`; upgrades must be planned.

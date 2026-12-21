@@ -51,7 +51,7 @@ export async function recordCollection(orderId, { amount, idempotencyKey, by }) 
       $or: [{ amountCollected: { $exists: false } }, { amountCollected: 0 }],
     },
     { $set: { amountCollected: round2(amount), paymentStatus: 'paid' }, $push: { paymentLedger: entry } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (updated) return { order: updated.toObject(), duplicate: false };
 
@@ -100,7 +100,9 @@ export async function recordRefund(orderId, { amount, reason, idempotencyKey, by
       { $set: { paymentStatus: { $cond: [{ $gte: [{ $round: ['$amountRefunded', 2] }, { $round: ['$amountCollected', 2] }] }, 'refunded', 'paid'] } } },
       { $set: { paymentLedger: { $concatArrays: [{ $ifNull: ['$paymentLedger', []] }, { $literal: [entry] }] } } },
     ],
-    { new: true }
+    // updatePipeline: Mongoose 9 refuses pipeline updates unless asked. This is the refund's ONE atomic write: the sum, the status and the
+    // ledger append change together. Every value is a computed number or a $literal, never request text used as an expression.
+    { returnDocument: 'after', updatePipeline: true }
   );
   if (updated) return { order: updated.toObject(), duplicate: false };
 

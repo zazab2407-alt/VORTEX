@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/auth.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import { clearAuthCookie, setAuthCookie } from '../utils/tokens.js';
+import { bcryptCandidate } from '../utils/passwordBytes.js';
 import { config } from '../config/env.js';
 import { revokeToken } from '../utils/sessionRevocation.js';
 import { serializeUser } from '../utils/serializers.js';
@@ -45,7 +46,7 @@ export const register = asyncHandler(async (req, res) => {
 
 export const login = asyncHandler(async (req, res) => {
   const user = await User.findOne({ email: String(req.body.email).trim().toLowerCase() }).select('+password');
-  const ok = await bcrypt.compare(req.body.password, user?.password ?? DUMMY_HASH);
+  const ok = await bcrypt.compare(bcryptCandidate(req.body.password), user?.password ?? DUMMY_HASH); // never truncated: see utils/passwordBytes.js
   if (!user || !ok || !user.isActive) throw ApiError.unauthorized(BAD_LOGIN);
   // Only reached with the CORRECT password, so it tells a stranger nothing. `=== false`: accounts with no value (all older ones) pass.
   if (user.emailVerified === false) throw new ApiError(403, EMAIL_NOT_VERIFIED, [{ field: 'code', message: EMAIL_NOT_VERIFIED_CODE }]);
@@ -78,7 +79,7 @@ export const updateMe = asyncHandler(async (req, res) => {
 
 export const changePassword = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select('+password');
-  if (!(await bcrypt.compare(req.body.currentPassword, user.password))) throw ApiError.badRequest('Your current password is incorrect', [{ field: 'currentPassword', message: 'Your current password is incorrect' }]);
+  if (!(await bcrypt.compare(bcryptCandidate(req.body.currentPassword), user.password))) throw ApiError.badRequest('Your current password is incorrect', [{ field: 'currentPassword', message: 'Your current password is incorrect' }]);
   user.password = req.body.newPassword;
   await user.save(); // hashes the password and bumps tokenVersion: every other session is now signed out
   setAuthCookie(res, user); // this device stays signed in

@@ -268,39 +268,43 @@ describe('Fixes against a real database', { skip }, () => {
 
   describe('password reset (#15)', () => {
     const forgot = (email) => call('POST', '/auth/forgot-password', { body: { email } });
+    const verify = (email, otp) => call('POST', '/auth/forgot-password/verify', { body: { email, otp } });
     const reset = (token, password) => call('POST', '/auth/reset-password', { body: { token, password } });
-    const resetMails = (to) => mailsTo(to, /Reset your/);
-    const tokenOf = (mail) => /reset-password#token=([A-Za-z0-9_-]+)/.exec(mail.text)[1];
+    const resetMails = (to) => mailsTo(to, /password reset code/);
+    const codeOf = (mail) => /\n(\d{6})\n/.exec(mail.text)[1];
     const makeUser = (email) => User.create({ name: 'Reset Rita', email, password: 'old-password-123' });
     const askAndRead = async (email) => {
       const before = resetMails(email).length;
       await forgot(email);
       await until(() => resetMails(email).length > before);
-      return tokenOf(resetMails(email).at(-1));
+      return codeOf(resetMails(email).at(-1));
     };
 
-    test('same answer for known and unknown addresses; only the real one gets a link, once', async () => {
+    test('same answer for known and unknown addresses; only the real one gets a code, once per cooldown', async () => {
       await makeUser('rita@x.test');
       const [a, b] = [await forgot('rita@x.test'), await forgot('nobody@x.test')];
       assert.deepEqual([a.status, a.body], [b.status, b.body]);
       assert.ok(!JSON.stringify(a.body).includes('token'));
       await until(() => resetMails('rita@x.test').length === 1);
       await forgot('RITA@x.test'); await wait(300);
-      assert.equal(resetMails('rita@x.test').length, 1, 'a second link is not sent straight away');
+      assert.equal(resetMails('rita@x.test').length, 1, 'a second code is not sent straight away');
       assert.equal(resetMails('nobody@x.test').length, 0);
     });
-    test('the database holds a hash, not the token, and expiry is about 30 minutes', async () => {
-      const token = tokenOf(resetMails('rita@x.test')[0]);
-      assert.ok(token.length >= 40);
-      const u = await User.findOne({ email: 'rita@x.test' }).select('+passwordResetTokenHash +passwordResetExpires').lean();
-      assert.match(u.passwordResetTokenHash, /^[a-f0-9]{64}$/);
-      assert.ok(!JSON.stringify(u).includes(token));
-      const minutes = (u.passwordResetExpires - Date.now()) / 60000;
-      assert.ok(minutes > 28 && minutes <= 30, String(minutes));
+    test('the database holds a keyed hash, not the code, and the code lasts about 10 minutes', async () => {
+      const code = codeOf(resetMails('rita@x.test')[0]);
+      assert.match(code, /^\d{6}$/);
+      const u = await User.findOne({ email: 'rita@x.test' }).select('+passwordResetOtpHash +passwordResetOtpExpiresAt').lean();
+      assert.match(u.passwordResetOtpHash, /^[a-f0-9]{64}$/);
+      assert.notEqual(u.passwordResetOtpHash, code);
+      assert.ok(!JSON.stringify(u).includes(`"${code}"`));
+      const minutes = (u.passwordResetOtpExpiresAt - Date.now()) / 60000;
+      assert.ok(minutes > 8 && minutes <= 10, String(minutes));
     });
-    test('password rules apply; success signs out old sessions; the link works only once', async () => {
+    test('password rules apply; success signs out old sessions; the reset works only once', async () => {
       const cookie = await login(call, 'rita@x.test', 'old-password-123');
-      const token = tokenOf(resetMails('rita@x.test')[0]);
+      const v = await verify('rita@x.test', codeOf(resetMails('rita@x.test')[0]));
+      assert.equal(v.status, 200);
+      const token = v.body.data.resetToken;
       assert.equal((await reset(token, 'short')).status, 400);
       const r = await reset(token, 'new-password-456');
       assert.equal(r.status, 200);
@@ -310,28 +314,28 @@ describe('Fixes against a real database', { skip }, () => {
       assert.equal((await call('POST', '/auth/login', { body: { email: 'rita@x.test', password: 'new-password-456' } })).status, 200);
       assert.equal((await reset(token, 'third-password-789')).status, 400);
     });
-    test('expired and invented tokens are refused', async () => {
+    test('expired and invented reset tokens are refused', async () => {
       await makeUser('exp@x.test');
-      const token = await askAndRead('exp@x.test');
+      const token = (await verify('exp@x.test', await askAndRead('exp@x.test'))).body.data.resetToken;
       await User.updateOne({ email: 'exp@x.test' }, { passwordResetExpires: new Date(Date.now() - 1000) });
       assert.equal((await reset(token, 'new-password-456')).status, 400);
       assert.equal((await reset('x'.repeat(43), 'new-password-456')).status, 400);
       assert.equal((await reset({ $ne: null }, 'new-password-456')).status, 400);
     });
-    test('two simultaneous uses of one link: only one succeeds', async () => {
+    test('two simultaneous uses of one reset token: only one succeeds', async () => {
       await makeUser('twice@x.test');
-      const token = await askAndRead('twice@x.test');
+      const token = (await verify('twice@x.test', await askAndRead('twice@x.test'))).body.data.resetToken;
       const rs = await Promise.all([reset(token, 'first-password-111'), reset(token, 'second-password-222')]);
       assert.deepEqual(rs.map((r) => r.status).sort(), [200, 400]);
     });
-    test('changing the password cancels an outstanding link', async () => {
+    test('changing the password cancels an outstanding reset token', async () => {
       await makeUser('chg@x.test');
-      const token = await askAndRead('chg@x.test');
+      const token = (await verify('chg@x.test', await askAndRead('chg@x.test'))).body.data.resetToken;
       const cookie = await login(call, 'chg@x.test', 'old-password-123');
       assert.equal((await call('PUT', '/auth/password', { cookie, body: { currentPassword: 'old-password-123', newPassword: 'changed-password-1' } })).status, 200);
       assert.equal((await reset(token, 'new-password-456')).status, 400);
     });
-    test('deactivated accounts get no link', async () => {
+    test('deactivated accounts get no code', async () => {
       await User.create({ name: 'Dee Off', email: 'off@x.test', password: 'old-password-123', isActive: false });
       await forgot('off@x.test'); await wait(300);
       assert.equal(resetMails('off@x.test').length, 0);

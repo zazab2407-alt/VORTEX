@@ -278,6 +278,7 @@ describe('email outbox (database)', { skip }, () => {
     const fs = await import('node:fs');
     const index = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
     assert.match(index, /startOutboxWorker\(\);/);
-    assert.match(index, /stopOutboxWorker\(\);\s*\n(\s*\/\/[^\n]*\n)?\s*closeAllEventStreams\(\);\s*\n\s*server\.close/); // the worker stops first, then the live streams end, then the server closes
+    // Shutdown steps live in lifecycle/shutdown.js (order tested in gracefulShutdown.test.mjs); index.js must hand it the real ones
+    assert.match(index, /createShutdown\(\{ server, stopWorker: shutdownOutboxWorker, closeStreams: closeAllEventStreams, drain: drainNotifications, disconnect: disconnectDB \}\)/);
   });
 });

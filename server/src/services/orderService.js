@@ -3,7 +3,9 @@ import { ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE, ORDER_FLOW } from '../models/O
 import ApiError from '../utils/ApiError.js';
 import { runInTransaction } from '../utils/transaction.js';
 import { buildQuote } from './pricing.js';
+import { orderLineImage } from './imageService.js';
 import { enqueueOrderConfirmation, pump, settleOutboxPumps } from './emailOutbox.js';
+import { SHUTDOWN_DRAIN_MS } from '../lifecycle/shutdown.js';
 import { isEmailConfigured } from './mailer.js';
 import { ADMIN_SHOPPING_MESSAGE, isAdminShopper } from '../utils/shopperRules.js';
 
@@ -119,9 +121,12 @@ async function placeOrder(input, user) {
   if (problems.length) throw ApiError.conflict('Some items in your cart are no longer available in the quantity you chose. Please review your cart.', problems.map(unavailable));
   if (quote.coupon && !quote.coupon.valid) throw ApiError.badRequest(quote.coupon.error, [{ field: 'couponCode', message: quote.coupon.error }]);
 
+  // The picture each line shows is fixed NOW, once (the transaction below may run several times). See orderLineImage.
+  const pictures = await Promise.all(quote.lines.map((l) => orderLineImage(l)));
+
   const orderData = () => ({
     user: user?._id, customer, shippingAddress, paymentMethod: 'cod',
-    items: quote.lines.map((l) => ({ product: l.productId, name: l.name, slug: l.slug, image: l.image, size: l.size, color: l.color, unitPrice: l.unitPrice, quantity: l.quantity, lineTotal: l.lineTotal })),
+    items: quote.lines.map((l, n) => ({ product: l.productId, name: l.name, slug: l.slug, ...pictures[n], size: l.size, color: l.color, unitPrice: l.unitPrice, quantity: l.quantity, lineTotal: l.lineTotal })),
     subtotal: quote.subtotal, couponCode: quote.coupon?.code, discount: quote.discount, shippingCost: quote.shipping, total: quote.total,
     couponRedeemed: Boolean(quote.coupon), ...(idempotencyKey && { idempotencyKey }),
   });
@@ -203,7 +208,7 @@ export const settleNotifications = () => Promise.allSettled([...pendingNotificat
  * server that hangs cannot keep the process alive. Jobs that are not yet due stay in the database for the next start.
  * Resolves true when everything finished in time.
  */
-export async function drainNotifications(maxMs = 8000) {
+export async function drainNotifications(maxMs = SHUTDOWN_DRAIN_MS) {
   let timer;
   const gaveUp = new Promise((resolve) => { timer = setTimeout(() => resolve(false), maxMs); });
   const finished = (async () => { await settleNotifications(); await settleOutboxPumps(); await pump(); await settleOutboxPumps(); await settleNotifications(); return true; })();
@@ -223,7 +228,7 @@ export async function cancelOrder(orderId, { by, byAdmin = false, note } = {}) {
     const order = await Order.findOneAndUpdate(
       { _id: orderId, status: { $in: allowed } },
       { $set: { status: 'cancelled' }, $push: { statusHistory: { status: 'cancelled', at: new Date(), ...(by && { by }), ...(note && { note }) } } },
-      { new: true, ...opts }
+      { returnDocument: 'after', ...opts }
     );
     if (!order) return null;
     // Only a line whose stock really went back counts. A soft-deleted product gets nothing back, so the order is not reported
@@ -236,7 +241,7 @@ export async function cancelOrder(orderId, { by, byAdmin = false, note } = {}) {
       const c = await Coupon.findOne({ code: order.couponCode }).select('_id').session(session ?? null);
       if (c) await Coupon.unredeem(c._id, opts);
     }
-    return Order.findByIdAndUpdate(order._id, allRestored ? { stockRestoredAt: new Date() } : {}, { new: true, ...opts });
+    return Order.findByIdAndUpdate(order._id, allRestored ? { stockRestoredAt: new Date() } : {}, { returnDocument: 'after', ...opts });
   });
   if (!cancelled) {
     const current = await Order.findById(orderId).select('status');
@@ -260,7 +265,7 @@ export async function changeStatus(orderId, to, { by, note } = {}) {
   const updated = await Order.findOneAndUpdate(
     { _id: orderId, status: order.status },
     { $set: set, $push: { statusHistory: { status: to, at: new Date(), ...(by && { by }), ...(note && { note }) } } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!updated) throw ApiError.conflict('This order was just changed by someone else. Refresh and try again.');
   return updated;

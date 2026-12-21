@@ -42,8 +42,11 @@ for (let i = 0; i < 60 && !ready; i++) {
 if (!ready) { stop(); console.error('replica set did not become primary'); process.exit(1); }
 
 const env = { ...process.env, MONGO_TEST_URI: `mongodb://127.0.0.1:${PORT}/vortex_test?replicaSet=rs0` };
+// Each test FILE runs in its own process. Node's default is about one per CPU core, which on a machine with little free memory exhausts
+// it (the previous run died that way). A small fixed number keeps memory use bounded; override with REPLICA_TEST_CONCURRENCY if needed.
+const CONCURRENCY = Math.max(1, Math.min(16, Number(process.env.REPLICA_TEST_CONCURRENCY) || 3));
 const code = await new Promise((resolve) => {
-  const t = spawn(process.execPath, ['--import', './tests/setup/hermetic.mjs', '--test', '--test-reporter=tap', 'tests/**/*.test.mjs'], { cwd: serverDir, env, stdio: 'inherit' });
+  const t = spawn(process.execPath, ['--import', './tests/setup/hermetic.mjs', '--test', `--test-concurrency=${CONCURRENCY}`, '--test-reporter=tap', 'tests/**/*.test.mjs'], { cwd: serverDir, env, stdio: 'inherit' });
   t.on('exit', (c) => resolve(c ?? 1));
 });
 stop();

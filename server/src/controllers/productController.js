@@ -55,11 +55,14 @@ export const related = asyncHandler(async (req, res) => {
   if (!base) throw ApiError.notFound('Product not found');
   const limit = req.query.limit ?? 4;
   const baseCat = base.category?._id;
-  const sameCategory = await Product.find({ ...visible, _id: { $ne: base._id }, category: baseCat }) // same public rules as every shopper list: active, not deleted, category not hidden
+  // Suggestions follow the same gender rule as every listing: a Men product is suggested only Men products, Women only Women, Unisex only
+  // Unisex. Nothing of another gender is ever suggested, not even to fill a short list.
+  const sameGender = { gender: base.gender };
+  const sameCategory = await Product.find({ ...visible, ...sameGender, _id: { $ne: base._id }, category: baseCat }) // same public rules as every shopper list: active, not deleted, category not hidden
     .populate(productPopulate).sort({ sold: -1, _id: 1 }).limit(limit).lean();
   let items = sameCategory;
   if (items.length < limit) {
-    const others = await Product.find({ ...visible, _id: { $nin: [base._id, ...items.map((i) => i._id)] } }).populate(productPopulate).sort({ sold: -1, _id: 1 }).limit(limit - items.length).lean();
+    const others = await Product.find({ ...visible, ...sameGender, _id: { $nin: [base._id, ...items.map((i) => i._id)] } }).populate(productPopulate).sort({ sold: -1, _id: 1 }).limit(limit - items.length).lean();
     items = [...items, ...others];
   }
   res.json({ success: true, data: items.map((p) => serializeProduct(p)) });
@@ -204,7 +207,9 @@ const editProduct = async (req, res) => {
   const writeEdit = (extra, session) => Product.findOneAndUpdate(
     editFilter({ id: doc._id, expectedRevision, removedRows, stockChanges }),
     editPipeline({ set: { ...set, ...extra }, grid, stockChanges }),
-    { new: true, ...(session && { session }) }
+    // updatePipeline: Mongoose 9 refuses pipeline updates unless asked. This is the ONE intentional pipeline write (see editPipeline); every
+    // user value in it is wrapped in $literal, so the opt-in here cannot turn request text into an expression.
+    { returnDocument: 'after', updatePipeline: true, ...(session && { session }) }
   );
   const updated = set.category !== undefined && String(set.category) !== oldCategory
     ? await writeWithCategory(set.category, (hidden, session) => writeEdit({ categoryHidden: hidden }, session))

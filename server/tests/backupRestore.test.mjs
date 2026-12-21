@@ -96,9 +96,9 @@ describe('Backup and restore (verified on throwaway databases)', { skip }, () =>
     const dir = latest(path.join(tmp, 'enc'));
     const unreachable = 'mongodb://127.0.0.1:1/vortex'; // nothing listens on port 1: proves the refusal happens without connecting
     let r = run('db-restore.mjs', ['--from', dir], { RESTORE_MONGO_URI: unreachable, BACKUP_ENCRYPTION_KEY: KEY });
-    assert.notEqual(r.code, 0); assert.match(r.out, /not a throwaway database/);
+    assert.notEqual(r.code, 0); assert.match(r.out, /is a protected database/);
     r = run('db-restore.mjs', ['--from', dir, '--allow-new-database', '--force-drop'], { RESTORE_MONGO_URI: unreachable, BACKUP_ENCRYPTION_KEY: KEY });
-    assert.notEqual(r.code, 0); assert.match(r.out, /--force-drop is only accepted/);
+    assert.notEqual(r.code, 0); assert.match(r.out, /is a protected database/);
   });
 
   test('MONGO_URI is never used as a restore target (a missing RESTORE_MONGO_URI is an error, not a fallback)', () => {

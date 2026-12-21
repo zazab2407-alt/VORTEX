@@ -9,6 +9,7 @@ import { whyUs } from '../data/content';
 import { useShopConfig } from '../hooks/useShopConfig';
 import { freeShippingLabel, returnsLabel } from '../utils/storeText';
 import type { Gender, Product } from '../types';
+import { productsOfGender } from '../utils/genderSections';
 import ProductGrid from '../components/ProductGrid';
 import SectionHeading from '../components/SectionHeading';
 import Reveal from '../components/Reveal';
@@ -163,7 +164,7 @@ function useHomeSections() {
     const byNew = [...products].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
     const best = take(bySold.filter((p) => p.isBestSeller), 4);
     const fresh = take(byNew.filter((p) => p.isNew), 4);
-    const forGender = (g: Gender) => [...bySold.filter((p) => p.gender === g), ...bySold.filter((p) => p.gender === 'unisex')];
+    const forGender = (g: Gender) => productsOfGender(bySold, g);
     const men = take(forGender('men'), 3);
     const women = take(forGender('women'), 3);
     return { best, fresh, men, women };

@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { config } from '../config/env.js';
 import { formatMoney } from '../utils/currency.js';
 import { emailImageFor, UPLOADED_PHOTO } from '../seed/verifiedPhotos.js';
+import { emailJpegPath } from './emailImages.js';
 
 export const BRAND = Object.freeze({ primary: '#FF5A1F', page: '#F4F4F4', card: '#FFFFFF', text: '#171717', muted: '#777777', dark: '#111111', line: '#E6E6E6', soft: '#D6D6D6', onDarkMuted: '#A3A3A3' });
 const SANS = "Arial,'Helvetica Neue',Helvetica,sans-serif";
@@ -143,16 +144,20 @@ const MAX_LISTED_ITEMS = 30;
 const STATUS_LABEL = { pending: 'Pending', confirmed: 'Confirmed', processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
 const PAYMENT_LABEL = { cod: 'Cash on Delivery' };
 
-function thumbnail(item, base, apiBase = base) {
+function thumbnail(item, base, apiBase = base, inline = null) {
   const name = flat(item.name);
   // The same rules as the storefront: approved photo first, otherwise the product's placeholder (see seed/verifiedPhotos.js).
   // An admin's upload is served by the API, so it is linked from the API's public address (PUBLIC_API_URL) when one is set.
   const stored = emailImageFor(item.slug, item.image);
-  const src = assetUrl(UPLOADED_PHOTO.test(stored ?? '') ? apiBase : base, stored);
+  // Uploaded photos are WebP on disk; mail clients show JPEG everywhere, so the e-mail links the JPEG copy the API makes (emailImages.js).
+  const uploaded = UPLOADED_PHOTO.test(stored ?? '');
+  // A picture embedded in the message itself (`cid:`, see emailImages.inlineImagesFor) needs no public address, so it comes first.
+  const cid = inline?.get(stored);
+  const src = cid ? `cid:${cid}` : (uploaded ? assetUrl(apiBase, emailJpegPath(stored)) : assetUrl(base, stored));
   if (src) {
     const alt = esc(flat(`${name}${item.color ? `, ${item.color}` : ''}`));
     // A placeholder card is shown whole (contain); a real photo fills the thumbnail (cover). Mail clients that ignore object-fit still get the same box.
-    const fit = src.includes('/images/products/placeholders/') ? 'contain' : 'cover';
+    const fit = String(stored).includes('/images/products/placeholders/') ? 'contain' : 'cover';
     return `<img src="${esc(src)}" width="72" height="90" alt="${alt}" style="display:block;width:72px;height:90px;border:0;outline:none;object-fit:${fit};background-color:${BRAND.page};${S(11, BRAND.muted)}">`;
   }
   const initial = esc((Array.from(name)[0] ?? '?').toUpperCase());
@@ -160,18 +165,18 @@ function thumbnail(item, base, apiBase = base) {
 }
 
 /** A credit line for the CC BY photos actually shown in this email; empty when none are (or when images are left out). */
-function photoCredit(items, base, site) {
-  if (!base) return '';
-  const names = [...new Set(items.map((i) => CC_BY_PHOTOS.get(emailImageFor(i.slug, i.image))).filter(Boolean).map((r) => `${r.artist} (${r.licence})`))];
+function photoCredit(items, base, site, inline = null) {
+  if (!base && !inline?.size) return ''; // no picture is shown at all
+  const names = [...new Set(items.map((i) => CC_BY_PHOTOS.get(i.imageOrigin ?? emailImageFor(i.slug, i.image))).filter(Boolean).map((r) => `${r.artist} (${r.licence})`))];
   if (!names.length) return '';
   return `<p style="margin:8px 0 0;${S(11, BRAND.muted)}">Product photos: ${names.map(esc).join(', ')}. <a href="${href(`${site}/credits`)}" style="color:${BRAND.muted}">Photo credits</a></p>`;
 }
 
-function itemRow(item, base, apiBase) {
+function itemRow(item, base, apiBase, inline = null) {
   const unit = typeof item.unitPrice === 'number' && item.quantity > 1 ? `<br><span style="${S(12, BRAND.muted)}">${money(item.unitPrice)} each</span>` : '';
   const meta = [item.color ? esc(item.color) : '', item.size ? `Size ${esc(item.size)}` : ''].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');
   return `<tr>
-<td width="72" valign="top" style="padding:16px 0;border-bottom:1px solid ${BRAND.line}">${thumbnail(item, base, apiBase)}</td>
+<td width="72" valign="top" style="padding:16px 0;border-bottom:1px solid ${BRAND.line}">${thumbnail(item, base, apiBase, inline)}</td>
 <td valign="top" style="padding:16px 12px;border-bottom:1px solid ${BRAND.line}"><span style="${S(15, BRAND.text, 700)}">${esc(item.name)}</span><br><span style="${S(13, BRAND.muted)}">${meta}</span><br><span style="${S(13, BRAND.text, 600)}">Qty ${esc(item.quantity)}</span></td>
 <td valign="top" align="right" style="padding:16px 0;border-bottom:1px solid ${BRAND.line};white-space:nowrap"><span style="${S(15, BRAND.text, 700)}">${money(item.lineTotal)}</span>${unit}</td>
 </tr>`;
@@ -190,7 +195,7 @@ function nextSteps() {
  * `base` is the public https origin for images (default: from the configured site addresses; null = no images).
  * `orderUrl` is the "VIEW YOUR ORDER" target (default: orderLink()).
  */
-export function renderOrderConfirmation(order, { base = publicAssetBase(), apiBase = publicOrigin(config.publicApiUrl) ?? base, orderUrl, subject } = {}) {
+export function renderOrderConfirmation(order, { base = publicAssetBase(), apiBase = publicOrigin(config.publicApiUrl) ?? base, orderUrl, subject, inline = null } = {}) {
   const site = siteBase();
   const url = orderUrl ?? orderLink(order, site);
   const placed = order.createdAt && !Number.isNaN(new Date(order.createdAt).getTime()) ? new Date(order.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;
@@ -198,8 +203,9 @@ export function renderOrderConfirmation(order, { base = publicAssetBase(), apiBa
   const heroRow = hero ? `<tr><td bgcolor="${BRAND.dark}" style="font-size:0;line-height:0"><img class="hero" src="${esc(hero)}" width="600" height="360" alt="${esc(config.store.name)} sportswear" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none"></td></tr>` : '';
   // Gmail cuts a message at ~102 KB and hides the rest (button and footer included), so a very long order lists the first items only.
   // The plain-text part always lists every item.
-  const shown = order.items.slice(0, MAX_LISTED_ITEMS);
-  const hidden = order.items.length - shown.length;
+  const allItems = Array.isArray(order.items) ? order.items : []; // a very old record may have no item list at all: render the rest of the mail
+  const shown = allItems.slice(0, MAX_LISTED_ITEMS);
+  const hidden = allItems.length - shown.length;
   const more = hidden > 0 ? `<tr><td colspan="3" style="padding:16px 0;${S(14, BRAND.muted, 600)}">+ ${hidden} more item${hidden === 1 ? '' : 's'}. Open your order page to see the full list.</td></tr>` : '';
   const free = order.shippingCost === 0;
   const status = STATUS_LABEL[order.status];
@@ -210,8 +216,8 @@ export function renderOrderConfirmation(order, { base = publicAssetBase(), apiBa
 
   const body = card(`
 ${sectionTitle('Your items')}
-<table ${TABLE} width="100%" style="width:100%">${shown.map((i) => itemRow(i, base, apiBase)).join('')}${more}</table>
-${photoCredit(shown, base, site)}
+<table ${TABLE} width="100%" style="width:100%">${shown.map((i) => itemRow(i, base, apiBase, inline)).join('')}${more}</table>
+${photoCredit(shown, base, site, inline)}
 ${sectionTitle('Order summary')}
 <table ${TABLE} width="100%" style="width:100%">
 ${sumRow('Subtotal', money(order.subtotal))}
@@ -235,16 +241,21 @@ ${nextSteps()}
 // ---------- Account emails ----------
 
 const note = (html) => `<table ${TABLE} width="100%" bgcolor="${BRAND.page}" style="background-color:${BRAND.page}"><tr><td style="padding:14px 18px;${S(13, BRAND.muted)}">${html}</td></tr></table>`;
-const linkFallback = (url) => `<p style="margin:16px 0 20px;text-align:center;word-break:break-all;${S(12, BRAND.muted)}">Button not working? Copy this link into your browser:<br><a href="${href(url)}" style="color:${BRAND.primary}">${esc(url)}</a></p>`;
 
-export function renderPasswordReset({ name, link, minutes }) {
+/**
+ * Password reset by emailed code. The code is a secret: it is rendered into this one message only. It is deliberately NOT in the
+ * subject or the preview text, because lock screens and inbox previews show those without opening the message.
+ */
+export function renderPasswordResetOtp({ name, code, minutes }) {
   const site = siteBase();
+  const digits = String(code).split('').map((d) => `<td align="center" style="width:44px;height:56px;border:2px solid ${BRAND.dark};background-color:${BRAND.card};font-family:${DISPLAY};font-size:32px;line-height:56px;font-weight:800;color:${BRAND.dark}">${esc(d)}</td>`).join('<td style="width:6px;font-size:0;line-height:0">&nbsp;</td>');
   return shell({
-    subject: `Reset your ${config.store.name} password`, preheader: `Choose a new password. The link works once and expires in ${minutes} minutes.`, site,
+    subject: `Your ${config.store.name} password reset code`, preheader: `Your password reset code is inside. It expires in ${minutes} minutes.`, site,
     rows: `${titleBand({ kicker: 'Account security', heading: 'RESET YOUR<br>PASSWORD', sub: `Hi ${esc(name)}, we received a request to reset your password.` })}${card(`
-${paragraph(`Someone asked to reset the password of your ${esc(config.store.name)} account. To choose a new password, press the button.`)}
-<div style="padding:8px 0 4px">${button('CHOOSE A NEW PASSWORD', link)}</div>${linkFallback(link)}
-${note(`The link works once and expires in <strong>${esc(minutes)} minutes</strong>. If you did not ask for it, ignore this email: your password stays the same.`)}
+${paragraph(`Enter this code on the ${esc(config.store.name)} website to choose a new password:`)}
+<table ${TABLE} align="center" style="margin:8px auto 18px"><tr>${digits}</tr></table>
+<p style="margin:0 0 20px;text-align:center;${S(13, BRAND.muted)}">Your code: <strong style="letter-spacing:3px;color:${BRAND.text}">${esc(code)}</strong></p>
+${note(`The code works once and expires in <strong>${esc(minutes)} minutes</strong>. Your password does not change until you enter the code and choose a new one. <strong>Never share this code with anyone</strong>: ${esc(config.store.name)} will never ask for it by phone, chat or email. If you did not ask to reset your password, ignore this email: your password stays the same.`)}
 <div style="height:20px;line-height:20px;font-size:0">&nbsp;</div>`)}`,
     note: `You are receiving this email because a password reset was requested for your ${esc(config.store.name)} account.`,
   });

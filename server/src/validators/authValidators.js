@@ -34,10 +34,18 @@ export const forgotPasswordBody = [
 
 export const resendRegistrationCodeBody = forgotPasswordBody;
 
-/** The code is exactly 6 digits. Anything else is refused before the database is touched (and does not count as a guess). */
+/** Password reset step 2: the emailed code only. The password is chosen later, with the reset token this step returns. */
+export const passwordResetVerifyBody = [
+  body('email').isString().withMessage('Email is required').bail().trim().isEmail().withMessage('Please enter a valid email address').isLength({ max: 254 }).withMessage('Email is too long'),
+  body('otp').isString().withMessage('Enter the 6-digit code').bail().matches(/^\d{6}$/).withMessage('Enter the 6-digit code'),
+];
+
+/** The code is exactly 6 digits and the password chosen at registration must come with it. Anything else is refused before the database is touched (and does not count as a guess). */
 export const verifyRegistrationBody = [
   body('email').isString().withMessage('Email is required').bail().trim().isEmail().withMessage('Please enter a valid email address').isLength({ max: 254 }).withMessage('Email is too long'),
   body('otp').isString().withMessage('Enter the 6-digit code').bail().matches(/^\d{6}$/).withMessage('Enter the 6-digit code'),
+  // The password chosen at registration, compared with the pending sign-up's. Only its type and size are checked here (no strength rules).
+  body('password').isString().withMessage('Password is required').bail().isLength({ min: 1, max: 200 }).withMessage('Password is required'),
 ];
 
 export const resetPasswordBody = [

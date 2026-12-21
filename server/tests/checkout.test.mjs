@@ -129,7 +129,12 @@ describe('Cart quote, checkout and stock', { skip }, () => {
       assert.match(o.orderNumber, /^VTX-\d{6}-[A-Z2-9]{8}$/); assert.deepEqual([o.status, o.paymentMethod, o.paymentStatus], ['pending', 'cod', 'pending']);
       assert.deepEqual([o.subtotal, o.discount, o.shippingCost, o.total], [136, 0, 0, 136]);
       assert.deepEqual(o.items[0], { productId: o.items[0].productId, name: 'Flux High-Waist Leggings', slug: FLUX[0], image: o.items[0].image, size: 'M', color: 'Black', unitPrice: 68, quantity: 2, lineTotal: 136 });
-      assert.equal(o.items[0].image, (await import('../src/seed/demoPhotos.js')).demoPhotoPath((await import('../src/seed/demoPhotos.js')).PHOTO_BY_SLUG['flux-high-waist-leggings']), 'the order snapshot carries the local demo photo');
+      // The order holds an immutable COPY of the approved demo photo it showed (content-addressed, in the uploads folder), not the mutable catalogue path.
+      const demo = (await import('../src/seed/demoPhotos.js')).demoPhotoPath((await import('../src/seed/demoPhotos.js')).PHOTO_BY_SLUG['flux-high-waist-leggings']);
+      const { config: cfg } = await import('../src/config/env.js'); const fsx = await import('node:fs'); const pathx = await import('node:path');
+      assert.match(o.items[0].image, /^\/uploads\/products\/[a-f0-9]{32}\.webp$/, 'the order snapshot is an uploads copy of the demo photo');
+      assert.deepEqual(fsx.readFileSync(pathx.join(cfg.uploadsDir, 'products', pathx.basename(o.items[0].image))), fsx.readFileSync(pathx.join(cfg.catalogImagesDir, demo)), 'and a byte-for-byte copy of that photo');
+      assert.equal((await models.Order.findById(o.id).lean()).items[0].imageOrigin, demo, 'the source is remembered in the database (not exposed by the API)');
       assert.equal(o.customer.email, 'guest@example.com', 'email stored lower-case'); assert.equal(o.shippingAddress.notes, 'Call before arriving');
       assert.equal(o.statusHistory.length, 1); assert.equal(o.statusHistory[0].status, 'pending');
       assert.equal(await t.stockOf(...FLUX), before - 2, 'stock deducted'); assert.equal((await t.product(FLUX[0])).sold, soldBefore + 2);

@@ -56,7 +56,9 @@ export function buildFilter(q = {}, extra = {}) {
     : [{ isActive: true, deletedAt: null }];
 
   if (!extra.includeInactive && extra.hiddenCategoryIds?.length) and.push({ category: { $nin: extra.hiddenCategoryIds } });
-  if (q.gender) and.push({ gender: q.gender === 'unisex' || q.exactGender ? q.gender : { $in: [q.gender, 'unisex'] } });
+  // Gender is an EXACT match: men's listings show Men products only, women's show Women only, and Unisex products appear only under Unisex.
+  // (Unisex products used to be matched into men's and women's listings as well, so they appeared in the wrong sections.)
+  if (q.gender) and.push({ gender: q.gender });
   if (extra.categoryId) and.push({ category: extra.categoryId });
   if (q.size) and.push({ sizes: q.size });
   if (q.color) and.push({ 'colors.name': q.color });

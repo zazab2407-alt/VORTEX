@@ -9,11 +9,10 @@ const T = await import('../src/services/emailTemplates.js');
 
 const WRAP = /overflow-wrap:anywhere/;
 const longWord = 'W'.repeat(300);
-const longLink = `https://vortex-store.com/reset-password#${'x'.repeat(200)}`;
 
 describe('long text wraps in every template', () => {
-  test('every dynamic text cell carries the wrapping rules (name, link, message, address)', () => {
-    const reset = T.renderPasswordReset({ name: longWord, link: longLink, minutes: 30 });
+  test('every dynamic text cell carries the wrapping rules (name, message, address)', () => {
+    const reset = T.renderPasswordResetOtp({ name: longWord, code: '123456', minutes: 10 });
     const contact = T.renderContact({ name: 'A', email: 'a@example.com', topic: 'T', message: longWord });
     for (const html of [reset, contact]) {
       assert.match(html, WRAP);

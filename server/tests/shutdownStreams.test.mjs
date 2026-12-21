@@ -6,6 +6,7 @@ import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import { EventEmitter } from 'node:events';
 import * as events from '../src/services/adminEvents.js';
 
 const { adminEventsForTests, streamOrderEvents } = events;
@@ -98,15 +99,145 @@ describe('shutdown with an admin dashboard open', () => {
   });
 });
 
+/** A request/response pair that records what the stream handler does to it, so listener and timer cleanup can be checked exactly. */
+function fakeConn({ headers = {}, failWrites = false } = {}) {
+  const req = new EventEmitter();
+  req.headers = headers;
+  req.socket = { setTimeout() {}, setNoDelay() {}, end() { res.socketEnded = true; } };
+  const res = {
+    status: null, chunks: [], ended: 0, socketEnded: false, socket: req.socket,
+    writeHead(code) { res.status = code; },
+    write(c) { if (failWrites) throw new Error('EPIPE'); res.chunks.push(c); return true; },
+    end(c) { res.ended += 1; if (c) res.chunks.push(c); },
+  };
+  return { req, res };
+}
+
+describe('stream lifecycle: cleanup and races (no leaked listeners, timers or clients)', () => {
+  beforeEach(() => adminEventsForTests.reset());
+  afterEach(() => adminEventsForTests.reset());
+
+  test('every open stream is tracked, and its close listener is attached exactly once', () => {
+    const a = fakeConn(); const b = fakeConn();
+    streamOrderEvents(a.req, a.res); streamOrderEvents(b.req, b.res);
+    assert.equal(adminEventsForTests.clientCount(), 2);
+    assert.equal(adminEventsForTests.listenerCount(), 2);
+    assert.equal(a.req.listenerCount('close'), 1);
+    assert.equal(adminEventsForTests.heartbeatRunning(), true);
+  });
+
+  test('a browser that disconnects is released: client gone, listener removed; the heartbeat stops only with the LAST stream', () => {
+    const a = fakeConn(); const b = fakeConn();
+    streamOrderEvents(a.req, a.res); streamOrderEvents(b.req, b.res);
+    a.req.emit('close');
+    assert.equal(adminEventsForTests.clientCount(), 1);
+    assert.equal(a.req.listenerCount('close'), 0, 'the listener this module added is gone');
+    assert.equal(adminEventsForTests.heartbeatRunning(), true, 'one admin is still connected');
+    b.req.emit('close');
+    assert.equal(adminEventsForTests.clientCount(), 0);
+    assert.equal(adminEventsForTests.listenerCount(), 0);
+    assert.equal(b.req.listenerCount('close'), 0);
+    assert.equal(adminEventsForTests.heartbeatRunning(), false, 'no idle timer is left running with nobody connected');
+  });
+
+  test('closeAllEventStreams() ends every response and its socket, removes every listener and stops the heartbeat', () => {
+    const a = fakeConn(); const b = fakeConn();
+    streamOrderEvents(a.req, a.res); streamOrderEvents(b.req, b.res);
+    events.closeAllEventStreams();
+    for (const c of [a, b]) {
+      assert.equal(c.res.ended, 1, 'response ended once');
+      assert.equal(c.res.socketEnded, true, 'socket ended, so http.Server.close() can finish');
+      assert.equal(c.req.listenerCount('close'), 0);
+    }
+    assert.equal(adminEventsForTests.clientCount(), 0);
+    assert.equal(adminEventsForTests.listenerCount(), 0);
+    assert.equal(adminEventsForTests.heartbeatRunning(), false);
+  });
+
+  test('repeated shutdown is safe: the second call ends nothing twice and changes nothing', () => {
+    const a = fakeConn();
+    streamOrderEvents(a.req, a.res);
+    events.closeAllEventStreams();
+    assert.doesNotThrow(() => { events.closeAllEventStreams(); events.closeAllEventStreams(); });
+    assert.equal(a.res.ended, 1);
+    assert.equal(adminEventsForTests.isClosing(), true);
+  });
+
+  test('race: the browser closes first, then shutdown runs (and the reverse): no double release, no throw', () => {
+    const a = fakeConn(); const b = fakeConn();
+    streamOrderEvents(a.req, a.res); streamOrderEvents(b.req, b.res);
+    a.req.emit('close');
+    assert.doesNotThrow(() => events.closeAllEventStreams());
+    assert.equal(a.res.ended, 0, 'a stream the browser already left is not ended again');
+    assert.equal(b.res.ended, 1);
+    assert.doesNotThrow(() => b.req.emit('close')); // late close event after shutdown
+    assert.equal(adminEventsForTests.clientCount(), 0);
+    assert.equal(adminEventsForTests.heartbeatRunning(), false);
+  });
+
+  test('race: a stream that connects after shutdown began gets 503, is never tracked and starts no timer', () => {
+    events.closeAllEventStreams();
+    const late = fakeConn();
+    streamOrderEvents(late.req, late.res);
+    assert.equal(late.res.status, 503);
+    assert.equal(late.res.ended, 1);
+    assert.equal(adminEventsForTests.clientCount(), 0);
+    assert.equal(late.req.listenerCount('close'), 0);
+    assert.equal(adminEventsForTests.heartbeatRunning(), false);
+  });
+
+  test('publishing after shutdown never throws and writes to nobody', () => {
+    const a = fakeConn();
+    streamOrderEvents(a.req, a.res);
+    events.closeAllEventStreams();
+    const before = a.res.chunks.length;
+    assert.doesNotThrow(() => events.publishOrderCreated({ _id: 'x', orderNumber: 'VX-1', status: 'pending', total: 1, items: [] }));
+    assert.equal(a.res.chunks.length, before);
+  });
+
+  test('a write that fails (dead socket) releases that stream, including its listener, without hurting the others', () => {
+    const dead = fakeConn({ failWrites: false }); const live = fakeConn();
+    streamOrderEvents(dead.req, dead.res); streamOrderEvents(live.req, live.res);
+    dead.res.write = () => { throw new Error('EPIPE'); };
+    assert.doesNotThrow(() => events.publishOrderCreated({ _id: 'y', orderNumber: 'VX-2', status: 'pending', total: 2, items: [] }));
+    assert.equal(adminEventsForTests.clientCount(), 1);
+    assert.equal(dead.req.listenerCount('close'), 0);
+    assert.ok(live.res.chunks.some((c) => c.includes('event: order.created')), 'the healthy admin still gets the event');
+  });
+
+  test('unchanged: normal delivery and Last-Event-ID replay still work before shutdown', () => {
+    events.publishOrderCreated({ _id: 'z', orderNumber: 'VX-3', status: 'pending', total: 3, items: [{ quantity: 2 }] });
+    const a = fakeConn({ headers: { 'last-event-id': '0' } });
+    streamOrderEvents(a.req, a.res);
+    const all = a.res.chunks.join('');
+    assert.match(all, /event: order\.created/);
+    assert.match(all, /event: ready/);
+    assert.equal(a.res.status, 200);
+    events.publishOrderCreated({ _id: 'w', orderNumber: 'VX-4', status: 'pending', total: 4, items: [] });
+    assert.ok(a.res.chunks.join('').includes('VX-4'));
+  });
+
+  test('stress: many connect/disconnect cycles leave nothing behind', () => {
+    for (let i = 0; i < 200; i++) {
+      const c = fakeConn();
+      streamOrderEvents(c.req, c.res);
+      if (i % 2) c.req.emit('close');
+    }
+    assert.equal(adminEventsForTests.clientCount(), 100);
+    events.closeAllEventStreams();
+    assert.equal(adminEventsForTests.clientCount(), 0);
+    assert.equal(adminEventsForTests.listenerCount(), 0);
+    assert.equal(adminEventsForTests.heartbeatRunning(), false);
+  });
+});
+
 describe('the server really uses it', () => {
   const index = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
-  test('shutdown ends the admin streams BEFORE server.close(), and the existing drain, disconnect and hard-exit lines are unchanged', () => {
+  test('shutdown is wired to end the admin streams; the order (worker, streams, server.close, drain, disconnect) is run by gracefulShutdown.test.mjs', () => {
     assert.match(index, /import \{[^}]*closeAllEventStreams[^}]*\} from '\.\/services\/adminEvents\.js';/);
-    const stop = index.indexOf('stopOutboxWorker();');
-    const streams = index.indexOf('closeAllEventStreams();');
-    const close = index.indexOf('server.close(');
+    assert.match(index, /closeStreams: closeAllEventStreams/);
+    const life = fs.readFileSync(new URL('../src/lifecycle/shutdown.js', import.meta.url), 'utf8');
+    const stop = life.indexOf("stopWorker()"); const streams = life.indexOf('closeStreams()'); const close = life.indexOf('server.close(');
     assert.ok(stop > -1 && streams > stop && close > streams, 'order must be: stop the worker, end the streams, then server.close()');
-    assert.match(index, /server\.close\(async \(\) => \{ await drainNotifications\(\); await disconnectDB\(\); process\.exit\(0\); \}\);/);
-    assert.match(index, /setTimeout\(\(\) => process\.exit\(1\), 10_000\)\.unref\(\)/);
   });
 });

@@ -34,3 +34,31 @@ export function isTestDatabase(name) {
 export function isResettableDatabase(name) {
   return name === SEED_DATABASE || isTestDatabase(name);
 }
+
+/**
+ * Databases that can NEVER be a restore, sync or test target, whatever flags are given. The live database and the playground are
+ * refused even though the playground is resettable by the seed.
+ */
+export const PROTECTED_DATABASES = Object.freeze(['vortex', 'vortex_playground']);
+
+/**
+ * True when `name` is a protected database, compared case-insensitively. The name is also compared percent-decoded, because the
+ * MongoDB driver decodes the database part of a connection string: "vort%65x" must be recognised as "vortex". A name that cannot
+ * be decoded is compared as written. Surrounding spaces are ignored, so a near miss is refused rather than allowed.
+ */
+export function isProtectedDatabase(name) {
+  if (typeof name !== 'string') return false;
+  let decoded = name;
+  try { decoded = decodeURIComponent(name); } catch { /* not valid percent-encoding: compare the raw text */ }
+  return [name, decoded].some((candidate) => PROTECTED_DATABASES.includes(candidate.trim().toLowerCase()));
+}
+
+/**
+ * The only check a MUTATING script may use to accept a database name: it must be a test database (vortex_test_<suffix>) and must
+ * not be protected. Returns { ok: true } or { ok: false, reason } and never throws, so a caller can refuse before connecting.
+ */
+export function checkWritableTestTarget(name) {
+  if (isProtectedDatabase(name)) return { ok: false, reason: `"${name}" is a protected database and can never be a write target` };
+  if (!isTestDatabase(name)) return { ok: false, reason: `"${name || 'no database'}" is not a vortex_test_<name> database` };
+  return { ok: true };
+}
