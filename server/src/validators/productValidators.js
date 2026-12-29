@@ -48,11 +48,13 @@ export function productBody({ partial = false } = {}) {
     f(body('category')).bail().matches(OBJECT_ID).withMessage('category must be a valid category id'),
     f(body('gender')).bail().isIn(GENDERS).withMessage(`Gender must be one of: ${GENDERS.join(', ')}`),
     f(body('sizes')).customSanitizer(trimStrings).bail().isArray({ min: 1, max: 12 }).withMessage('Provide 1 to 12 sizes').bail().custom(unique('sizes')),
-    body('sizes.*').optional().isString().trim().isLength({ min: 1, max: 12 }).withMessage('Each size must be 1 to 12 characters'),
+    body('sizes.*').optional().isString().trim().isLength({ min: 1, max: 12 }).withMessage('Each size must be 1 to 12 characters')
+      .not().contains('|').withMessage('A size cannot contain the | character'),
     // An empty list is valid: the product has no colour options (no colour is invented for it).
     f(body('colors')).bail().isArray({ max: 20 }).withMessage('Provide up to 20 colours. Leave the list empty for a product without colour options.')
       .bail().custom((arr) => new Set(arr.map((c) => norm(c?.name))).size === arr.length).withMessage('Colour names must be unique (upper and lower case count as the same)'),
-    body('colors.*.name').optional().isString().trim().isLength({ min: 1, max: 30 }).withMessage('Each colour needs a name'),
+    body('colors.*.name').optional().isString().trim().isLength({ min: 1, max: 30 }).withMessage('Each colour needs a name')
+      .not().contains('|').withMessage('A colour name cannot contain the | character'),
     body('colors.*.hex').optional().matches(HEX).withMessage('Colour hex must look like #FF5A1F'),
     body('variants').optional().isArray({ max: 300 }).withMessage('variants must be a list'),
     body('variants.*.size').optional().isString().trim().notEmpty().withMessage('Each variant needs a size'),

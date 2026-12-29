@@ -6,7 +6,7 @@ import { isObjectId } from '../utils/objectId.js';
 import { serializeProduct } from '../utils/serializers.js';
 import { listProducts, productPopulate } from '../services/productService.js';
 import { publicProductFilter } from '../services/visibility.js';
-import { deleteUploadIfUnused } from '../services/imageService.js';
+import { claimUploads, deleteUploadIfUnused } from '../services/imageService.js';
 import { createProduct, writeWithCategory } from '../services/categoryVisibility.js';
 
 const EDITABLE = ['name', 'description', 'sizeGuide', 'price', 'salePrice', 'images', 'category', 'gender', 'sizes', 'colors', 'variants', 'isFeatured', 'isActive'];
@@ -204,13 +204,17 @@ const editProduct = async (req, res) => {
   }
   // Moving a product to ANOTHER category also decides its categoryHidden flag from the destination, with that category touched in the same
   // transaction, so a hide of the destination and this move cannot interleave. Any other edit leaves the flag alone (the category did not change).
-  const writeEdit = (extra, session) => Product.findOneAndUpdate(
-    editFilter({ id: doc._id, expectedRevision, removedRows, stockChanges }),
-    editPipeline({ set: { ...set, ...extra }, grid, stockChanges }),
-    // updatePipeline: Mongoose 9 refuses pipeline updates unless asked. This is the ONE intentional pipeline write (see editPipeline); every
-    // user value in it is wrapped in $literal, so the opt-in here cannot turn request text into an expression.
-    { returnDocument: 'after', updatePipeline: true, ...(session && { session }) }
-  );
+  // A picture that is being removed cannot be attached: refusing here rolls back this whole edit (same transaction, or none on standalone).
+  const writeEdit = async (extra, session) => {
+    if (set.images !== undefined) await claimUploads(session, set.images);
+    return Product.findOneAndUpdate(
+      editFilter({ id: doc._id, expectedRevision, removedRows, stockChanges }),
+      editPipeline({ set: { ...set, ...extra }, grid, stockChanges }),
+      // updatePipeline: Mongoose 9 refuses pipeline updates unless asked. This is the ONE intentional pipeline write (see editPipeline); every
+      // user value in it is wrapped in $literal, so the opt-in here cannot turn request text into an expression.
+      { returnDocument: 'after', updatePipeline: true, ...(session && { session }) }
+    );
+  };
   const updated = set.category !== undefined && String(set.category) !== oldCategory
     ? await writeWithCategory(set.category, (hidden, session) => writeEdit({ categoryHidden: hidden }, session))
     : await writeEdit({});

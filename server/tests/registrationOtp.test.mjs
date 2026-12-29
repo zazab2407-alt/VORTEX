@@ -41,7 +41,7 @@ describe('Registration with an emailed 6-digit code', { skip }, () => {
   const pendingRow = (email) => PendingRegistration.findOne({ email }).select('+otpHash +passwordHash').lean();
   /** Lets the per-address cooldown pass without waiting 60 seconds. */
   const cooldownOver = (email) => PendingRegistration.updateOne({ email }, { $set: { resendAvailableAt: new Date(Date.now() - 1000) } });
-  const userSentBack = (email) => User.updateOne({ email }, { $set: { registrationEmailSentAt: new Date(Date.now() - 10 * 60_000) } });
+  const userSentBack = (email) => User.updateOne({ email }, { $set: { registrationEmailSentAt: new Date(Date.now() - 61 * 60_000) } }); // an account notice is repeated only after an hour
   const wrongCode = (code) => (code === '000000' ? '000001' : '000000');
   const anon = (r) => ({ ...r.body, data: { ...r.body.data, email: null } }); // the response echoes the address; everything else must be identical
   /** Registers and verifies. Returns the code that was used. */
@@ -666,7 +666,7 @@ describe('Registration with an emailed 6-digit code', { skip }, () => {
     test('is branded, shows the code, says 10 minutes, warns not to share, has no verification link, and has a plain-text fallback', async () => {
       await register('mail@x.test', { name: 'Sara Ali' });
       const m = sink.last('mail@x.test'); const code = sink.otpFor('mail@x.test');
-      assert.equal(m.subject, `Your VORTEX verification code: ${code}`);
+      assert.equal(m.subject, 'Your VORTEX verification code'); assert.ok(!m.subject.includes(code), 'the code is not in the subject line (lock screens show it)');
       const plain = m.html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
       for (const d of code) assert.ok(m.html.includes(`>${d}</td>`), 'each digit has its own cell');
       assert.ok(plain.includes('VERIFY YOUR EMAIL') && plain.includes('expires in 10 minutes') && /never share this code/i.test(plain));

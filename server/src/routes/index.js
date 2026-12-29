@@ -8,6 +8,7 @@ import orderRoutes from './orderRoutes.js';
 import adminRoutes from './adminRoutes.js';
 import contactRoutes from './contactRoutes.js';
 import wishlistRoutes from './wishlistRoutes.js';
+import sizeRoutes from './sizeRoutes.js';
 
 const router = Router();
 
@@ -28,6 +29,7 @@ router.use('/orders', orderRoutes);
 router.use('/admin', adminRoutes);
 router.use('/contact', contactRoutes);
 router.use('/wishlist', wishlistRoutes);
+router.use('/size-recommendations', sizeRoutes);
 
 
 export default router;

@@ -97,7 +97,7 @@ describe('Admin coupon management', { skip }, () => {
       const id = (await models.Coupon.findOne({ code: 'TOGGLE5' }))._id;
       assert.equal((await call('PATCH', `/admin/coupons/${id}`, { cookie: admin, body: { isActive: false } })).body.data.state, 'inactive');
       const blocked = await place('TOGGLE5');
-      assert.equal(blocked.status, 400); assert.match(blocked.body.message, /no longer active/);
+      assert.equal(blocked.status, 400); assert.equal(blocked.body.message, "This coupon code can't be applied to this order"); // the same words as every refusal: the reason is kept for the operator only
       await call('PATCH', `/admin/coupons/${id}`, { cookie: admin, body: { isActive: true } });
       assert.equal((await place('TOGGLE5')).status, 201);
     });
@@ -149,11 +149,11 @@ describe('Admin coupon management', { skip }, () => {
     });
     test('an expired coupon (expired after it was created) is refused at checkout', async () => {
       await models.Coupon.create({ code: 'LAPSED', type: 'fixed', value: 5, expiresAt: new Date(Date.now() - 1000) });
-      const r = await place('LAPSED'); assert.equal(r.status, 400); assert.match(r.body.message, /expired/);
+      const r = await place('LAPSED'); assert.equal(r.status, 400); assert.equal(r.body.message, "This coupon code can't be applied to this order"); // same words as every refusal; the reason (expired) is kept for the operator
     });
-    test('the minimum order is enforced, and the message uses the store currency', async () => {
+    test('the minimum order is enforced at checkout, and the shopper is not told the minimum (the answer is the same as for every refusal)', async () => {
       await create({ code: 'BIGSPEND', type: 'percentage', value: 10, minSubtotal: 500 });
-      const r = await place('BIGSPEND'); assert.equal(r.status, 400); assert.match(r.body.message, /minimum order of \$500\.00/);
+      const r = await place('BIGSPEND'); assert.equal(r.status, 400); assert.equal(r.body.message, "This coupon code can't be applied to this order"); assert.ok(!/500/.test(JSON.stringify(r.body)), 'the minimum is not revealed');
     });
     test('a usage limit of 1 lets exactly one of two parallel checkouts use the coupon', async () => {
       await create({ code: 'ONLYONE', type: 'fixed', value: 3, usageLimit: 1 });

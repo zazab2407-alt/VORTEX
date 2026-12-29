@@ -98,7 +98,7 @@ describe('Product soft delete, visibility and cancellation after deletion', { sk
     assert.ok((await stored(p.id)).deletedAt, 'still deleted after an unrelated edit');
   });
 
-  test('cancelling an order whose product was deleted: stock is NOT returned, stockRestoredAt stays empty, and the cancel succeeds once', async () => {
+  test('cancelling an order whose product was deleted: the units come back once, the product stays unsellable until restored', async () => {
     const p = await createProduct('Cancel After Delete', 10);
     const o = await aliceOrder([line(p, 2)]);
     assert.equal(await stockOf(p.id), 8);
@@ -106,26 +106,40 @@ describe('Product soft delete, visibility and cancellation after deletion', { sk
     const r = await t.call('POST', `/orders/${o.orderNumber}/cancel`, { cookie: t.aliceCookie, body: {} });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.data.status, 'cancelled');
-    assert.equal((await t.models.Order.findById(o.id).lean()).stockRestoredAt ?? null, null, 'stock was not returned, so it is not reported as returned');
-    assert.equal(await stockOf(p.id), 8, 'a deleted product gets no stock back');
-    assert.equal(await soldOf(p.id), 2, 'sales count is not rolled back on a deleted product');
+    assert.ok((await t.models.Order.findById(o.id).lean()).stockRestoredAt instanceof Date, 'the units came back, so it is reported as restored');
+    assert.equal(await stockOf(p.id), 10, 'the 2 units went back to the deleted product');
+    assert.equal(await soldOf(p.id), 0, 'the sales count was corrected');
     const again = await t.call('POST', `/orders/${o.orderNumber}/cancel`, { cookie: t.aliceCookie, body: {} });
     assert.equal(again.status, 409, 'a second cancellation is refused');
-    assert.equal(await stockOf(p.id), 8, 'stock still unchanged after the repeat');
+    assert.equal(await stockOf(p.id), 10, 'no second restore');
+    assert.notEqual((await guestOrder([line(p)])).status, 201, 'a deleted product cannot be bought while deleted');
   });
 
-  test('a mixed order: the live line is restored and reported; the deleted line is not restored, and the order is NOT reported as fully restored', async () => {
+  test('restoring the product after a cancellation makes the restored stock sellable, and the count is correct', async () => {
+    const p = await createProduct('Restored Then Sold', 10);
+    const o = await aliceOrder([line(p, 4)]);
+    await del(p.id);
+    const r = await t.call('POST', `/orders/${o.orderNumber}/cancel`, { cookie: t.aliceCookie, body: {} });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(await stockOf(p.id), 10);
+    await t.call('PATCH', `/products/${p.id}`, { cookie: t.adminCookie, body: { isActive: true } });
+    assert.equal((await stored(p.id)).deletedAt, null, 'the product is back');
+    assert.equal((await guestOrder([line(p, 1)])).status, 201, 'the restored stock can be bought');
+    assert.equal(await stockOf(p.id), 9, 'and the sale takes exactly one unit from the restored stock');
+  });
+
+  test('a mixed order: every line is restored, and the order is reported as fully restored', async () => {
     const live = await createProduct('Mixed Live Product', 10);
     const gone = await createProduct('Mixed Deleted Product', 10);
     const o = await aliceOrder([line(live), line(gone)]);
     await del(gone.id);
     const r = await t.call('POST', `/orders/${o.orderNumber}/cancel`, { cookie: t.aliceCookie, body: {} });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal((await t.models.Order.findById(o.id).lean()).stockRestoredAt ?? null, null, 'partial restoration is not reported as complete');
+    assert.ok((await t.models.Order.findById(o.id).lean()).stockRestoredAt instanceof Date, 'fully restored');
     assert.equal(await stockOf(live.id), 10, 'the live line went back');
     assert.equal(await soldOf(live.id), 0, 'and its sales count was corrected');
-    assert.equal(await stockOf(gone.id), 9, 'the deleted line did not');
-    assert.equal(await soldOf(gone.id), 1, 'its sales count was not touched');
+    assert.equal(await stockOf(gone.id), 10, 'the deleted line went back too');
+    assert.equal(await soldOf(gone.id), 0, 'and its sales count was corrected too');
   });
 
   test('cancelling an order BEFORE deletion restores stock and reports it, as before', async () => {

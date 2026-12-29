@@ -25,6 +25,23 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
 });
 
 /**
+ * Is this login cookie STILL good for an admin? The same decisions `authenticate` and `requireRole('admin')` make on every request (valid and
+ * unexpired token, the user exists and is active, the token version is current, the token was not revoked by a logout), asked again later.
+ * A long-lived response such as the live order stream is authenticated once when it opens, so it asks this periodically to end when the
+ * admin logs out, is demoted, deactivated, or changes the password. Returns true or false; THROWS when the database or the revocation store
+ * cannot be reached, so the caller can keep what it has instead of treating an outage as a logout.
+ */
+export async function adminSessionIsValid(token) {
+  let payload;
+  try { payload = verifyToken(token); } catch { return false; }
+  const user = await User.findById(payload.sub);
+  if (!user || !user.isActive || user.emailVerified === false) return false;
+  if ((payload.tv ?? 0) !== user.tokenVersion) return false;
+  if (await isRevoked(token)) return false;
+  return user.role === 'admin';
+}
+
+/**
  * Checkout: a guest, or a signed-in customer. A visitor with no valid session continues as a guest.
  * A session that belongs to a deactivated account is refused, so a deactivated customer cannot place orders while signed in.
  * Guest checkout is unchanged: a guest may still order with the same email address.

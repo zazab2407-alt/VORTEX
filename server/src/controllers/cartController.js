@@ -22,8 +22,19 @@ export const shopConfig = (_req, res) => res.json({
   },
 });
 
-/** "What would this cart cost right now?" Authoritative prices, stock, coupon and totals, straight from the database. */
+export const COUPON_PAUSED_MESSAGE = 'Too many coupon codes were tried from this network. Please wait a few minutes and try again.';
+
+/**
+ * "What would this cart cost right now?" Authoritative prices, stock, coupon and totals, straight from the database.
+ * Guessing codes is limited (couponGuessLimiter): once an address has had too many codes refused, the cart is still priced, but without
+ * looking the code up, and the coupon is reported as not applied with COUPON_PAUSED_MESSAGE. A refused code marks the response so the limiter counts it.
+ */
 export const quote = asyncHandler(async (req, res) => {
   const { items, couponCode } = req.body;
-  res.json({ success: true, data: await buildQuote({ items: items.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })), couponCode }) });
+  const asked = typeof couponCode === 'string' && couponCode.trim() !== '';
+  const paused = req.couponThrottled === true && asked;
+  const data = await buildQuote({ items: items.map(({ productId, size, color, quantity }) => ({ productId, size, color, quantity })), couponCode: paused ? undefined : couponCode });
+  if (paused) data.coupon = { code: couponCode.trim().toUpperCase(), valid: false, error: COUPON_PAUSED_MESSAGE };
+  else if (data.coupon && data.coupon.valid === false) res.locals.couponRejected = true;
+  res.json({ success: true, data });
 });

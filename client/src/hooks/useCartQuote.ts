@@ -31,7 +31,7 @@ export function useCartQuote({ applyChanges = true }: { applyChanges?: boolean }
         setQuote(q); setError(null);
         if (applyChanges) {
           const trimmed = syncFromQuote(q.lines);
-          if (trimmed.length) toast(`Quantity reduced to the stock available for ${trimmed.join(', ')}`, 'error');
+          if (trimmed.length) toast(`Quantity lowered to the most allowed for ${trimmed.join(', ')}`, 'error');
           if (q.coupon && !q.coupon.valid) { toast(q.coupon.error ?? 'Your coupon was removed', 'error'); setCoupon(null); }
         }
       } catch (e) {

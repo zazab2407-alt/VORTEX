@@ -135,7 +135,7 @@ export function buildRegistrationOtpEmail({ name, code, minutes }) {
     `Never share this code with anyone: ${config.store.name} will never ask for it. If you did not try to sign up, ignore this email: nothing will happen.`,
   ].join('\n');
   const html = renderRegistrationOtp({ name: oneLine(name, 80), code, minutes });
-  return { subject: oneLine(`Your ${config.store.name} verification code: ${code}`, 120), text, html };
+  return { subject: oneLine(`Your ${config.store.name} verification code`, 120), text, html };
 }
 
 /** The code is a secret: it goes into the message and nowhere else (never logged; deliver() logs only a label and an error reason). */

@@ -266,7 +266,7 @@ export function renderRegistrationOtp({ name, code, minutes }) {
   const site = siteBase();
   const digits = String(code).split('').map((d) => `<td align="center" style="width:44px;height:56px;border:2px solid ${BRAND.dark};background-color:${BRAND.card};font-family:${DISPLAY};font-size:32px;line-height:56px;font-weight:800;color:${BRAND.dark}">${esc(d)}</td>`).join('<td style="width:6px;font-size:0;line-height:0">&nbsp;</td>');
   return shell({
-    subject: `Your ${config.store.name} verification code: ${code}`, preheader: `Your verification code is ${code}. It expires in ${minutes} minutes.`, site,
+    subject: `Your ${config.store.name} verification code`, preheader: `Your verification code is inside. It expires in ${minutes} minutes.`, site,
     rows: `${titleBand({ kicker: 'One last step', heading: 'VERIFY YOUR<br>EMAIL', sub: `Hi ${esc(name)}, welcome to ${esc(config.store.name)}.` })}${card(`
 ${paragraph(`Enter this code on the ${esc(config.store.name)} sign-up page to finish creating your account:`)}
 <table ${TABLE} align="center" style="margin:8px auto 18px"><tr>${digits}</tr></table>

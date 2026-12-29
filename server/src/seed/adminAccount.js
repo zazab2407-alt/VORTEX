@@ -27,7 +27,8 @@ export async function applyAdmin(User, { email, name = 'Store Admin', password, 
   if (isAdmin && !resetPassword) return { action: 'unchanged', passwordReset: false, inactive: !existing.isActive };
 
   if (resetPassword) assertValidAdminPassword(password); // validate before touching anything
-  if (!isAdmin) { existing.role = 'admin'; existing.isActive = true; }
+  // Promotion never changes isActive: a deactivated account stays deactivated and is reported (`inactive`), so nothing is reactivated silently.
+  if (!isAdmin) existing.role = 'admin';
   if (resetPassword) existing.password = password; // hashed + tokenVersion incremented by the model's pre('save') hook
   await existing.save();
   return { action: isAdmin ? 'password-reset' : 'promoted', passwordReset: resetPassword, inactive: !existing.isActive };

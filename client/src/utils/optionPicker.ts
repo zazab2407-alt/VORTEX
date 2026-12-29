@@ -2,7 +2,8 @@
 // radio groups. Pure functions, so they are tested in Node.
 
 export interface Selection { size: string | null; color: string | null }
-export type StockOf = (size: string, color: string | null) => number;
+/** Is this size/colour (null colour = a product without colours) available to buy now? Yes/no only: the count is never public. */
+export type StockOf = (size: string, color: string | null) => boolean;
 export interface Picked extends Selection { notice: string | null }
 
 /**
@@ -10,13 +11,13 @@ export interface Picked extends Selection { notice: string | null }
  * so it is cleared and the customer is told why.
  */
 export function chooseColor(sel: Selection, color: string, stockOf: StockOf): Picked {
-  if (sel.size && stockOf(sel.size, color) <= 0) return { size: null, color, notice: `Size ${sel.size} is not available in ${color}. Please choose another size.` };
+  if (sel.size && !stockOf(sel.size, color)) return { size: null, color, notice: `Size ${sel.size} is not available in ${color}. Please choose another size.` };
   return { size: sel.size, color, notice: null };
 }
 
 /** Same rule the other way round: picking a size clears a colour that is not available in it. */
 export function chooseSize(sel: Selection, size: string, stockOf: StockOf): Picked {
-  if (sel.color && stockOf(size, sel.color) <= 0) return { size, color: null, notice: `${sel.color} is not available in size ${size}. Please choose another colour.` };
+  if (sel.color && !stockOf(size, sel.color)) return { size, color: null, notice: `${sel.color} is not available in size ${size}. Please choose another colour.` };
   return { size, color: sel.color, notice: null };
 }
 
@@ -30,7 +31,7 @@ export function reconcile(sel: Selection, stockOf: StockOf, sizes: readonly stri
   let notice: string | null = null;
   if (size && !sizes.includes(size)) { notice = `Size ${size} is no longer offered. Please choose a size.`; size = null; }
   if (color && !colors.includes(color)) { notice = `${color} is no longer offered. Please choose a colour.`; color = null; }
-  if (size && (colourless || color) && stockOf(size, colourless ? null : color) <= 0) {
+  if (size && (colourless || color) && !stockOf(size, colourless ? null : color)) {
     notice = colourless ? `${size} is no longer available. Please choose again.` : `${size} / ${color} is no longer available. Please choose again.`;
     size = null; color = null;
   }

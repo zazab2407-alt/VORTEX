@@ -8,13 +8,11 @@ import { productCover, productHoverImage } from '../utils/productImage';
 import { mediaUrl } from '../utils/media';
 import Rating from './Rating';
 
-/** Storefront stock hint from the public product data. Only says "out" when every variant is 0, and "low" for 1 to 3 units. */
+/** Storefront stock hint. The public data says only yes/no per variant, so the card can only say "Out of stock" when nothing is available. */
 function stockHint(p: Product): { text: string; tone: string } | null {
-  const values = Object.values(p.stock ?? {});
+  const values = Object.values(p.inStock ?? {});
   if (values.length === 0) return null;
-  const total = typeof p.totalStock === 'number' ? p.totalStock : values.reduce((sum, n) => sum + n, 0);
-  if (total <= 0) return { text: 'Out of stock', tone: 'text-neutral-500' };
-  if (total <= 3) return { text: `Only ${total} left`, tone: 'text-brand' };
+  if (!values.some(Boolean)) return { text: 'Out of stock', tone: 'text-neutral-500' };
   return null;
 }
 

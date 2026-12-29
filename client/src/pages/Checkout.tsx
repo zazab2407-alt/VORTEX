@@ -69,19 +69,29 @@ export default function Checkout() {
     document.getElementById(id)?.focus();
   });
 
-  // Mobile only: lift toasts above the fixed Place order bar, using the bar's real height (it grows when the reason line shows).
-  // The variable is removed on unmount, so other pages keep the default toast position.
+  // Mobile only: keep everything clear of the fixed Place order bar, using the bar's real height (it grows when the reason line shows):
+  //  - toasts sit above it;
+  //  - scroll padding, so a focused or scrolled-to field stops above the bar instead of underneath it;
+  //  - body padding, so the end of the page (including the footer links) can be scrolled above it.
+  // All three are removed on unmount and when the layout becomes desktop, so other pages are not affected.
   useEffect(() => {
     const root = document.documentElement;
     const bar = barRef.current;
     if (!bar) return;
-    const apply = () => root.style.setProperty('--toast-bottom-mobile', `${Math.ceil(bar.getBoundingClientRect().height) + 16}px`);
+    const apply = () => {
+      const height = Math.ceil(bar.getBoundingClientRect().height);
+      root.style.setProperty('--toast-bottom-mobile', `${height + 16}px`);
+      root.style.scrollPaddingBottom = `${height + 8}px`;
+      document.body.style.paddingBottom = `${height}px`;
+    };
     apply();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
     observer?.observe(bar);
     return () => {
       observer?.disconnect();
       root.style.removeProperty('--toast-bottom-mobile');
+      root.style.scrollPaddingBottom = '';
+      document.body.style.paddingBottom = '';
     };
   }, [desktop]);
 
@@ -220,7 +230,7 @@ export default function Checkout() {
           <h2 id="summary" className="mb-5 text-3xl font-extrabold">Order summary</h2>
           {error && <ErrorState error={error} onRetry={reload} compact title="We could not check your cart" />}
           <ul className="divide-y divide-neutral-300">
-            {(lines.length ? lines : items.map((i) => ({ productId: i.productId, slug: i.slug, size: i.size, color: i.color, quantity: i.quantity, name: i.name, image: i.image, unitPrice: i.unitPrice, lineTotal: i.unitPrice * i.quantity, status: 'ok' as const, available: i.maxStock }))).map((l) => (
+            {(lines.length ? lines : items.map((i) => ({ productId: i.productId, slug: i.slug, size: i.size, color: i.color, quantity: i.quantity, name: i.name, image: i.image, unitPrice: i.unitPrice, lineTotal: i.unitPrice * i.quantity, status: 'ok' as const, inStock: i.maxStock > 0, maxQuantity: i.maxStock }))).map((l) => (
               <li key={`${l.productId}-${l.size}-${l.color}`} className="flex gap-3 py-3">
                 <div className="h-16 w-14 shrink-0 overflow-hidden bg-neutral-200"><Img {...productImage(l.slug, l.image)} alt={l.name} className="h-full w-full object-cover" /></div>
                 <div className="min-w-0 flex-1 text-sm"><p className="truncate font-semibold">{l.name}</p><p className="text-neutral-500">{l.color} / {l.size} &times; {l.quantity}</p>{l.status !== 'ok' && <p className="font-semibold text-red-600">{l.message}</p>}</div>

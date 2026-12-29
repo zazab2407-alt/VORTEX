@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { setupApi, testUri } from './helpers.mjs';
 
 const skip = !testUri('checkout') && 'set MONGO_TEST_URI to run database tests';
+// Every refused coupon code is answered with these exact words, whatever the reason (see services/pricing.js): a different answer for each would tell a guesser which codes exist.
+const COUPON_REFUSED = "This coupon code can't be applied to this order";
 
 describe('Cart quote, checkout and stock', { skip }, () => {
   let t, call, models;
@@ -43,7 +45,9 @@ describe('Cart quote, checkout and stock', { skip }, () => {
     });
     test('each line carries the options needed to change size/colour in the cart', async () => {
       const o = (await quote([await t.line(...FLUX)])).body.data.lines[0].options;
-      assert.deepEqual(o.sizes, ['XS', 'S', 'M', 'L', 'XL']); assert.ok(o.colors.length === 4 && o.stock['M|Black'] !== undefined);
+      assert.deepEqual(o.sizes, ['XS', 'S', 'M', 'L', 'XL']); assert.ok(o.colors.length === 4 && o.inStock['M|Black'] !== undefined);
+      assert.equal(o.stock, undefined, 'the exact stock map is never sent to the browser');
+      assert.ok(Object.values(o.inStock).every((v) => typeof v === 'boolean'), 'per-variant stock is a boolean');
     });
     test('stock problems are reported per line: out of stock, not enough, hidden product, unknown variant, missing product', async () => {
       const sold = await variantWhere(...[FLUX[0]], (v) => v.stock === 0);
@@ -55,7 +59,11 @@ describe('Cart quote, checkout and stock', { skip }, () => {
       ];
       const q = (await quote(lines)).body.data;
       assert.deepEqual(q.lines.map((l) => l.status), ['out_of_stock', 'insufficient', 'unavailable', 'unavailable', 'unavailable']);
-      assert.equal(q.lines[1].available, few.stock); assert.match(q.lines[1].message, new RegExp(`Only ${few.stock} left`)); assert.equal(q.hasIssues, true);
+      assert.equal(q.lines[1].available, undefined, 'the exact stock is not in the quote');
+      assert.equal(q.lines[1].inStock, true, 'a variant with stock left is flagged in stock');
+      assert.equal(q.lines[1].maxQuantity, 99, 'the browser gets the existing per-line order limit, not the stock');
+      assert.match(q.lines[1].message, /more than we have in stock/); assert.doesNotMatch(q.lines[1].message, /\d/, 'the message never names the stock');
+      assert.equal(q.hasIssues, true);
       await models.Product.updateOne({ _id: hidden._id }, { isActive: true });
     });
     test('input is validated', async () => {
@@ -78,15 +86,42 @@ describe('Cart quote, checkout and stock', { skip }, () => {
     });
     test('WELCOME15 needs a $50 minimum', async () => {
       const small = (await quote([await t.line('vortex-pro-cap', 'One Size', 'Black')], 'WELCOME15')).body.data;
-      assert.equal(small.coupon.valid, false); assert.match(small.coupon.error, /minimum order of \$50\.00/); assert.equal(small.discount, 0);
+      assert.equal(small.coupon.valid, false); assert.equal(small.coupon.error, COUPON_REFUSED, 'below the minimum reads like every other refusal'); assert.equal(small.discount, 0);
       const okay = (await quote(await big(), 'WELCOME15')).body.data; assert.deepEqual([okay.coupon.valid, okay.discount], [true, 20.4]);
     });
-    test('unknown, inactive, expired and used-up coupons are refused with a clear reason and no discount', async () => {
+    test('unknown, inactive, expired and used-up coupons are refused with the SAME words, so the answer never says which codes exist, and with no discount', async () => {
       const { Coupon } = models;
       await Coupon.create([{ code: 'OFF', type: 'fixed', value: 5, isActive: false }, { code: 'OLD', type: 'fixed', value: 5, expiresAt: new Date(Date.now() - 1000) }, { code: 'USED', type: 'fixed', value: 5, usageLimit: 2, usedCount: 2 }]);
-      for (const [code, msg] of [['NOPE', /not valid/], ['OFF', /no longer active/], ['OLD', /expired/], ['USED', /usage limit/]]) {
-        const q = (await quote(await big(), code)).body.data; assert.equal(q.coupon.valid, false, code); assert.match(q.coupon.error, msg); assert.equal(q.discount, 0); assert.equal(q.total, 136);
+      for (const code of ['NOPE', 'OFF', 'OLD', 'USED']) {
+        const q = (await quote(await big(), code)).body.data; assert.equal(q.coupon.valid, false, code); assert.equal(q.discount, 0); assert.equal(q.total, 136);
+        assert.deepEqual(q.coupon, { code, valid: false, error: COUPON_REFUSED }, `${code}: nothing but the code, valid:false and the one message`);
       }
+    });
+    test('the real reason is kept for the operator: on the server only, never in the answer, and logged by id for codes that exist', async () => {
+      const { buildQuote, REFUSAL_REASON, noteCouponRefusal } = await import('../src/services/pricing.js');
+      const items = await big();
+      const ids = Object.fromEntries((await models.Coupon.find({ code: { $in: ['OFF', 'OLD', 'USED'] } })).map((c) => [c.code, String(c._id)]));
+      const off = { _id: ids.OFF };
+      const cases = [['NOPE', /unknown code/, null], ['OFF', /no longer active/, ids.OFF], ['OLD', /expired/, ids.OLD], ['USED', /usage limit/, ids.USED]];
+      for (const [code, reason, id] of cases) {
+        const { coupon } = await buildQuote({ items, couponCode: code });
+        assert.match(coupon[REFUSAL_REASON].reason, reason, code);
+        assert.equal(coupon[REFUSAL_REASON].couponId, id, `${code}: the id of the coupon that exists, or null for a code that does not`);
+        assert.deepEqual(JSON.parse(JSON.stringify(coupon)), { code, valid: false, error: COUPON_REFUSED }, 'the reason does not survive JSON');
+        assert.ok(!JSON.stringify(coupon).match(/expired|no longer active|usage limit|minimum|unknown code|couponId/i));
+      }
+      assert.equal(noteCouponRefusal((await buildQuote({ items, couponCode: 'NOPE' })).coupon), null, 'an unknown code is never logged (a guesser cannot flood the log or write text into it)');
+      const entry = noteCouponRefusal((await buildQuote({ items, couponCode: 'OFF' })).coupon);
+      assert.deepEqual(Object.keys(entry).sort(), ['coupon', 'reason']);
+      assert.equal(entry.coupon, String(off._id)); assert.match(entry.reason, /no longer active/);
+      assert.equal(noteCouponRefusal((await buildQuote({ items, couponCode: 'VORTEX10' })).coupon), null, 'a code that works is not a refusal');
+      assert.equal(noteCouponRefusal(null), null);
+    });
+    test('the minimum-order reason is kept for the operator too, and the shopper is not told the minimum', async () => {
+      const { buildQuote, REFUSAL_REASON } = await import('../src/services/pricing.js');
+      const { coupon } = await buildQuote({ items: [await t.line('vortex-pro-cap', 'One Size', 'Black')], couponCode: 'WELCOME15' });
+      assert.match(coupon[REFUSAL_REASON].reason, /minimum order/);
+      assert.equal(coupon.error, COUPON_REFUSED);
     });
     test('fixed-amount coupons: exact amount, never more than the cart', async () => {
       await models.Coupon.create({ code: 'FIVE', type: 'fixed', value: 5 }); await models.Coupon.create({ code: 'HUGE', type: 'fixed', value: 500 });
@@ -181,7 +216,7 @@ describe('Cart quote, checkout and stock', { skip }, () => {
       await setStock('drift-oversized-tee', 'M', 'White', 2);
       const orders = await models.Order.countDocuments();
       const r = await post(t.orderBody([await t.line('drift-oversized-tee', 'M', 'White', 3)]));
-      assert.equal(r.status, 409); assert.match(r.body.message, /no longer available/); assert.match(r.body.errors[0].message, /Drift Oversized Tee \(M \/ White\): Only 2 left/);
+      assert.equal(r.status, 409); assert.match(r.body.message, /no longer available/); assert.match(r.body.errors[0].message, /Drift Oversized Tee \(M \/ White\): The quantity you chose is more than we have in stock/); assert.doesNotMatch(r.body.errors[0].message, /Only \d+ left/);
       assert.equal(await t.stockOf('drift-oversized-tee', 'M', 'White'), 2); assert.equal(await models.Order.countDocuments(), orders);
     });
     test('multi-item order where the LAST item fails: earlier items are rolled back (no stock leak)', async () => {
@@ -287,6 +322,20 @@ describe('Cart quote, checkout and stock', { skip }, () => {
       const k = key(); await post(t.orderBody([await t.line(...FLUX)], { idempotencyKey: k }));
       const r = await post(t.orderBody([await t.line(...FLUX)], { idempotencyKey: k, customer: { fullName: 'Mallory', email: 'mallory@x.test', phone: '0100 000 0000' } }));
       assert.equal(r.status, 409); assert.ok(!JSON.stringify(r.body).includes('VTX-'));
+    });
+    test('a signed-in customer cannot replay a GUEST order by key, even with the same e-mail (ownership is the account or the guest)', async () => {
+      const k = key(); const customer = { fullName: 'Shared Mail', email: 'shared.mail@x.test', phone: '0100 000 0000' };
+      const g = await post(t.orderBody([await t.line(...FLUX)], { idempotencyKey: k, customer }));
+      assert.equal(g.status, 201);
+      const r = await post(t.orderBody([await t.line(...FLUX)], { idempotencyKey: k, customer }), t.aliceCookie);
+      assert.equal(r.status, 409); assert.ok(!JSON.stringify(r.body).includes(g.body.data.order.orderNumber), 'the guest order is not revealed');
+    });
+    test('the account that placed an order replays it by key (same owner, same result)', async () => {
+      const k = key(); const customer = { fullName: 'Alice Adams', email: 'alice@x.test', phone: '0100 000 0000' };
+      const a = await post(t.orderBody([await t.line(...FLUX)], { idempotencyKey: k, customer }), t.aliceCookie);
+      const b = await post(t.orderBody([await t.line(...FLUX)], { idempotencyKey: k, customer }), t.aliceCookie);
+      assert.equal(a.status, 201); assert.equal(b.status, 200); assert.equal(b.body.data.duplicate, true);
+      assert.equal(b.body.data.order.orderNumber, a.body.data.order.orderNumber);
     });
     test('duplicates NEVER see a false "sold out": with exactly 1 unit left, 10 simultaneous identical submissions all get the one order', async () => {
       await setStock('hydra-shaker-bottle', 'One Size', 'Orange', 1); const k = key();

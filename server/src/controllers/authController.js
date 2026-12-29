@@ -7,6 +7,7 @@ import { clearAuthCookie, setAuthCookie } from '../utils/tokens.js';
 import { bcryptCandidate } from '../utils/passwordBytes.js';
 import { config } from '../config/env.js';
 import { revokeToken } from '../utils/sessionRevocation.js';
+import { closeStreamsForToken } from '../services/adminEvents.js';
 import { serializeUser } from '../utils/serializers.js';
 import { isEmailConfigured, sendAccountExistsEmail, sendRegistrationOtpEmail } from '../services/mailer.js';
 import { clientLink, OTP_LENGTH, OTP_RESEND_SECONDS, OTP_TTL_MINUTES, startRegistration } from '../services/registrationOtp.js';
@@ -58,6 +59,7 @@ export const logout = asyncHandler(async (req, res) => {
   const token = req.cookies?.[config.cookie.name];
   clearAuthCookie(res); // the browser forgets the token whatever happens next
   if (token) await revokeToken(token); // and the server stops accepting it. A store failure is reported (503), not hidden
+  closeStreamsForToken(token); // an admin's open live stream ends with the session, not at its next check
   res.json({ success: true, message: 'Logged out' });
 });
 

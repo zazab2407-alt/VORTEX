@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { getStorage } from './services/storage/index.js';
+import { createUploadsMiddleware } from './services/storage/serve.js';
 import express from 'express';
 import cors from 'cors';
 import compression from 'compression';
@@ -13,7 +15,7 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 import routes from './routes/index.js';
 import { emailImageHandler } from './services/emailImages.js';
 
-fs.mkdirSync(config.uploadsDir, { recursive: true });
+if (getStorage().name === 'local') fs.mkdirSync(config.uploadsDir, { recursive: true }); // with a bucket there is no local folder to prepare
 
 const app = express();
 app.disable('x-powered-by');
@@ -42,7 +44,7 @@ app.use(cookieParser());
 app.use(sanitize);
 
 app.get('/uploads/email/:name', uploadsLimiter, emailImageHandler); // JPEG copies of uploaded photos for order e-mails (see services/emailImages.js)
-app.use('/uploads', uploadsLimiter, express.static(config.uploadsDir, { maxAge: '7d', index: false })); // limiter first: a flood is refused before any file is read
+app.use('/uploads', uploadsLimiter, createUploadsMiddleware(getStorage())); // limiter first: a flood is refused before any file is read
 app.use('/api', apiLimiter, createCsrfGuard({ allowedOrigins: config.clientUrls, allowLocalDev: originPolicy.allowsLocalDev, isOriginAllowed: originPolicy.isAllowed }), routes);
 
 app.use(notFound);

@@ -5,6 +5,8 @@ import { isObjectId } from '../utils/objectId.js';
 import { serializeCategory } from '../utils/serializers.js';
 import { updateCategory } from '../services/categoryVisibility.js';
 
+import { runInTransaction } from '../utils/transaction.js';
+import { claimUploads } from '../services/imageService.js';
 const EDITABLE = ['name', 'description', 'image', 'isActive'];
 const pick = (src) => Object.fromEntries(EDITABLE.filter((k) => src[k] !== undefined).map((k) => [k, src[k]]));
 const byKey = (key) => (isObjectId(key) ? { $or: [{ _id: key }, { slug: key.toLowerCase() }] } : { slug: String(key).toLowerCase() });
@@ -26,7 +28,12 @@ export const getOne = asyncHandler(async (req, res) => {
 });
 
 export const create = asyncHandler(async (req, res) => {
-  const cat = await Category.create(pick(req.body));
+  // The category and its picture reference are written in one transaction: a picture being removed refuses the create.
+  const cat = await runInTransaction(async (session) => {
+    await claimUploads(session, [pick(req.body).image]);
+    const [doc] = await Category.create([pick(req.body)], session ? { session } : {});
+    return doc;
+  });
   res.status(201).json({ success: true, data: serializeCategory(cat, 0) });
 });
 

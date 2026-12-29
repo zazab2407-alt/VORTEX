@@ -3,7 +3,7 @@ import { ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE, ORDER_FLOW } from '../models/O
 import ApiError from '../utils/ApiError.js';
 import { runInTransaction } from '../utils/transaction.js';
 import { buildQuote } from './pricing.js';
-import { orderLineImage } from './imageService.js';
+import { claimUploads, orderLineImage } from './imageService.js';
 import { enqueueOrderConfirmation, pump, settleOutboxPumps } from './emailOutbox.js';
 import { SHUTDOWN_DRAIN_MS } from '../lifecycle/shutdown.js';
 import { isEmailConfigured } from './mailer.js';
@@ -24,8 +24,12 @@ async function refusalReason(line, session) {
   return !p || p.deletedAt || !p.isActive || p.categoryHidden !== false ? 'gone' : 'stock';
 }
 
-const replay = (existing, email) => {
-  if (existing.customer.email !== email.toLowerCase()) throw ApiError.conflict('This checkout was already submitted with different details. Refresh the page and try again.');
+// A submission key is replayed ONLY to its owner: the same signed-in account, or the same guest (no account) with the same e-mail.
+// Knowing a key and an e-mail is not enough to read someone else's order.
+const replay = (existing, email, user) => {
+  const ownerId = existing.user ? String(existing.user) : null;
+  const actorId = user?._id ? String(user._id) : null;
+  if (ownerId !== actorId || existing.customer.email !== email.toLowerCase()) throw ApiError.conflict('This checkout was already submitted with different details. Refresh the page and try again.');
   return { order: existing, duplicate: true };
 };
 
@@ -46,17 +50,17 @@ const RETRYABLE = 'Your order is still being processed. Please wait a moment and
  *   'retry'    the claim was released (the original failed and let the customer retry): claim it again.
  * Throws a retryable 409 if the original is still working when the wait runs out.
  */
-async function awaitClaimedOrder(key, email) {
+async function awaitClaimedOrder(key, email, user) {
   const deadline = Date.now() + claimTiming.waitMs;
   for (;;) {
     // Look for the order itself, not only the claim: the original may have saved the order and died before recording it on the claim.
     const order = await Order.findOne({ idempotencyKey: key }).select('+idempotencyKey');
-    if (order) return { order: replay(order, email) };
+    if (order) return { order: replay(order, email, user) };
     const attempt = await CheckoutAttempt.findOne({ key });
     if (!attempt) return 'retry';
     if (attempt.orderId) {
       const done = await Order.findById(attempt.orderId);
-      if (done) return { order: replay(done, email) };
+      if (done) return { order: replay(done, email, user) };
     }
     if (!attempt.orderId && Date.now() - new Date(attempt.claimedAt ?? attempt.createdAt).getTime() > claimTiming.staleMs) {
       // Compare-and-swap on the exact claimedAt we saw: of any number of racing requests exactly ONE matches and wins.
@@ -81,11 +85,11 @@ export async function createOrder(input, user) {
   if (idempotencyKey) {
     for (let round = 0; !claimed; round++) {
       const existing = await Order.findOne({ idempotencyKey }).select('+idempotencyKey');
-      if (existing) return replay(existing, customer.email);
+      if (existing) return replay(existing, customer.email, user);
       try { await CheckoutAttempt.create({ key: idempotencyKey, email: customer.email.toLowerCase() }); claimed = true; }
       catch (e) {
         if (e.code !== 11000) throw e;
-        const outcome = await awaitClaimedOrder(idempotencyKey, customer.email);
+        const outcome = await awaitClaimedOrder(idempotencyKey, customer.email, user);
         if (outcome.order) return outcome.order;
         if (outcome === 'takeover') claimed = true;
         else if (round >= 3) throw ApiError.conflict(RETRYABLE); // 'retry' keeps losing the claim race: ask the customer to retry
@@ -113,7 +117,7 @@ async function placeOrder(input, user) {
 
   if (idempotencyKey) {
     const existing = await Order.findOne({ idempotencyKey }).select('+idempotencyKey');
-    if (existing) return replay(existing, customer.email);
+    if (existing) return replay(existing, customer.email, user);
   }
 
   const quote = await buildQuote({ items, couponCode });
@@ -159,7 +163,11 @@ async function placeOrder(input, user) {
         }
         couponId = quote.coupon.id;
       }
-      return { order: await new Order(orderData()).save(opts), duplicate: false };
+      const data = orderData();
+      // Every picture the order shows is attached inside this transaction: a picture being removed refuses the order, and the stock
+      // reservations above are undone with it (on standalone the catch below releases them).
+      await claimUploads(session, data.items.map((i) => i.image), { requireFile: true });
+      return { order: await new Order(data).save(opts), duplicate: false };
     } catch (err) {
       if (!session) await rollback(reserved, couponId); // with a transaction the database undoes every write itself
       throw err;
@@ -172,7 +180,7 @@ async function placeOrder(input, user) {
     } catch (err) {
       if (err.code !== 11000) throw err;
       if (err.keyPattern?.idempotencyKey) { // a parallel request with the same key won (everything of ours is already undone): return its order
-        return replay(await Order.findOne({ idempotencyKey }).select('+idempotencyKey'), customer.email);
+        return replay(await Order.findOne({ idempotencyKey }).select('+idempotencyKey'), customer.email, user);
       }
       if (attempt >= 4) throw err; // order-number collision: a fresh number is generated on the next attempt
     }
@@ -231,8 +239,10 @@ export async function cancelOrder(orderId, { by, byAdmin = false, note } = {}) {
       { returnDocument: 'after', ...opts }
     );
     if (!order) return null;
-    // Only a line whose stock really went back counts. A soft-deleted product gets nothing back, so the order is not reported
-    // as restored: stockRestoredAt stays empty and the admin can see that stock needs checking by hand.
+    // Every line's units go back, including lines of a product that was soft-deleted after the order (approved decision): the
+    // product stays unsellable until it is restored, because reserveStock refuses deleted products. A cancellation happens once
+    // (the status flip above is the only claim), so no line is restored twice. `stockRestoredAt` is stamped only when every line
+    // really went back.
     let allRestored = true;
     for (const i of order.items) {
       if (!(await Product.releaseStock(i.product, i.size, i.color, i.quantity, opts))) allRestored = false;

@@ -58,15 +58,16 @@ describe('stock and quantity limits', () => {
     assert.match(r.message, /out of stock/i);
     assert.deepEqual(r.lines, []);
   });
-  test('adding more than the stock is refused and the cart is unchanged', () => {
+  test('adding more than the line limit is refused and the cart is unchanged', () => {
     const r = addLine([], product({ quantity: 6, maxStock: 5 }));
     assert.equal(r.ok, false);
-    assert.match(r.message, /Only 5 available/);
+    assert.equal(r.message, 'You cannot add more of this item', 'the message never reveals a number');
   });
-  test('the message counts what the cart already holds', () => {
+  test('the message does not reveal how many the cart already holds', () => {
     const r = addLine(lines(product({ quantity: 4 })), product({ quantity: 2 }));
     assert.equal(r.ok, false);
-    assert.match(r.message, /Only 5 available \(4 already in your cart\)/);
+    assert.equal(r.message, 'You already have the most of this item allowed in your cart');
+    assert.doesNotMatch(r.message, /\d/);
     assert.equal(r.lines[0].quantity, 4, 'unchanged');
   });
   test('exactly the stock is allowed', () => {
@@ -131,30 +132,30 @@ describe('guest to account merge quantity rules', () => {
   });
 });
 
-describe('applying the server quote (stock and price are the server\'s decision)', () => {
-  const q = (over = {}) => ({ productId: ID1, size: 'M', color: 'Black', quantity: 3, name: 'Tee', available: 5, status: 'ok', unitPrice: 20, image: '/i.jpg', ...over });
-  test('quantities above the available stock are trimmed and the product name is reported', () => {
+describe('applying the server quote (price and quantity limit are the server\'s decision; the real stock is never sent)', () => {
+  const q = (over = {}) => ({ productId: ID1, size: 'M', color: 'Black', quantity: 3, name: 'Tee', inStock: true, maxQuantity: 5, status: 'ok', unitPrice: 20, image: '/i.jpg', ...over });
+  test('quantities above the server quantity limit are trimmed and the product name is reported', () => {
     const l = lines(product({ quantity: 5, maxStock: 9 }));
-    const r = applyQuote(l, [q({ available: 2 })]);
+    const r = applyQuote(l, [q({ maxQuantity: 2 })]);
     assert.equal(r.lines[0].quantity, 2);
     assert.deepEqual(r.trimmed, ['Tee']);
     assert.equal(r.changed, true);
   });
-  test('the server price and stock limit replace what was saved', () => {
-    const r = applyQuote(lines(product({ unitPrice: 20, maxStock: 5 })), [q({ unitPrice: 25, available: 8 })]);
+  test('the server price and quantity limit replace what was saved', () => {
+    const r = applyQuote(lines(product({ unitPrice: 20, maxStock: 5 })), [q({ unitPrice: 25, maxQuantity: 8 })]);
     assert.equal(r.lines[0].unitPrice, 25);
     assert.equal(r.lines[0].maxStock, 8);
     assert.deepEqual(r.trimmed, []);
   });
   test('unavailable lines are left exactly as they are (the page shows them as unavailable)', () => {
     const l = lines(product());
-    const r = applyQuote(l, [q({ status: 'unavailable', available: 0 })]);
+    const r = applyQuote(l, [q({ status: 'unavailable', inStock: false, maxQuantity: 0 })]);
     assert.equal(r.changed, false);
     assert.equal(r.lines, l);
   });
   test('a quote that changes nothing returns the very same array (no pointless re-render)', () => {
     const l = lines(product({ quantity: 2, maxStock: 5, unitPrice: 20 }));
-    const r = applyQuote(l, [q({ available: 5, unitPrice: 20 })]);
+    const r = applyQuote(l, [q({ maxQuantity: 5, unitPrice: 20 })]);
     assert.equal(r.changed, false);
     assert.equal(r.lines, l);
   });

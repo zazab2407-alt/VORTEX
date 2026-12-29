@@ -7,7 +7,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useCartQuote } from '../hooks/useCartQuote';
 import { cartService } from '../services/shop';
 import { formatPrice, variantKey } from '../utils/format';
-import { lineKey } from '../utils/cartLines';
+import { lineKey, CART_LINE_LIMIT } from '../utils/cartLines';
 import Img from '../components/Img';
 import { productImage } from '../utils/productImage';
 import QuantitySelector from '../components/QuantitySelector';
@@ -63,7 +63,8 @@ export default function Cart() {
               const q = lineFor(i.key);
               const bad = q && q.status !== 'ok';
               const o = q?.options;
-              const stockOf = (s: string, col: string | null) => o?.stock[variantKey(s, col)] ?? 0;
+              const inStockOf = (s: string, col: string | null) => o?.inStock[variantKey(s, col)] === true;
+              const limitOf = (s: string, col: string | null) => (inStockOf(s, col) ? CART_LINE_LIMIT : 0);
               const hasColours = (o?.colors.length ?? 0) > 0;
               return (
                 <li key={i.key} className="flex gap-4 py-5 sm:gap-6">
@@ -77,14 +78,14 @@ export default function Cart() {
                         {o ? (
                           <div className="mt-1 flex flex-wrap gap-2">
                             <label className="sr-only" htmlFor={`size-${i.key}`}>Size</label>
-                            <select id={`size-${i.key}`} className={sel} value={i.size} onChange={(e) => c.changeVariant(i.key, e.target.value, i.color, stockOf(e.target.value, i.color))}>
-                              {o.sizes.map((s) => <option key={s} value={s} disabled={s !== i.size && stockOf(s, i.color) <= 0}>{s}{stockOf(s, i.color) <= 0 ? ' (sold out)' : ''}</option>)}
+                            <select id={`size-${i.key}`} className={sel} value={i.size} onChange={(e) => c.changeVariant(i.key, e.target.value, i.color, limitOf(e.target.value, i.color))}>
+                              {o.sizes.map((s) => <option key={s} value={s} disabled={s !== i.size && !inStockOf(s, i.color)}>{s}{!inStockOf(s, i.color) ? ' (sold out)' : ''}</option>)}
                             </select>
                             {hasColours && (
                               <>
                                 <label className="sr-only" htmlFor={`color-${i.key}`}>Colour</label>
-                                <select id={`color-${i.key}`} className={sel} value={i.color ?? ''} onChange={(e) => c.changeVariant(i.key, i.size, e.target.value, stockOf(i.size, e.target.value))}>
-                                  {o.colors.map((col) => <option key={col.name} value={col.name} disabled={col.name !== i.color && stockOf(i.size, col.name) <= 0}>{col.name}{stockOf(i.size, col.name) <= 0 ? ' (sold out)' : ''}</option>)}
+                                <select id={`color-${i.key}`} className={sel} value={i.color ?? ''} onChange={(e) => c.changeVariant(i.key, i.size, e.target.value, limitOf(i.size, e.target.value))}>
+                                  {o.colors.map((col) => <option key={col.name} value={col.name} disabled={col.name !== i.color && !inStockOf(i.size, col.name)}>{col.name}{!inStockOf(i.size, col.name) ? ' (sold out)' : ''}</option>)}
                                 </select>
                               </>
                             )}
@@ -101,7 +102,7 @@ export default function Cart() {
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
                       <div>
                         <QuantitySelector value={i.quantity} max={Math.max(1, i.maxStock)} onChange={(n) => c.setQuantity(i.key, n)} />
-                        {!bad && i.quantity >= i.maxStock && i.maxStock > 0 && <p className="mt-1 text-xs text-brand">Maximum available stock</p>}
+                        {!bad && i.quantity >= i.maxStock && i.maxStock > 0 && <p className="mt-1 text-xs text-brand">Maximum per order</p>}
                       </div>
                       <span className="text-lg font-bold">{formatPrice(q?.lineTotal ?? i.unitPrice * i.quantity)}</span>
                     </div>
@@ -110,7 +111,7 @@ export default function Cart() {
               );
             })}
           </ul>
-          {unavailable.length > 0 && <button className="btn btn-outline mt-5 !px-5 !py-3" onClick={() => unavailable.forEach((i) => c.removeItem(i.key))}>Remove unavailable items</button>}
+          {unavailable.length > 0 && <button className="btn btn-outline mt-5 !px-5 !py-3" onClick={() => unavailable.forEach((i) => c.removeItem(i.key))}>Remove unavailable and sold-out items</button>}
         </div>
 
         <aside className={`h-fit bg-neutral-100 p-6 transition-opacity lg:sticky lg:top-28 ${loading ? 'opacity-70' : ''}`} aria-busy={loading}>

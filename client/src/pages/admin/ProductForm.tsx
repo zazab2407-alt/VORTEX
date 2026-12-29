@@ -67,11 +67,11 @@ export default function ProductForm() {
     if (!p) return;
     const loaded: FormState = {
       name: p.name, description: p.description, sizeGuide: p.sizeGuide ?? '', price: String(p.price), salePrice: p.salePrice != null ? String(p.salePrice) : '', category: p.categoryId ?? '', gender: p.gender,
-      sizes: p.sizes, colors: p.colors, stock: Object.fromEntries(Object.entries(p.stock).map(([k, v]) => [k, String(v)])), images: p.images, isFeatured: !!p.isFeatured, isActive: p.isActive !== false,
+      sizes: p.sizes, colors: p.colors, stock: Object.fromEntries(Object.entries(p.stock ?? {}).map(([k, v]) => [k, String(v)])), images: p.images, isFeatured: !!p.isFeatured, isActive: p.isActive !== false,
       multiColour: p.colors.length > 0,
     };
     setForm(loaded);
-    setOriginal(p.stock);
+    setOriginal(p.stock ?? {});
     setRevision(p.revision ?? 0);
     setSavedSnapshot(formSnapshot(loaded));
     setConflict(null);
@@ -219,7 +219,7 @@ export default function ProductForm() {
         // Somebody bought (or restocked) while this form was open, so NOTHING was saved. The form is NOT reset: everything typed stays. Only
         // the stock baselines (the "original" numbers saving compares against) are refreshed to the real current values.
         let next = refreshBaseline(original, failure.rows, variantKey);
-        if (!failure.rows.length && id) { try { next = baselineFrom((await adminService.product(id)).stock); } catch { /* keep the old baseline */ } }
+        if (!failure.rows.length && id) { try { next = baselineFrom((await adminService.product(id)).stock ?? {}); } catch { /* keep the old baseline */ } }
         setOriginal(next);
         setErrors((prev) => ({ ...prev, ...Object.fromEntries(failure.rows.map((r) => [stockFieldKey(variantKey(r.size, r.color)), `Stock is now ${r.current}. Check your number, then save again.`])) }));
         toast(`${failure.message}`, 'error');

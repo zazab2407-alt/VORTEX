@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import sharp from 'sharp';
 import { config } from '../config/env.js';
 import { emailImageFor, UPLOADED_PHOTO } from '../seed/verifiedPhotos.js';
+import { storageFor } from './storage/index.js';
+import { readCatalogPhoto as readSitePhoto } from './catalogImages.js';
 
 /**
  * Product pictures for e-mail, as JPEG.
@@ -59,9 +59,11 @@ async function toEmailJpeg(bytes, fit = 'cover') {
 export async function renderEmailJpeg(name, uploadsDir = config.uploadsDir) {
   const m = NAME_RE.exec(typeof name === 'string' ? name : '');
   if (!m) return null;
-  for (const rel of [path.join('products', `${m[1]}.webp`), `${m[1]}.webp`]) {
+  const storage = storageFor(uploadsDir); // the configured storage (local disk or bucket); a different folder is read from disk
+  for (const key of [`products/${m[1]}.webp`, `${m[1]}.webp`]) {
     let bytes;
-    try { bytes = await fs.readFile(path.join(uploadsDir, rel)); } catch { continue; }
+    try { bytes = await storage.get(key); } catch { continue; }
+    if (!bytes) continue;
     return toEmailJpeg(bytes);
   }
   return null;
@@ -70,14 +72,7 @@ export async function renderEmailJpeg(name, uploadsDir = config.uploadsDir) {
 /** A site photo or placeholder card (a .webp inside the site's products image folder) read from the site's static folder, or null. A link or folder is never followed. */
 async function readCatalogPhoto(stored, root) {
   if (typeof stored !== 'string' || stored.includes('..') || !CATALOG_SOURCE_RE.test(stored)) return null;
-  const base = path.resolve(root);
-  const file = path.resolve(base, `.${stored}`);
-  if (!file.startsWith(base + path.sep)) return null;
-  try {
-    const info = await fs.lstat(file);
-    if (!info.isFile() || info.size === 0 || info.size > MAX_CATALOG_BYTES) return null;
-    return await fs.readFile(file);
-  } catch { return null; }
+  try { return await readSitePhoto(stored, { root, maxBytes: MAX_CATALOG_BYTES }); } catch { return null; }
 }
 
 /**

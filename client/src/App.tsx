@@ -41,6 +41,7 @@ const AdminProductForm = lazy(() => import('./pages/admin/ProductForm'));
 const AdminCategories = lazy(() => import('./pages/admin/Categories'));
 const AdminCoupons = lazy(() => import('./pages/admin/Coupons'));
 const AdminCustomers = lazy(() => import('./pages/admin/Customers'));
+const AdminSizeCharts = lazy(() => import('./pages/admin/SizeCharts'));
 const AdminCustomerDetail = lazy(() => import('./pages/admin/CustomerDetail'));
 
 /**
@@ -119,6 +120,7 @@ function Root() {
                     <Route path="products/:id" element={<AdminProductForm />} />
                     <Route path="categories" element={<AdminCategories />} />
                     <Route path="coupons" element={<AdminCoupons />} />
+                    <Route path="size-charts" element={<AdminSizeCharts />} />
                     <Route path="customers" element={<AdminCustomers />} />
                     <Route path="customers/:id" element={<AdminCustomerDetail />} />
                   </Route>

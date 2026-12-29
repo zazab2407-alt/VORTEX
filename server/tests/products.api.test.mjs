@@ -54,11 +54,14 @@ describe('Products & categories API', { skip }, () => {
       const r = await get('/products?limit=1&q=flux');
       const p = r.body.data[0];
       assert.equal(r.status, 200); assert.equal(r.body.success, true);
-      for (const k of ['id', 'slug', 'name', 'description', 'price', 'images', 'category', 'gender', 'sizes', 'colors', 'stock', 'rating', 'reviewCount', 'isNew', 'isBestSeller', 'createdAt']) assert.ok(k in p, `missing ${k}`);
-      assert.equal('sold' in p, false, 'the public shape must not reveal sales volume'); assert.ok(Object.values(p.stock).every((n) => n <= 10), 'public stock is capped');
+      for (const k of ['id', 'slug', 'name', 'description', 'price', 'images', 'category', 'gender', 'sizes', 'colors', 'inStock', 'rating', 'reviewCount', 'isNew', 'isBestSeller', 'createdAt']) assert.ok(k in p, `missing ${k}`);
+      assert.equal('sold' in p, false, 'the public shape must not reveal sales volume');
+      assert.equal('stock' in p, false, 'the public shape must not reveal exact stock');
+      assert.equal('totalStock' in p, false, 'the public shape must not reveal the total stock');
+      assert.ok(Object.values(p.inStock).every((v) => typeof v === 'boolean'), 'public stock is only a yes/no per variant');
       assert.equal(p.category, 'Bottoms'); assert.match(p.id, /^[a-f0-9]{24}$/);
-      assert.ok(Object.keys(p.stock).every((k) => k.includes('|')), 'stock keyed by "size|colour"');
-      assert.equal(Object.keys(p.stock).length, p.sizes.length * p.colors.length, 'every size/colour has a stock row');
+      assert.ok(Object.keys(p.inStock).every((k) => k.includes('|')), 'availability keyed by "size|colour"');
+      assert.equal(Object.keys(p.inStock).length, p.sizes.length * p.colors.length, 'every size/colour has an availability entry');
       assert.ok(!('_id' in p) && !('__v' in p) && !('variants' in p));
     });
     test('page 1 has a full 12, page 2 the next 12, with no overlap and correct metadata', async () => {
@@ -169,7 +172,7 @@ describe('Products & categories API', { skip }, () => {
       assert.equal(r.status, 200); assert.equal(p.name, 'Flux High-Waist Leggings'); assert.equal(p.categorySlug, 'bottoms');
       assert.deepEqual(p.reviews, [], 'no fabricated reviews are shown');
       assert.equal(p.reviewCount, 0, 'no rating or review count without real reviews');
-      assert.ok(p.totalStock > 0);
+      assert.ok(Object.values(p.inStock).some(Boolean), 'at least one variant is available');
     });
     test('by id returns the same product; unknown -> 404', async () => {
       const bySlug = (await get('/products/vortex-pro-cap')).body.data;
@@ -292,19 +295,19 @@ describe('Products & categories API', { skip }, () => {
       await api('PATCH', `/products/${created.id}/stock`, { size: 'S', color: 'Black', stock: 10, expectedStock: 0 });
       await Product.reserveStock(created.id, 'S', 'Black', 4);
       await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 5, expectedStock: 0 }); // different variant
-      const p = (await get('/products/' + created.id)).body.data; assert.equal(p.stock['S|Black'], 6); assert.equal(p.stock['M|Black'], 5);
+      const p = (await api('GET', '/admin/products/' + created.id)).body.data; assert.equal(p.stock['S|Black'], 6); assert.equal(p.stock['M|Black'], 5);
     });
     test('stale stock edits are refused: nothing changes, and the current value is reported', async () => {
-      const current = (await get('/products/' + created.id)).body.data.stock['M|Black'];
+      const current = (await api('GET', '/admin/products/' + created.id)).body.data.stock['M|Black'];
       const r = await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 9, expectedStock: current + 100 });
       assert.equal(r.status, 409);
-      assert.equal((await get('/products/' + created.id)).body.data.stock['M|Black'], current);
+      assert.equal((await api('GET', '/admin/products/' + created.id)).body.data.stock['M|Black'], current);
     });
     test('changing sizes/colours keeps stock for combinations that remain, and never silently drops a size that still has stock', async () => {
       const refused = await api('PATCH', '/products/' + created.id, { sizes: ['S', 'L'] }); // M|Black still holds 5
       assert.equal(refused.status, 409); assert.match(refused.body.message, /still has stock/i);
       assert.deepEqual(refused.body.errors.map((e) => [e.size, e.color, e.current]), [['M', 'Black', 5]]);
-      assert.equal((await get('/products/' + created.id)).body.data.stock['M|Black'], 5, 'nothing was changed');
+      assert.equal((await api('GET', '/admin/products/' + created.id)).body.data.stock['M|Black'], 5, 'nothing was changed');
       // the explicit resolution: set that stock to 0 first, then the size can go
       assert.equal((await api('PATCH', `/products/${created.id}/stock`, { size: 'M', color: 'Black', stock: 0, expectedStock: 5 })).status, 200);
       const r = await api('PATCH', '/products/' + created.id, { sizes: ['S', 'L'] });

@@ -11,6 +11,7 @@
 import { Category, Product } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { runInTransaction } from '../utils/transaction.js';
+import { claimUploads } from './imageService.js';
 
 /** Bumps the category's version. Two writers that both bump the same category conflict, so they cannot interleave.
  *  Only visibility writers (hide, unhide, product create, product move) do this. Checkouts never touch the category. */
@@ -24,6 +25,7 @@ export async function createProduct(data) {
   return runInTransaction(async (session) => {
     const cat = await touchCategory(data.category, session);
     if (!cat) throw categoryMissing();
+    await claimUploads(session, data.images); // a picture being removed refuses this product, and the whole create is rolled back
     const [doc] = await Product.create([{ ...data, categoryHidden: !cat.isActive }], session ? { session } : {});
     if (!session && !cat.isActive) return doc; // (standalone) still hidden: the flag above is already correct
     if (!session) {
@@ -50,6 +52,7 @@ export async function updateCategory(cat, changes) {
   return runInTransaction(async (session) => {
     const opts = session ? { session } : {};
     if (hiding && !session) await Product.updateMany({ category: cat._id }, { $set: { categoryHidden: true } });
+    if (changes.image !== undefined) await claimUploads(session, [changes.image]); // refused picture rolls back the whole category write
     cat.set(changes);
     if (hiding || unhiding) cat.visibilityVersion = (cat.visibilityVersion ?? 0) + 1;
     await cat.save(opts);

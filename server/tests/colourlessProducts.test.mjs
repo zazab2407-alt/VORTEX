@@ -103,12 +103,13 @@ describe('products without colours: admin, storefront, cart, checkout, orders', 
     assert.equal(r.status, 400);
   });
 
-  test('the storefront shows no colour options, and the stock key has an empty colour', async () => {
+  test('the storefront shows no colour options, and the availability key has an empty colour', async () => {
     const p = (await create(draft())).body.data;
     await stock(p.id, [{ size: 'M', stock: 4, expectedStock: 0 }]);
     const shop = (await storefront(p.id)).body.data;
     assert.deepEqual(shop.colors, []);
-    assert.equal(shop.stock['M|'], 4);
+    assert.equal(shop.inStock['M|'], true, 'a size with stock is available');
+    assert.equal('stock' in shop, false, 'the storefront never sees the exact count');
   });
 
   test('a shopper can add a colourless item to the cart and check out; the order records no colour', async () => {

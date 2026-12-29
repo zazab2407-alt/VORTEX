@@ -9,3 +9,5 @@ export { default as RevokedToken } from './RevokedToken.js';
 export { default as Wishlist } from './Wishlist.js';
 export { default as EmailOutbox } from './EmailOutbox.js';
 export { default as PendingRegistration } from './PendingRegistration.js';
+export { default as Upload } from './Upload.js';
+export { default as SizeChart } from './SizeChart.js';

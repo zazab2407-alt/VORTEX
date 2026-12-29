@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { parseSettings } from './settings.js';
+import { parseSettings, publicHttpsProblem } from './settings.js';
 import { withStoreDetails } from './storeDetails.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -43,6 +43,14 @@ export const config = Object.freeze({
   env: env.NODE_ENV || 'development',
   isProd,
   port: num(env.PORT, 5000),
+  // How long an idle keep-alive connection stays open (KEEP_ALIVE_TIMEOUT_MS, 5 000 to 600 000 ms). Load balancers (Render, Railway, nginx, AWS ALB) reuse an
+  // idle connection for up to about 60 s; with Node's default of 5 s the server closes it first and the proxy answers the next request with 502.
+  // Keep it ABOVE the proxy's idle timeout.
+  keepAliveTimeoutMs: (() => { const n = Number(env.KEEP_ALIVE_TIMEOUT_MS); return Number.isInteger(n) && n >= 5_000 && n <= 600_000 ? n : 65_000; })(),
+  // Where the sensitive rate limits (login, registration, codes, password reset, orders, contact, order lookup) keep their counters.
+  // "mongo": in the database, shared by every API instance and surviving restarts. "memory": inside this process only.
+  // Default: mongo in production, memory otherwise. RATE_LIMIT_STORE=memory is for a single instance that must not write counters to the database.
+  rateLimitStore: ['mongo', 'memory'].includes((env.RATE_LIMIT_STORE || '').toLowerCase()) ? env.RATE_LIMIT_STORE.toLowerCase() : (isProd ? 'mongo' : 'memory'),
   mongoUri: env.MONGO_URI,
   mongo: settings.mongo,
   jwt: { secret: env.JWT_SECRET, expiresIn: env.JWT_EXPIRES_IN || '7d' },
@@ -69,12 +77,17 @@ export const config = Object.freeze({
   // Folder that holds the site's static files (its /images/products/... approved photos). Checkout copies the approved photo of each ordered
   // product from here into the uploads folder, so an order keeps that exact picture. Not found = no copy is made and checkout is unaffected.
   catalogImagesDir: env.CATALOG_IMAGES_DIR ? path.resolve(env.CATALOG_IMAGES_DIR) : path.resolve(root, '../client/public'),
-  cloudinary: {
-    cloudName: env.CLOUDINARY_CLOUD_NAME,
-    apiKey: env.CLOUDINARY_API_KEY,
-    apiSecret: env.CLOUDINARY_API_SECRET,
-    enabled: Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET),
-  },
+  // When the API is deployed WITHOUT the website's files next to it, the approved photo is fetched from the site itself instead (https GET of
+  // /images/products/<file>.webp). CATALOG_IMAGES_URL sets the site address; in production it defaults to the first CLIENT_URL when that is a public https address.
+  catalogImagesUrl: (() => {
+    if (settings.catalogImagesUrl) return settings.catalogImagesUrl;
+    const first = (env.CLIENT_URL || '').split(',')[0].trim();
+    return isProd && first && !publicHttpsProblem(first) ? new URL(first).origin : '';
+  })(),
+  // Where uploaded product photos are kept: "local" (UPLOADS_DIR, the default), "s3", or Cloudinary. The photos keep their
+  // /uploads/... addresses either way. The keys are read from the environment only and are never logged.
+  storage: settings.storage,
+  cloudinary: { ...settings.storage.cloudinary, enabled: Boolean(settings.storage.cloudinary.cloudName && settings.storage.cloudinary.apiKey && settings.storage.cloudinary.apiSecret) },
   smtp: {
     host: env.SMTP_HOST, port: settings.smtp.port, user: env.SMTP_USER, pass: env.SMTP_PASS,
     from: env.MAIL_FROM || 'VORTEX <no-reply@vortex.com>',

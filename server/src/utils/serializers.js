@@ -5,18 +5,17 @@ import { round2 } from './money.js';
 
 const NEW_ARRIVAL_DAYS = 30;
 /**
- * Public product JSON never reveals exact inventory. A shopper only needs "available or not" and "only a few left", so
- * every public stock figure is capped at this value (a real 3 stays 3, a real 480 becomes 10). Exact stock and the
- * `sold` counter (which tells competitors your sales volume) are included only for admin responses.
+ * Public product JSON never reveals inventory. A shopper gets only `inStock`: one boolean per size/colour ("can I buy this now?").
+ * The exact stock (`stock`, `totalStock`) and the `sold` counter (which tells competitors your sales volume) are included only for
+ * admin responses. Stock is still checked on the server for every cart quote and order (see services/pricing.js, orderService.js).
  */
-export const PUBLIC_STOCK_CAP = 10;
 const plain = (d) => (d && typeof d.toObject === 'function' ? d.toObject() : d);
 
 export function serializeProduct(doc, { reviews, admin = false } = {}) {
   const p = plain(doc);
-  const stock = {};
-  for (const v of p.variants ?? []) stock[variantKey(v.size, v.color)] = admin ? v.stock : Math.min(v.stock, PUBLIC_STOCK_CAP);
-  const totalStock = (p.variants ?? []).reduce((s, v) => s + v.stock, 0); // always the real total; only its public form is capped below
+  const variants = p.variants ?? [];
+  const inStock = {};
+  for (const v of variants) inStock[variantKey(v.size, v.color)] = v.stock > 0;
   const cat = p.category && typeof p.category === 'object' && 'name' in p.category ? p.category : null;
   const created = p.createdAt ? new Date(p.createdAt) : null;
   const out = {
@@ -34,11 +33,15 @@ export function serializeProduct(doc, { reviews, admin = false } = {}) {
     gender: p.gender,
     sizes: p.sizes,
     colors: p.colors.map((c) => ({ name: c.name, hex: c.hex })),
-    stock,
-    totalStock: admin ? totalStock : Math.min(totalStock, PUBLIC_STOCK_CAP),
+    inStock,
     rating: p.rating,
     reviewCount: p.reviewCount,
-    ...(admin && { sold: p.sold, revision: p.revision ?? 0 }),
+    ...(admin && {
+      stock: Object.fromEntries(variants.map((v) => [variantKey(v.size, v.color), v.stock])),
+      totalStock: variants.reduce((s, v) => s + v.stock, 0),
+      sold: p.sold,
+      revision: p.revision ?? 0,
+    }),
     isNew: created ? Date.now() - created.getTime() < NEW_ARRIVAL_DAYS * 864e5 : false,
     isBestSeller: Boolean(p.isFeatured), // "featured" is the merchandising flag that powers Best Sellers
     isFeatured: Boolean(p.isFeatured),
@@ -65,6 +68,31 @@ export function serializeCategory(doc, productCount) {
 export function serializeUser(doc) {
   const u = plain(doc);
   return { id: String(u._id), name: u.name, email: u.email, role: u.role, phone: u.phone ?? '', address: u.address ?? '', city: u.city ?? '', createdAt: new Date(u.createdAt).toISOString() };
+}
+
+/**
+ * What a GUEST may see while tracking an order with its number and email: status, what was bought and paid, totals and the public timeline.
+ * No phone, no street address, no customer e-mail, no internal staff notes. The guest already has the email; nothing else is needed.
+ */
+export function serializeGuestOrder(doc) {
+  const o = plain(doc);
+  return {
+    id: String(o._id),
+    orderNumber: o.orderNumber,
+    status: o.status,
+    paymentMethod: o.paymentMethod,
+    paymentStatus: o.paymentStatus,
+    couponCode: o.couponCode ?? null,
+    ...paymentView(o), // customer view: amounts, dates and paymentState only; no staff names or reasons
+    createdAt: new Date(o.createdAt).toISOString(),
+    canCancel: CUSTOMER_CANCELLABLE.includes(o.status),
+    items: o.items.map((i) => ({ name: i.name, size: i.size, color: i.color, quantity: i.quantity, unitPrice: i.unitPrice, lineTotal: i.lineTotal, image: i.image, slug: i.slug })),
+    subtotal: o.subtotal,
+    discount: o.discount,
+    shippingCost: o.shippingCost,
+    total: o.total,
+    statusHistory: (o.statusHistory ?? []).map((h) => ({ status: h.status, at: new Date(h.at).toISOString() })),
+  };
 }
 
 export function serializeOrderSummary(doc) {

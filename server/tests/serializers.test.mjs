@@ -1,7 +1,7 @@
 // Serializer privacy rules (no database needed): what a customer / the public may see versus what only an admin sees.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { serializeOrder, serializeOrderSummary, serializeProduct, PUBLIC_STOCK_CAP } from '../src/utils/serializers.js';
+import { serializeGuestOrder, serializeOrder, serializeOrderSummary, serializeProduct } from '../src/utils/serializers.js';
 import { CUSTOMER_CANCELLABLE } from '../src/models/Order.js';
 
 const SECRET_NOTE = 'INTERNAL: customer is a known chargeback risk';
@@ -35,22 +35,41 @@ describe('order summary', () => {
   });
 });
 
+describe('guest order tracking response (no personal data)', () => {
+  test('contains what tracking needs and nothing personal', () => {
+    const g = serializeGuestOrder(order({ couponCode: 'SAVE10', discount: 5 }));
+    for (const k of ['id', 'orderNumber', 'status', 'paymentMethod', 'paymentStatus', 'paymentState', 'items', 'subtotal', 'total', 'statusHistory', 'canCancel']) assert.ok(k in g, `missing ${k}`);
+    for (const k of ['customer', 'shippingAddress', 'phone', 'address', 'city', 'notes', 'email']) assert.equal(JSON.stringify(g).includes(`"${k}"`), false, `leaks ${k}`);
+    assert.equal(JSON.stringify(g).includes('c@x.test'), false, 'no customer e-mail value');
+    assert.equal(JSON.stringify(g).includes(SECRET_NOTE), false, 'no internal staff note');
+    assert.equal(JSON.stringify(g).includes('Admin Amy'), false, 'no staff name');
+  });
+  test('the payment block carries amounts only (no admin attribution)', () => {
+    const g = serializeGuestOrder(order({ paymentLedger: [{ _id: 'e1', kind: 'collection', amount: 100, at: new Date(), by: { name: 'Admin Amy' }, reason: 'cash' }], amountCollected: 100 }));
+    assert.equal(g.amountCollected, 100);
+    assert.equal(g.paymentHistory[0].by, undefined);
+    assert.equal(g.paymentHistory[0].reason, undefined);
+  });
+});
+
 describe('product JSON: inventory is private', () => {
   const product = (over = {}) => ({
     _id: 'p1', slug: 'tee', name: 'Tee', description: 'd', price: 10, images: ['/i.webp'], category: { _id: 'c1', name: 'Tops', slug: 'tops' }, gender: 'men',
     sizes: ['M', 'L'], colors: [{ name: 'Black', hex: '#000000' }], rating: 4, reviewCount: 2, sold: 321, isFeatured: true, isActive: true, createdAt: new Date(),
     variants: [{ size: 'M', color: 'Black', stock: 3 }, { size: 'L', color: 'Black', stock: 480 }], ...over,
   });
-  test('public: stock is capped, the total is capped, and `sold` is absent', () => {
+  test('public: only a yes/no availability per variant; no exact count, no total, no `sold`', () => {
     const p = serializeProduct(product());
-    assert.deepEqual(p.stock, { 'M|Black': 3, 'L|Black': PUBLIC_STOCK_CAP }, 'a low number stays honest, a large one is capped');
-    assert.equal(p.totalStock, PUBLIC_STOCK_CAP);
+    assert.deepEqual(p.inStock, { 'M|Black': true, 'L|Black': true }, 'availability only');
+    assert.equal('stock' in p, false, 'no exact stock map');
+    assert.equal('totalStock' in p, false, 'no total');
     assert.equal('sold' in p, false);
-    assert.ok(!JSON.stringify(p).includes('480') && !JSON.stringify(p).includes('321'));
+    const json = JSON.stringify(p);
+    assert.ok(!json.includes('480') && !json.includes('321') && !json.includes('"stock"') && !json.includes('totalStock'));
   });
-  test('public: out-of-stock stays 0 so the storefront can still disable the option', () => {
+  test('public: an out-of-stock variant is reported as not available', () => {
     const p = serializeProduct(product({ variants: [{ size: 'M', color: 'Black', stock: 0 }] }));
-    assert.deepEqual([p.stock['M|Black'], p.totalStock], [0, 0]);
+    assert.deepEqual(p.inStock, { 'M|Black': false });
   });
   test('admin: exact stock, exact total and the sold counter', () => {
     const p = serializeProduct(product(), { admin: true });

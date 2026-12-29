@@ -119,7 +119,7 @@ mongod --replSet rs0 --dbpath .\data\rs0 --port 27018 --bind_ip 127.0.0.1
 mongosh --port 27018 --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27018'}]})"
 ```
 
-Then use a URI such as `mongodb://127.0.0.1:27018/vortex?replicaSet=rs0` in your local `.env`.
+Then use a URI such as `mongodb://127.0.0.1:27018/<your-development-database>?replicaSet=rs0` in your local `.env`. Choose your own database name; never use the name of a live database.
 
 ### Hosted MongoDB (Atlas)
 
@@ -146,13 +146,17 @@ copy of product details.
 - When it refuses, nothing is changed. The message names the database it found, but never prints the URI, because the URI contains the password.
 - The guard checks only the name. It cannot tell a playground server from a real server that happens to hold a database with the same name, so keep real data out of any server running `vortex_playground`.
 
-#### Safe seeding against `vortex_playground` (recommended)
+#### Seeding safely
+
+The seed refuses to run unless the database name passes the guard in `server/src/seed/databaseGuard.js`. That file is the single place that defines which
+name is accepted for seeding (today exactly one fixed demo-database name; see `handoff/OWNER_DECISIONS.md`, item 22). This README deliberately does not
+repeat that name as an instruction: read it from the guard, and point the seed ONLY at a database that holds nothing you want to keep.
 
 Set `MONGO_URI` in the same PowerShell window immediately before running the seed:
 
 ```powershell
 cd server
-$env:MONGO_URI = "mongodb://127.0.0.1:27017/vortex_playground"
+$env:MONGO_URI = "mongodb://127.0.0.1:27017/<the-seed-database-name-from-databaseGuard.js>"
 npm run seed
 ```
 
@@ -162,7 +166,7 @@ and the guard checks that value. Close the window afterwards, or set the variabl
 
 Rules for seeding:
 
-- Use `vortex_playground`. `npm run seed` refuses every other name, including `vortex` and `vortex_test_<name>`.
+- Use only the database name the guard accepts. `npm run seed` refuses every other name, including a live database name and `vortex_test_<name>`.
 - Always set `$env:MONGO_URI` first, so the guard checks the value you intend to use.
 
 #### Admin accounts
@@ -171,7 +175,7 @@ Create the admin account against the same database. Set `MONGO_URI` in the windo
 
 ```powershell
 cd server
-$env:MONGO_URI = "mongodb://127.0.0.1:27017/vortex_playground"
+$env:MONGO_URI = "mongodb://127.0.0.1:27017/<the-same-database-name-you-seeded>"
 npm run create-admin -- --email <your-email> --name "<your name>"
 npm run create-admin -- --email <your-email> --reset-password
 ```
@@ -228,7 +232,8 @@ How the server tests are set up (`server/tests/setup/`):
 - Every test process starts from `tests/setup/hermetic.mjs`: `server/.env` is never read (`VORTEX_SKIP_DOTENV=1`) and mail and rate-limit settings from your shell are removed, so a developer's SMTP or other local settings cannot change a result.
 
 **Database tests are skipped without `MONGO_TEST_URI`.** `npm test` prints that warning and reports those suites as skipped, so
-a run without it does NOT cover the database. The complete count (about 1145 server tests) requires `npm run test:replica`.
+a run without it does NOT cover the database. Measured result at the time of writing: **1509 server tests, all passing, none skipped**, both for `npm test`
+with `MONGO_TEST_URI` pointing at a replica set and for `npm run test:replica`. Against a standalone server the transaction tests are skipped. Read the real count from your own run.
 
 Running `npm run test:replica` while port 27018 is busy: set a free port first, for example `$env:REPLICA_TEST_PORT='27119'`.
 
@@ -245,15 +250,70 @@ Test results must be read from the actual output on your machine. `handoff/CURRE
 Log in at `/login` with an admin account. Admins are redirected to `/admin`. The admin area has Dashboard, Orders, Products,
 Categories, Coupons and Customers screens.
 
+## Size Finder
+
+A rule-based size recommendation on the product page ("Find My Size"). **It is not AI and makes no accuracy claim.** No size chart is
+shipped or seeded: until an admin enters an approved chart, the button is not offered for that product.
+
+### Creating and linking a chart (Admin, Size charts)
+
+1. **Add size chart**: name, target (men, women, unisex), unit (cm or in). Brand, size system and fit notes are optional.
+2. Choose the measurements (chest, bust, waist, hip, shoulder, neck, inseam, height, weight). Mark the deciding ones as **Key**. At least one body measurement is required.
+3. Enter the sizes **from smallest to largest** (the order is used, and is not checked), with a minimum and maximum for every measurement. Size labels must match the product's sizes. Lengths are in the chart's unit; weight is always kilograms.
+4. Link the chart to products, or to a category (with its target). A product's own chart wins over the category chart for its gender, which wins over the unisex one. A product has at most one chart, and a category and target have at most one active chart.
+5. Choose the fits offered (Regular is required) and switch **Active** on. A linked chart cannot be deleted: remove its links or switch it off.
+
+The server refuses duplicate sizes, a minimum above the maximum, non-numbers, values of 0 or less or above 500, unknown units, empty charts and broken links. It does **not** judge whether the numbers are realistic for a garment: check them against the manufacturer's chart.
+
+### How a size is chosen (`server/src/services/sizeRecommendationService.js`)
+
+The engine is pure (no database, no logging). Each size is scored by how far the customer's values are from its ranges, measured in the chart's own step between sizes. Weights: chest, bust, waist, hip 1; shoulder, neck, inseam 0.7; height 0.35; weight 0.25. Height and weight alone never give a recommendation.
+
+| Result | When |
+|---|---|
+| High confidence | every key measurement given, all inside the chosen size, and they agree |
+| Medium | a key measurement is missing, slightly outside the range, measurements one size apart, or between two sizes |
+| Low | clearly outside the chosen size, or measurements two or more sizes apart |
+| Not enough data | no key body measurement |
+| Out of range | beyond the chart by more than one step, or measurements too contradictory |
+
+These thresholds are design choices that have not been validated against real fittings or returns.
+
+### Fit preference: TEMPORARY defaults, not approved by the store owner
+
+`FIT_SHIFT` moves chest, bust, waist and hip by a fraction of the chart's step before scoring. It is one constant for every chart; a chart can only limit which fits are offered.
+
+| Fit | Shift | Example with a FICTIONAL 7 cm step |
+|---|---|---|
+| Slim | -0.35 | -2.45 cm (leans to the smaller size) |
+| Regular | 0 | no change |
+| Relaxed | +0.5 | +3.5 cm (can move up one size) |
+| Oversized | +1.0 | +7 cm (usually one size up) |
+
+On a product already cut oversized, "Oversized" can size up twice over: offer only the fits that suit each cut.
+
+### Privacy and API
+
+- Recommendation requests are not stored or logged, and the answer is `Cache-Control: no-store`. Measurements are kept only in the customer's own browser (`vortex_fit_v1:<user or guest>`), only if they tick the box, and can be deleted there.
+- `GET /api/products/:idOrSlug/size-chart`: the public chart (no ids, stock or status).
+- `POST /api/size-recommendations`: `{ productId, color?, fit?, lengthUnit, weightUnit?, measurements }`. Availability is yes/no only. 60 requests per IP per 15 minutes, counted in memory (per server instance).
+- `/api/admin/size-charts`: list, create, read, update, delete. Admin only.
+
+### Tests and limits
+
+`tests/sizeRecommendation.test.mjs`, `tests/sizeCharts.api.test.mjs`, `tests/sizeRateLimit.test.mjs` (server), `client/tests/sizeFinder.test.mjs`, and the browser script `client/e2e/sizefinder.e2e.mjs` (needs Playwright outside the project and a seeded `vortex_test_*` API; see the top of the file).
+
+Not supported: age or gender questions, per-chart fit shifts, weight ranges in pounds in the chart, learning from orders or returns. A model-based version would first need consented measurement data linked to kept and returned sizes, a privacy review, and a measured comparison against these rules.
+
 ## Known limitations
 
 - The returns and privacy wording has not been reviewed by a lawyer.
 - Image sources and licences are in `handoff/IMAGE_LICENSES.md`. CC BY credits are shown on `/credits`; regenerate them with `npm run sync:credits` after changing the ledger.
 - Files uploaded in the admin area live in `server/uploads`, which git ignores. Move them with the database when you deploy.
 - Demo catalogue prices, descriptions and sale prices are placeholders.
-- Password reset by email needs SMTP settings; without them the page says it is unavailable. The link in the email uses the first address in `CLIENT_URL`.
+- Password reset and registration need SMTP settings; without them the pages say they are unavailable. Both use a code sent by email (no link in the email carries a secret).
 - `sitemap.xml` is written at build time only when `VITE_SITE_URL` is set (no domain is ever guessed). It lists the fixed pages and every publicly visible product, read from the public catalogue API (`SITEMAP_API_URL`, or the `VITE_SITE_URL` address itself when that is not set). Inactive and deleted products are never in that API, so they are never in the sitemap. If the API cannot be read during the build, the sitemap contains the fixed pages only and the build prints a warning; it never stops the build.
-- Account registration confirms the email address with a code sent by email, so it needs working SMTP settings.
+- Account registration confirms the email address with a code sent by email (see the line above).
 - Product reviews are not submitted by customers; no reviews are seeded.
 - Only Cash on Delivery is supported.
 - Dependency advisories were reviewed read-only and have not been resolved. Do not run `npm audit fix --force`; upgrades must be planned.
@@ -263,4 +323,4 @@ Categories, Coupons and Customers screens.
 
 - Keep `.env` files, passwords, tokens and database dumps out of version control and out of shared archives.
 - Use HTTPS and `NODE_ENV=production` in any hosted environment.
-- Do not expose the API's error details or stack traces to users; they are shown only in development.
+- Do not expose the API's error details to users: an unexpected 5xx never shows its own message in any environment, and stack traces are added only when `NODE_ENV=development`.

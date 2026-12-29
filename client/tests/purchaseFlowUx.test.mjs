@@ -16,7 +16,7 @@ describe('Product Details UX', () => {
   test('the mobile purchase bar reuses addToCart and is hidden on large screens', () => {
     const bar = pd.slice(pd.indexOf('Mobile-only add-to-cart bar'));
     assert.match(bar, /onClick=\{addToCart\}/);
-    assert.match(bar, /disabled=\{stock === 0\}/);
+    assert.match(bar, /disabled=\{available === false\}/);
     assert.match(bar, /lg:hidden/);
     assert.match(bar, /\{shopper && \(/, 'admins never see a buy bar');
   });

@@ -1,7 +1,7 @@
 import { Order } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { serializeOrder, serializeOrderSummary } from '../utils/serializers.js';
+import { serializeGuestOrder, serializeOrder, serializeOrderSummary } from '../utils/serializers.js';
 import { pageMeta, parsePaging } from '../utils/productQuery.js';
 import { cancelOrder, createOrder, queueOrderNotification } from '../services/orderService.js';
 import { isEmailConfigured } from '../services/mailer.js';
@@ -73,8 +73,8 @@ const findByLookup = async ({ orderNumber, email }) => {
   if (!order) throw ApiError.notFound(NOT_FOUND);
   return order;
 };
-export const lookup = asyncHandler(async (req, res) => res.json({ success: true, data: serializeOrder(await findByLookup(req.body)) }));
+export const lookup = asyncHandler(async (req, res) => res.json({ success: true, data: serializeGuestOrder(await findByLookup(req.body)) }));
 export const cancelLookup = asyncHandler(async (req, res) => {
   const order = await findByLookup(req.body);
-  res.json({ success: true, data: serializeOrder(await cancelOrder(order._id)) });
+  res.json({ success: true, data: serializeGuestOrder(await cancelOrder(order._id)) });
 });

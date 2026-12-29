@@ -52,7 +52,7 @@ export default function TrackOrder() {
               <div><p className="text-sm text-neutral-500">Order</p><p className="font-display text-4xl font-extrabold tracking-wide">{order.orderNumber}</p></div>
               <StatusBadge status={order.status} />
             </div>
-            <OrderView order={order} compact onCancel={() => setConfirm(true)} cancelling={busy} />
+            <OrderView order={order} compact guest onCancel={() => setConfirm(true)} cancelling={busy} />
             <button className="mt-8 text-sm font-semibold underline underline-offset-4" onClick={() => { setOrder(null); setError(null); }}>Track another order</button>
           </div>
         )}

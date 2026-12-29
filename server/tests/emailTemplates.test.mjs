@@ -278,7 +278,8 @@ describe('the other emails share the identity and keep their behaviour', () => {
     const { html: h, text, subject } = emails['registration code'];
     for (const d of '048213') assert.ok(h.includes(`>${d}</td>`), `digit ${d} has its own cell`);
     assert.ok(plain(h).includes('VERIFY YOUR EMAIL') && plain(h).includes('Your code: 048213') && plain(h).includes('expires in 10 minutes') && /Never share this code/.test(plain(h)));
-    assert.equal(subject, 'Your VORTEX verification code: 048213');
+    assert.equal(subject, 'Your VORTEX verification code');
+    assert.ok(!subject.includes('048213'), 'the code is not in the subject line (lock screens show it)');
     assert.ok(text.includes('048213') && text.includes('expires in 10 minutes') && /Never share this code/.test(text));
     assert.doesNotMatch(text, /https?:\/\//, 'the plain-text version has no link at all');
     assert.doesNotMatch(h, /verify-email|#token=|CONFIRM MY EMAIL/i, 'the HTML has no verification link or button');

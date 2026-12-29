@@ -16,8 +16,10 @@ export interface Product {
   gender: Gender;
   sizes: string[];
   colors: ColorOption[];
-  /** Variant-level stock, keyed by `${size}|${colorName}` */
-  stock: Record<string, number>;
+  /** Yes/no per size|colour: is it available to buy now? Sent to every visitor. The exact counts are never public. */
+  inStock: Record<string, boolean>;
+  /** Exact stock per size|colour. Admin responses ONLY (never sent to the storefront). */
+  stock?: Record<string, number>;
   rating: number;
   reviewCount: number;
   /** Admin responses only: the public product JSON does not reveal sales volume. */
@@ -45,6 +47,7 @@ export interface CartItem {
   /** null = the product has no colour options (never a placeholder name). */
   color: string | null;
   quantity: number;
+  /** The most this line may hold (a server limit from the quote, never the real stock). Used for the quantity control and the add check. */
   maxStock: number;
 }
 
@@ -85,9 +88,13 @@ export interface AdminStats {
 
 export interface QuoteLine {
   productId: string; slug?: string; name: string; image?: string; size: string; color: string | null; quantity: number;
-  unitPrice?: number; originalPrice?: number; lineTotal?: number; available: number;
+  unitPrice?: number; originalPrice?: number; lineTotal?: number;
+  /** Whether this exact variant has any stock left. The exact number is never sent to the browser. */
+  inStock: boolean;
+  /** Most units this line may ask for (a fixed server limit, or 0 when not orderable). Not the stock. */
+  maxQuantity: number;
   status: 'ok' | 'insufficient' | 'out_of_stock' | 'unavailable'; message?: string;
-  options?: { sizes: string[]; colors: ColorOption[]; stock: Record<string, number> };
+  options?: { sizes: string[]; colors: ColorOption[]; inStock: Record<string, boolean> };
 }
 export interface CartQuote {
   lines: QuoteLine[]; subtotal: number; discount: number; shipping: number; total: number; hasIssues: boolean;
@@ -126,8 +133,10 @@ export interface PaymentEntry {
 export interface Order {
   id: string; orderNumber: string; status: OrderStatus; paymentMethod: string; paymentStatus: string;
   paymentState: PaymentState; amountCollected: number; amountRefunded: number; refundableAmount: number; paymentHistory: PaymentEntry[];
-  customer: { fullName: string; email: string; phone: string };
-  shippingAddress: { address: string; city: string; notes: string };
+  /** Absent in a guest tracking response (the guest is never sent contact details or the street address). */
+  customer?: { fullName: string; email: string; phone: string };
+  /** Absent in a guest tracking response. */
+  shippingAddress?: { address: string; city: string; notes: string };
   items: OrderItem[]; subtotal: number; couponCode: string | null; discount: number; shippingCost: number; total: number;
   createdAt: string; statusHistory: OrderHistoryEntry[]; canCancel: boolean;
   // admin only

@@ -82,6 +82,7 @@ function checkProduction(str, settings, errors, warnings) {
 
   const unset = ['STORE_EMAIL', 'STORE_PHONE', 'STORE_ADDRESS', 'RETURN_WINDOW_DAYS', 'SHIPPING_FLAT_RATE', 'FREE_SHIPPING_THRESHOLD'].filter((k) => !str(k));
   if (unset.length) warnings.push(`Business details not set yet: ${unset.join(', ')} (see handoff/LAUNCH_POLICY_BLOCKERS.md)`);
+  if ((str('STORAGE_DRIVER') || 'local').toLowerCase() === 'local') warnings.push('Uploaded product photos are stored on this server\'s disk (UPLOADS_DIR). On a host whose disk is erased when the service restarts or is redeployed they are lost: attach persistent storage, or set STORAGE_DRIVER=s3 or cloudinary.');
 }
 
 export function parseSettings(env = process.env) {
@@ -161,6 +162,37 @@ export function parseSettings(env = process.env) {
   }
   warnings.push(...settings.smtp.problems);
   if (isProd) checkProduction(str, settings, errors, warnings);
+
+  // Where uploaded product photos are kept. "local" = UPLOADS_DIR, "s3" = an S3-compatible bucket, or "cloudinary".
+  const driver = (str('STORAGE_DRIVER') || 'local').toLowerCase();
+  const s3 = { endpoint: str('S3_ENDPOINT').replace(/\/+$/, ''), region: str('S3_REGION') || 'auto', bucket: str('S3_BUCKET'), accessKeyId: str('S3_ACCESS_KEY_ID'), secretAccessKey: str('S3_SECRET_ACCESS_KEY'), prefix: str('S3_PREFIX').replace(/^\/+|\/+$/g, ''), forcePathStyle: str('S3_FORCE_PATH_STYLE').toLowerCase() !== 'false' };
+  const cloudinary = { cloudName: str('CLOUDINARY_CLOUD_NAME'), apiKey: str('CLOUDINARY_API_KEY'), apiSecret: str('CLOUDINARY_API_SECRET') };
+  settings.storage = { driver, s3, cloudinary };
+  if (!['local', 's3', 'cloudinary'].includes(driver)) errors.push(`STORAGE_DRIVER must be "local", "s3", or "cloudinary" (got "${driver}")`);
+  if (driver === 's3') {
+    const missing = [['S3_ENDPOINT', s3.endpoint], ['S3_BUCKET', s3.bucket], ['S3_ACCESS_KEY_ID', s3.accessKeyId], ['S3_SECRET_ACCESS_KEY', s3.secretAccessKey]].filter(([, v]) => !v).map(([k]) => k);
+    if (missing.length) errors.push(`STORAGE_DRIVER=s3 needs ${missing.join(', ')}`);
+    if (s3.endpoint) {
+      let url = null;
+      try { url = new URL(s3.endpoint); } catch { errors.push('S3_ENDPOINT must be a full address like https://s3.example.com'); }
+      if (url && !/^https?:$/.test(url.protocol)) errors.push('S3_ENDPOINT must start with https://');
+      else if (url && url.protocol === 'http:' && env.NODE_ENV === 'production' && !LOCAL_HOST.test(url.hostname)) errors.push('S3_ENDPOINT must use https:// in production (the access keys are sent with every request)');
+      if (url && (url.username || url.password)) errors.push('S3_ENDPOINT must not contain a user name or password: use S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY');
+    }
+  }
+  if (driver === 'cloudinary') {
+    const missing = [['CLOUDINARY_CLOUD_NAME', cloudinary.cloudName], ['CLOUDINARY_API_KEY', cloudinary.apiKey], ['CLOUDINARY_API_SECRET', cloudinary.apiSecret]].filter(([, v]) => !v).map(([k]) => k);
+    if (missing.length) errors.push(`STORAGE_DRIVER=cloudinary needs ${missing.join(', ')}`);
+  }
+  // Photos copied into an order at checkout come from the website's own files. When the API runs without them (deployed on its own) it can fetch them from the site.
+  const explicitCatalogUrl = str('CATALOG_IMAGES_URL').replace(/\/+$/, '');
+  if (explicitCatalogUrl) {
+    let url = null;
+    try { url = new URL(explicitCatalogUrl); } catch { errors.push('CATALOG_IMAGES_URL must be a full address like https://shop.example.com'); }
+    if (url && !/^https?:$/.test(url.protocol)) errors.push('CATALOG_IMAGES_URL must start with https:// (or http:// for local work)');
+    else if (url && url.protocol === 'http:' && env.NODE_ENV === 'production' && !LOCAL_HOST.test(url.hostname)) errors.push('CATALOG_IMAGES_URL must use https:// in production');
+  }
+  settings.catalogImagesUrl = explicitCatalogUrl;
 
   return { settings, errors, warnings };
 }

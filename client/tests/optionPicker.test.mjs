@@ -9,7 +9,7 @@ import { changed, chooseColor, chooseSize, nextRadioValue, reconcile, rovingTabS
 
 // stock grid used by the pure tests
 const GRID = { 'S|Black': 5, 'M|Black': 0, 'L|Black': 3, 'S|Red': 2, 'M|Red': 0, 'L|Red': 0, 'S|Blue': 0, 'M|Blue': 4, 'L|Blue': 0 };
-const stockOf = (s, c) => GRID[`${s}|${c}`] ?? 0;
+const stockOf = (s, c) => (GRID[`${s}|${c}`] ?? 0) > 0; // availability only (yes/no), as the storefront receives it
 const SIZES = ['S', 'M', 'L']; const COLORS = ['Black', 'Red', 'Blue'];
 
 describe('choosing a colour / size never leaves an impossible combination', () => {
@@ -72,7 +72,7 @@ describe('roving tabindex: exactly one radio per group is in the Tab order', () 
 
 describe('ProductDetail markup', () => {
   const Stub = () => null; const customer = { id: 'u1', name: 'Sam', email: 's@x.test', role: 'customer' };
-  const base = { id: 'p1', slug: 'tee', name: 'Tee', description: 'A tee.', price: 40, images: ['/a.webp'], category: 'Tops', sizes: SIZES, colors: COLORS.map((name) => ({ name, hex: '#000000' })), stock: GRID, rating: 4, reviewCount: 1, totalStock: 12, isNew: false, isBestSeller: false, createdAt: new Date().toISOString() };
+  const base = { id: 'p1', slug: 'tee', name: 'Tee', description: 'A tee.', price: 40, images: ['/a.webp'], category: 'Tops', sizes: SIZES, colors: COLORS.map((name) => ({ name, hex: '#000000' })), inStock: Object.fromEntries(Object.entries(GRID).map(([k, v]) => [k, v > 0])), rating: 4, reviewCount: 1, isNew: false, isBestSeller: false, createdAt: new Date().toISOString() };
   function render(product) {
     let n = 0;
     const mod = loadTsx('pages/ProductDetail.tsx', {
@@ -89,6 +89,8 @@ describe('ProductDetail markup', () => {
       '../utils/storeText': { freeShippingLabel: () => 'Free shipping', returnsLabel: () => 'Returns' },
       '../utils/productImage': { isApprovedPhoto: () => true, productImage: () => ({ src: '/x.webp' }), productGallery: () => [{ src: '/x.webp' }] },
       '../components/Img': { __esModule: true, default: Stub }, '../components/Rating': { __esModule: true, default: Stub }, '../components/QuantitySelector': { __esModule: true, default: Stub },
+      // The size finder is its own feature (with its own tests); it loads an API client that needs the bundler, so it is stubbed here.
+      '../components/SizeFinderEntry': { __esModule: true, default: Stub },
       '../components/ProductGrid': { __esModule: true, default: Stub }, '../components/SectionHeading': { __esModule: true, default: Stub }, '../components/ErrorState': { __esModule: true, default: Stub }, './NotFound': { __esModule: true, default: Stub },
     });
     return renderToStaticMarkup(h(mod.default));
@@ -109,7 +111,7 @@ describe('ProductDetail markup', () => {
     const colors = radios(group(html, 'Colour')); assert.match(colors[0], /tabindex="0"/);
   });
   test('an option that is out of stock everywhere is disabled and is never the tab stop', () => {
-    const noS = { ...base, stock: { ...GRID, 'S|Black': 0, 'S|Red': 0 } }; const sizes = radios(group(render(noS), 'Size'));
+    const noS = { ...base, inStock: { ...base.inStock, 'S|Black': false, 'S|Red': false } }; const sizes = radios(group(render(noS), 'Size'));
     assert.match(sizes[0], /disabled=""/); assert.match(sizes[0], /tabindex="-1"/); assert.match(sizes[1], /tabindex="0"/); assert.match(sizes[1], /data-value="M"/);
   });
   test('the groups are real radio groups with checked state and the keyboard handler attached in source', () => {

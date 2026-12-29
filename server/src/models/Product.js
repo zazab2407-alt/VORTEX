@@ -166,11 +166,13 @@ productSchema.statics.addVariantIfMissing = async function addVariantIfMissing(p
 
 /**
  * Puts units back (order cancelled, or a later item in the same order failed). Returns true only if the units really went back.
- * A soft-deleted product is never given stock back: it must stay unavailable, and the caller must not report it as restored.
+ * A soft-deleted product gets its units back (approved decision): deleting it only hides it from the shop, and reserveStock still refuses
+ * deleted or inactive products, so the restored units cannot be bought until the product is restored. The variant must exist, so units
+ * are never written to a size or colour that is not part of the product. Atomic: one conditional update per line.
  */
 productSchema.statics.releaseStock = async function releaseStock(productId, size, color, qty, options = {}) {
   const res = await this.updateOne(
-    { _id: productId, deletedAt: null, variants: { $elemMatch: { size, color } } },
+    { _id: productId, variants: { $elemMatch: { size, color } } },
     { $inc: { 'variants.$.stock': qty, sold: -qty } },
     options
   );

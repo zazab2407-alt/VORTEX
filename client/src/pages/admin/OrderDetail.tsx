@@ -136,12 +136,12 @@ export default function OrderDetail() {
 
       <div className="grid gap-5 md:grid-cols-2">
         <Panel title="Customer">
-          <p className="font-semibold">{o.customer.fullName}</p>
-          <p className="text-sm text-neutral-600">{o.customer.email}<br />{o.customer.phone}</p>
+          <p className="font-semibold">{o.customer?.fullName}</p>
+          <p className="text-sm text-neutral-600">{o.customer?.email}<br />{o.customer?.phone}</p>
         </Panel>
         <Panel title="Shipping address">
-          <p className="text-sm text-neutral-700">{o.shippingAddress.address}<br />{o.shippingAddress.city}</p>
-          {o.shippingAddress.notes && <p className="mt-2 bg-neutral-100 p-3 text-sm"><strong>Customer note:</strong> {o.shippingAddress.notes}</p>}
+          <p className="text-sm text-neutral-700">{o.shippingAddress?.address}<br />{o.shippingAddress?.city}</p>
+          {o.shippingAddress?.notes && <p className="mt-2 bg-neutral-100 p-3 text-sm"><strong>Customer note:</strong> {o.shippingAddress.notes}</p>}
         </Panel>
       </div>
 

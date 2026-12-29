@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { config } from './env.js';
 import { transactionsSupported } from '../utils/transaction.js';
+import { assertTransactionsForProduction } from '../utils/databaseReadiness.js';
 
 mongoose.set('strictQuery', true);
 
@@ -14,10 +15,16 @@ export async function connectDB() {
   await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 8000, maxPoolSize: config.mongo.maxPoolSize });
   console.log(`[db] Connected to MongoDB (${mongoose.connection.name})`);
 
-  if (await transactionsSupported()) console.log('[db] Transactions available: checkout and order cancellation are atomic.');
-  else if (config.mongo.transactions === 'off') console.log('[db] Transactions disabled by MONGO_TRANSACTIONS=off: using compensating rollbacks.');
-  else console.warn(`[db] Standalone MongoDB detected (no transactions): checkout and cancellation use compensating rollbacks.${config.isProd ? ' For production use a replica set such as MongoDB Atlas.' : ''}`);
+  const supported = await transactionsSupported();
+  assertTransactionsForProduction({ isProd: config.isProd, supported, mode: config.mongo.transactions });
+  if (supported) console.log('[db] Transactions available: checkout and order cancellation are atomic.');
+  else console.warn('[db] Standalone MongoDB or MONGO_TRANSACTIONS=off: checkout and cancellation use compensating rollbacks (development only).');
 }
+
+/**
+ * Production refuses to start without transactions (see utils/databaseReadiness.js). Re-exported for callers that need it.
+ */
+export { assertTransactionsForProduction } from '../utils/databaseReadiness.js';
 
 export async function disconnectDB() {
   await mongoose.disconnect();

@@ -6,6 +6,7 @@ import { drainNotifications } from './services/orderService.js';
 import { shutdownOutboxWorker, startOutboxWorker } from './services/emailOutbox.js';
 import { closeAllEventStreams } from './services/adminEvents.js';
 import { backfillProductVisibility } from './services/categoryVisibility.js';
+import { completePendingUploadDeletions } from './services/imageService.js';
 import { createShutdown } from './lifecycle/shutdown.js';
 
 async function main() {
@@ -13,9 +14,15 @@ async function main() {
   // Products saved before the `categoryHidden` flag existed get it now, BEFORE the first request can reserve stock (idempotent: a second start changes nothing)
   const { visible, hidden } = await backfillProductVisibility();
   if (visible || hidden) console.log(`[db] Category visibility flags filled in: ${visible} product(s) visible, ${hidden} hidden.`);
+  // Picture removals that a crash interrupted are finished before the first request (idempotent; see services/imageService.js).
+  const finishedRemovals = await completePendingUploadDeletions();
+  if (finishedRemovals) console.log(`[uploads] Finished ${finishedRemovals} interrupted picture removal(s).`);
   // Order confirmation emails live in the database outbox: starting the worker also sends anything still waiting from before a restart.
   startOutboxWorker();
-  const server = app.listen(config.port, () => console.log(`[api] VORTEX API listening on http://localhost:${config.port} (${config.env})`));
+  const server = app.listen(config.port, () => console.log(`[api] VORTEX API listening on port ${config.port} (${config.env})`));
+  // Keep idle connections open longer than a load balancer does (see keepAliveTimeoutMs in config/env.js); headersTimeout must exceed it.
+  server.keepAliveTimeout = config.keepAliveTimeoutMs;
+  server.headersTimeout = config.keepAliveTimeoutMs + 1_000;
 
   // Non-blocking: a wrong SMTP setting is reported once at startup instead of on the first customer order. Never prints credentials.
   if (isEmailConfigured()) {

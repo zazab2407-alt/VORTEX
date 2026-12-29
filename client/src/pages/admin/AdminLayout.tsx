@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { Bell, ClipboardList, FolderTree, LayoutDashboard, LogOut, Package, Ticket, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Bell, ClipboardList, FolderTree, LayoutDashboard, LogOut, Package, Ruler, Ticket, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AdminEventsProvider, useAdminEvents } from '../../context/AdminEventsContext';
 import { useLogout } from '../../hooks/useLogout';
@@ -11,6 +11,7 @@ const NAV = [
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/categories', label: 'Categories', icon: FolderTree },
   { to: '/admin/coupons', label: 'Coupons', icon: Ticket },
+  { to: '/admin/size-charts', label: 'Size charts', icon: Ruler },
   { to: '/admin/customers', label: 'Customers', icon: Users },
 ];
 

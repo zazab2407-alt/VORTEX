@@ -28,6 +28,8 @@ import { config } from '../config/env.js';
 export const OTP_LENGTH = 6;
 export const OTP_TTL_MINUTES = 10;
 export const OTP_RESEND_SECONDS = 60;
+/** "This address already has an account" notices: at most one per address per hour. A code for a NEW address is still limited to one per OTP_RESEND_SECONDS. */
+export const ACCOUNT_NOTICE_SECONDS = 60 * 60;
 export const OTP_MAX_ATTEMPTS = 5;
 /** bcrypt only uses the first 72 bytes of a password. Registration refuses longer passwords (passwordRules), so this is the largest stored one. */
 export const BCRYPT_MAX_BYTES = 72;
@@ -80,7 +82,7 @@ export async function startRegistration({ name, email, password }) {
   if (await User.exists({ email, emailVerified: { $ne: false } })) {
     const sentAt = new Date(now);
     const confirmed = await User.findOneAndUpdate(
-      { email, emailVerified: { $ne: false }, ...notEmailedSince(new Date(now - OTP_RESEND_SECONDS * 1000)) },
+      { email, emailVerified: { $ne: false }, ...notEmailedSince(new Date(now - ACCOUNT_NOTICE_SECONDS * 1000)) },
       { $set: { registrationEmailSentAt: sentAt } },
       { returnDocument: 'after' }
     );

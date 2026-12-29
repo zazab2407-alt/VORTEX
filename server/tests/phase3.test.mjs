@@ -36,6 +36,9 @@ describe('HTTP app', () => {
     const res = await fetch(`${base}/api/health`);
     assert.equal(res.headers.get('x-powered-by'), null);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  });
+  test('rate limit headers are sent on ordinary API requests (the health check is deliberately not counted)', async () => {
+    const res = await fetch(`${base}/api/nope`);
     assert.ok(res.headers.get('ratelimit-limit'), 'rate limit headers present');
   });
   test('unknown route -> consistent 404 JSON', async () => {

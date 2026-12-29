@@ -1,10 +1,13 @@
-/** Blocks NoSQL-operator injection by dropping keys that start with "$" or contain "." from user input. */
+/** Blocks NoSQL-operator injection by dropping keys that start with "$" or contain "." from user input.
+ * Also drops prototype-pollution keys (`__proto__`, `constructor`, `prototype`): assigning `out.__proto__ = …` would change the
+ * prototype of the cleaned object, so those keys are never copied. */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const clean = (value) => {
   if (Array.isArray(value)) return value.map(clean);
   if (value && typeof value === 'object') {
     const out = {};
     for (const [k, v] of Object.entries(value)) {
-      if (k.startsWith('$') || k.includes('.')) continue;
+      if (k.startsWith('$') || k.includes('.') || UNSAFE_KEYS.has(k)) continue;
       out[k] = clean(v);
     }
     return out;

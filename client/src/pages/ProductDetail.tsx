@@ -12,9 +12,11 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { discountPercent, formatPrice, variantKey } from '../utils/format';
 import { useShopConfig } from '../hooks/useShopConfig';
+import { CART_LINE_LIMIT } from '../utils/cartLines';
 import { ADMIN_SHOPPING_NOTICE, canShop } from '../utils/shopperAccess';
 import { freeShippingLabel } from '../utils/storeText';
 import Img from '../components/Img';
+import SizeFinderEntry from '../components/SizeFinderEntry';
 import { productGallery } from '../utils/productImage';
 import { creditFor } from '../data/imageCredits';
 import { changed, chooseColor, chooseSize, nextRadioValue, reconcile, rovingTabStop } from '../utils/optionPicker';
@@ -66,13 +68,15 @@ export default function ProductDetail() {
 
   // A product without colour options has ONE stock row per size, keyed with no colour: the colour is then null, never a placeholder.
   const colourless = product ? product.colors.length === 0 : false;
-  const stock = useMemo(() => (product && size && (color || colourless) ? product.stock[variantKey(size, colourless ? null : color)] ?? 0 : null), [product, size, color, colourless]);
-  useEffect(() => { if (stock !== null && qty > Math.max(stock, 1)) setQty(Math.max(stock, 1)); }, [stock, qty]);
+  // Yes/no only: the storefront never receives the exact stock. null = nothing chosen yet.
+  const available = useMemo(() => (product && size && (color || colourless) ? product.inStock[variantKey(size, colourless ? null : color)] === true : null), [product, size, color, colourless]);
+  // The quantity box offers up to the per-line limit when the variant is available (the server still checks the real stock at quote and order).
+  useEffect(() => { if (available !== null) { const cap = available ? CART_LINE_LIMIT : 1; if (qty > cap) setQty(cap); } }, [available, qty]);
   // If the product data changes under the customer (refreshed stock, edited product) a selected size or colour that is no longer
   // available is cleared, so Add to cart is never offered for something that cannot be bought. See utils/optionPicker.ts.
   useEffect(() => {
     if (!product) return;
-    const r = reconcile({ size, color }, (s, c) => product.stock[variantKey(s, c)] ?? 0, product.sizes, product.colors.map((c) => c.name));
+    const r = reconcile({ size, color }, (s, c) => product.inStock[variantKey(s, c)] === true, product.sizes, product.colors.map((c) => c.name));
     if (changed({ size, color }, r)) { setSize(r.size); setColor(r.color); setNotice(r.notice); }
   }, [product, size, color]);
 
@@ -96,10 +100,10 @@ export default function ProductDetail() {
   const off = discountPercent(p);
   const price = p.salePrice ?? p.price;
   const sizeAvailable = (s: string) => (colourless
-    ? (p.stock[variantKey(s, null)] ?? 0) > 0
-    : color ? (p.stock[variantKey(s, color)] ?? 0) > 0 : p.colors.some((c) => (p.stock[variantKey(s, c.name)] ?? 0) > 0));
-  const colorAvailable = (c: string) => (size ? (p.stock[variantKey(size, c)] ?? 0) > 0 : p.sizes.some((s) => (p.stock[variantKey(s, c)] ?? 0) > 0));
-  const stockOf = (s: string, c: string | null) => p.stock[variantKey(s, c)] ?? 0;
+    ? p.inStock[variantKey(s, null)] === true
+    : color ? p.inStock[variantKey(s, color)] === true : p.colors.some((c) => p.inStock[variantKey(s, c.name)] === true));
+  const colorAvailable = (c: string) => (size ? p.inStock[variantKey(size, c)] === true : p.sizes.some((s) => p.inStock[variantKey(s, c)] === true));
+  const stockOf = (s: string, c: string | null) => p.inStock[variantKey(s, c)] === true;
   const pickColor = (c: string) => { const r = chooseColor({ size, color }, c, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };
   const pickSize = (s: string) => { const r = chooseSize({ size, color }, s, stockOf); setSize(r.size); setColor(r.color); setNotice(r.notice); };
   const colorNames = p.colors.map((c) => c.name);
@@ -119,15 +123,15 @@ export default function ProductDetail() {
     setAttempted(true);
     const needsColour = !colourless;
     if (!size || (needsColour && !color)) return toast(`Please select ${!size && needsColour && !color ? 'a size and colour' : !size ? 'a size' : 'a colour'}`, 'error');
-    const res = cart.addItem({ productId: p.id, slug: p.slug, name: p.name, image: p.images[0], unitPrice: price, size, color: needsColour ? color : null, quantity: qty, maxStock: stock ?? 0 });
+    const res = cart.addItem({ productId: p.id, slug: p.slug, name: p.name, image: p.images[0], unitPrice: price, size, color: needsColour ? color : null, quantity: qty, maxStock: available ? CART_LINE_LIMIT : 0 });
     if (!res.ok) return toast(res.message, 'error');
     cart.openCart(); // the drawer itself is the confirmation
   };
 
   const liked = wishlist.has(p.id);
-  const stockLabel = stock === null ? (colourless ? 'Select a size to see availability' : 'Select a size and colour to see availability')
-    : stock === 0 ? 'Out of stock' : stock <= 3 ? `Only ${stock} left in stock` : 'In stock';
-  const stockColor = stock === 0 ? 'text-red-600' : stock !== null && stock <= 3 ? 'text-brand' : stock === null ? 'text-neutral-500' : 'text-green-700';
+  const stockLabel = available === null ? (colourless ? 'Select a size to see availability' : 'Select a size and colour to see availability')
+    : available ? 'In stock' : 'Out of stock';
+  const stockColor = available === null ? 'text-neutral-500' : available ? 'text-green-700' : 'text-red-600';
 
   // Verified products show their primary photo (plus approved extras); approved products their stored photos; everyone else one placeholder (utils/productImage.ts).
   const shots = productGallery(p.slug, p.images);
@@ -214,13 +218,15 @@ export default function ProductDetail() {
             </div>
           )}
 
+          {p.sizes.length > 1 && <SizeFinderEntry key={p.id} productId={p.id} slug={p.slug} color={colourless ? null : color} onSelect={pickSize} />}
+
           <p className={`mt-4 text-sm font-semibold ${stockColor}`} aria-live="polite">{stockLabel}</p>
           {notice && <p role="status" className="mt-2 text-sm font-medium text-amber-700">{notice}</p>}
 
           {shopper ? (
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <QuantitySelector value={qty} max={Math.max(stock ?? 10, 1)} onChange={setQty} />
-            <button onClick={addToCart} disabled={stock === 0} className="btn btn-primary min-w-0 flex-1"><ShoppingBag size={20} /> {stock === 0 ? 'Out of stock' : size && color ? 'Add to cart' : 'Choose size & colour'}</button>
+            <QuantitySelector value={qty} max={available === false ? 1 : CART_LINE_LIMIT} onChange={setQty} />
+            <button onClick={addToCart} disabled={available === false} className="btn btn-primary min-w-0 flex-1"><ShoppingBag size={20} /> {available === false ? 'Out of stock' : size && color ? 'Add to cart' : 'Choose size & colour'}</button>
             <button onClick={() => wishlist.toggle(p.id)} aria-pressed={liked} aria-label={liked ? 'Remove from wishlist' : 'Add to wishlist'}
               className="flex h-[52px] w-[52px] items-center justify-center border-2 border-neutral-950 transition-colors hover:bg-neutral-100">
               <Heart size={22} className={liked ? 'fill-brand text-brand' : ''} />
@@ -279,8 +285,8 @@ export default function ProductDetail() {
               <p className="truncate text-sm font-semibold">{p.name}</p>
               <p className="text-sm font-bold">{formatPrice(price)}</p>
             </div>
-            <button onClick={addToCart} disabled={stock === 0} className="btn btn-primary min-w-0 flex-1 !py-3 !text-base">
-              {stock === 0 ? 'Out of stock' : size && color ? 'Add to cart' : 'Choose options'}
+            <button onClick={addToCart} disabled={available === false} className="btn btn-primary min-w-0 flex-1 !py-3 !text-base">
+              {available === false ? 'Out of stock' : size && color ? 'Add to cart' : 'Choose options'}
             </button>
           </div>
         </div>

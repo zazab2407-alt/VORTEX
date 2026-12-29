@@ -7,6 +7,9 @@ const live = {
   NODE_ENV: 'production', CLIENT_URL: 'https://shop.vortexwear.com', MONGO_URI: 'mongodb://127.0.0.1:27017/vortex',
   STORE_EMAIL: 'help@vortexwear.com', STORE_PHONE: '+20 100 000 0000', STORE_ADDRESS: '1 Nile St, Cairo', RETURN_WINDOW_DAYS: '14',
   SHIPPING_FLAT_RATE: '5', FREE_SHIPPING_THRESHOLD: '100',
+  // A complete production setup stores pictures in an S3-compatible bucket such as Cloudflare R2 (fixture values, never real credentials).
+  STORAGE_DRIVER: 's3', S3_ENDPOINT: 'https://0000000000000000000000000000000f.r2.cloudflarestorage.com', S3_BUCKET: 'vortex-pictures',
+  S3_ACCESS_KEY_ID: 'fixture-access-key-id', S3_SECRET_ACCESS_KEY: 'fixture-secret-access-key',
 };
 const parse = (env = {}) => parseSettings({ ...live, ...env });
 

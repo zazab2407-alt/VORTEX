@@ -29,7 +29,7 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
   );
 }
 
-interface Props { order: Order; onCancel?: () => void; cancelling?: boolean; compact?: boolean }
+interface Props { order: Order; onCancel?: () => void; cancelling?: boolean; compact?: boolean; /** Guest tracking: hide contact and address (the guest response does not carry them). */ guest?: boolean }
 
 /** Customer-facing payment wording. Never implies cash is due after delivery or after a refund. */
 export function paymentSummary(o: Order): string {
@@ -46,7 +46,7 @@ export function paymentSummary(o: Order): string {
 }
 
 /** Everything about one order: status, items, totals, shipping and payment. Shared by confirmation, account and tracking pages. */
-export default function OrderView({ order: o, onCancel, cancelling, compact }: Props) {
+export default function OrderView({ order: o, onCancel, cancelling, compact, guest }: Props) {
   return (
     <div className="space-y-8">
       {!compact && (
@@ -81,13 +81,15 @@ export default function OrderView({ order: o, onCancel, cancelling, compact }: P
       </section>
 
       <div className="grid gap-8 md:grid-cols-2">
-        <section aria-label="Shipping">
-          <h2 className="mb-2 text-3xl font-extrabold">Shipping to</h2>
-          <p className="font-semibold">{o.customer.fullName}</p>
-          <p className="text-sm text-neutral-600">{o.shippingAddress.address}<br />{o.shippingAddress.city}</p>
-          <p className="mt-2 text-sm text-neutral-600">{o.customer.phone}<br />{o.customer.email}</p>
-          {o.shippingAddress.notes && <p className="mt-2 text-sm text-neutral-500">Note: {o.shippingAddress.notes}</p>}
-        </section>
+        {!guest && (
+          <section aria-label="Shipping">
+            <h2 className="mb-2 text-3xl font-extrabold">Shipping to</h2>
+            <p className="font-semibold">{o.customer?.fullName}</p>
+            <p className="text-sm text-neutral-600">{o.shippingAddress?.address}<br />{o.shippingAddress?.city}</p>
+            <p className="mt-2 text-sm text-neutral-600">{o.customer?.phone}<br />{o.customer?.email}</p>
+            {o.shippingAddress?.notes && <p className="mt-2 text-sm text-neutral-500">Note: {o.shippingAddress.notes}</p>}
+          </section>
+        )}
         <section aria-label="Payment">
           <h2 className="mb-2 text-3xl font-extrabold">Payment</h2>
           <p className="font-semibold">{o.paymentMethod === 'cod' ? 'Cash on Delivery' : o.paymentMethod}</p>
